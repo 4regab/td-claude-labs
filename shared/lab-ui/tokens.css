@@ -1,0 +1,74 @@
+/* Tutorials Dojo brand tokens. Shared by the landing page and every lab.
+   Colors come from tutorialsdojo.com: logo blue #1A98FC, accent orange #F09A3E, ink #333C4E, warm neutrals.
+   See ../brand/BRAND.md for the rules. Text colors below are checked for WCAG AA (4.5:1) on the surface named in the comment. */
+
+@font-face { font-family: "Plus Jakarta Sans"; src: url("../brand/fonts/plus-jakarta-sans.woff2") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Roboto Slab"; src: url("../brand/fonts/roboto-slab.woff2") format("woff2"); font-weight: 600 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../brand/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 400 600; font-style: normal; font-display: swap; }
+
+:root {
+  /* brand */
+  --td-blue: #1a98fc;          /* the logo blue. Fills, rings and large shapes only (3.0:1 on white) */
+  --td-blue-600: #0b6fc2;      /* buttons and links with white text, 5.2:1 */
+  --td-blue-700: #0a62ac;      /* hover, 6.3:1 */
+  --td-blue-50: #eaf5ff;
+  --td-blue-100: #d3eaff;
+  --td-orange: #f09a3e;        /* the site accent. Highlights and the "type here" marker. Use ink text on it */
+  --td-orange-700: #a85a05;    /* orange text on white, 5.1:1 */
+  --td-orange-50: #fff4e6;
+  --td-orange-100: #fde3c2;
+
+  /* ink and neutrals (warm, like the site) */
+  --ink-900: #1f2633;
+  --ink-700: #333c4e;          /* the site heading color, 11:1 on white */
+  --ink-500: #5b6577;          /* secondary text, 5.9:1 on white, 5.6:1 on --bg */
+  --ink-300: #9aa3b2;          /* disabled and decorative only */
+  --bg: #faf9f8;
+  --surface: #ffffff;
+  --sunken: #f2f1f0;
+  --line: #e7e4e2;
+  --line-strong: #d6d2cf;
+
+  /* status */
+  --ok: #1b7a3a;               /* 5.4:1 on white */
+  --ok-bg: #eaf6ee;
+  --ok-line: #bfe3ca;
+  --bad: #b83a18;              /* 5.7:1 on white */
+  --bad-bg: #fdefeb;
+  --bad-line: #f4c6b9;
+  --warn: #8a5a00;
+  --warn-bg: var(--td-orange-50);
+
+  /* dark workspace (editor and terminal) */
+  --dk-0: #151b27;             /* chrome */
+  --dk-1: #1b2230;             /* editor */
+  --dk-2: #232c3d;             /* raised */
+  --dk-line: rgb(255 255 255 / .09);
+  --dk-ink: #e8edf5;           /* 13.5:1 on --dk-1 */
+  --dk-ink-2: #9fb0c6;         /* 7.2:1 */
+  --dk-ink-3: #8497b0;         /* 5.3:1, line numbers */
+  --dk-blue: #7cc4ff;
+  --dk-green: #8fd9a8;
+  --dk-red: #ffb3a0;
+  --dk-gold: #ffd08a;
+
+  /* type */
+  --font-ui: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Roboto Slab", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 17px; --fs-xl: clamp(20px, 1.4vw + 14px, 26px); --fs-2xl: clamp(28px, 3vw + 12px, 48px);
+
+  /* shape */
+  --r-sm: 6px; --r-md: 10px; --r-lg: 16px;
+  --shadow-1: 0 1px 2px rgb(31 38 51 / .06), 0 1px 1px rgb(31 38 51 / .04);
+  --shadow-2: 0 2px 4px rgb(31 38 51 / .05), 0 8px 24px rgb(31 38 51 / .08);
+  --shadow-pop: 0 4px 8px rgb(31 38 51 / .08), 0 16px 40px rgb(31 38 51 / .16);
+
+  /* space (4px base) */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 72px;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --t-fast: 120ms; --t-base: 200ms;
+}

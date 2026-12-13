@@ -1,0 +1,1167 @@
+{
+ "pyodide": "0.29.3",
+ "top": {
+  "anthropic": "anthropic==2.20.0",
+  "fastmcp": "fastmcp==4.2.9"
+ },
+ "generated": "by tools/resolve-manifest.mjs",
+ "lockInfo": {
+  "abi_version": "2025_0",
+  "arch": "wasm32",
+  "platform": "emscripten_4_0_9",
+  "python": "3.13.2",
+  "version": "0.28.0.dev0"
+ },
+ "runtime": {
+  "pyodide.js": {
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js",
+   "sha256": "718d40f1c015dd25ec724cc8fc4e2325d6a45a92ae225121ff6953f224a16f72",
+   "bytes": 18597
+  },
+  "pyodide.mjs": {
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.mjs",
+   "sha256": "23213d27e9dacbda6f25f955fb38dabfc40ada082c04ee253047ea5dddcaa3b5",
+   "bytes": 17616
+  },
+  "pyodide.asm.js": {
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.js",
+   "sha256": "1263f02b5b26099b96112378156f242dd98b39a8201ba7765e5fe3d455c5ce91",
+   "bytes": 1074322
+  },
+  "pyodide.asm.wasm": {
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm",
+   "sha256": "e2f4ee75b325e35eb31bfb8c613d4dd5098f5502c156a97847686875b5025480",
+   "bytes": 8647684
+  },
+  "python_stdlib.zip": {
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/python_stdlib.zip",
+   "sha256": "4298b6ee445cb724c3973437da47789752b9e6ff4e26619026b283ec801fc46b",
+   "bytes": 2423989
+  },
+  "pyodide-lock.json": {
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide-lock.json",
+   "sha256": "3256ffc76388de0e37f4b34d42ab484268d1afc675179ff97b2a5bb14f84ccac",
+   "bytes": 120010
+  }
+ },
+ "roots": {
+  "anthropic": [
+   "anthropic"
+  ],
+  "fastmcp": [
+   "fastmcp"
+  ],
+  "micropip": [
+   "micropip"
+  ]
+ },
+ "packages": {
+  "aiofile": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/4e/79/6e45e778c4c3cab39e0937b007b720c15f76c50c6453d153282d0fcc3588/aiofile-3.12.3-py3-none-any.whl",
+   "entry": {
+    "name": "aiofile",
+    "version": "3.12.3",
+    "file_name": "aiofile-3.12.3-py3-none-any.whl",
+    "sha256": "5c1bcc9e929c50834608e8cc1a4cc1d7503eb60c15a535b779fd39e2f372c017",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "caio"
+    ]
+   }
+  },
+  "annotated-types": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/annotated_types-0.7.0-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "annotated_types-0.7.0-py3-none-any.whl",
+    "imports": [
+     "annotated_types"
+    ],
+    "install_dir": "site",
+    "name": "annotated-types",
+    "package_type": "package",
+    "sha256": "107c6d0a31af3ce347cad1990976cca76373de2ef51dfbffff84fe10cb7b2c19",
+    "unvendored_tests": true,
+    "version": "0.7.0"
+   }
+  },
+  "anthropic": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/d7/e3/65da88f8df1e30b7089f6109f56277b88ab68c58eccfdcd0c784a9fec4b2/anthropic-2.20.0-py3-none-any.whl",
+   "entry": {
+    "name": "anthropic",
+    "version": "2.20.0",
+    "file_name": "anthropic-2.20.0-py3-none-any.whl",
+    "sha256": "0aeaf59a2136432f2eb56cb99c4567c0e3fb1f844f6a6809fa4b49ab562f88f9",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "anyio",
+     "docstring-parser",
+     "httpx2",
+     "jiter",
+     "opentelemetry-api",
+     "pydantic",
+     "sniffio",
+     "typing-extensions"
+    ]
+   }
+  },
+  "anyio": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/anyio-4.9.0-py3-none-any.whl",
+   "entry": {
+    "depends": [
+     "ssl",
+     "sniffio",
+     "typing-extensions"
+    ],
+    "file_name": "anyio-4.9.0-py3-none-any.whl",
+    "imports": [
+     "anyio"
+    ],
+    "install_dir": "site",
+    "name": "anyio",
+    "package_type": "package",
+    "sha256": "9dee49af7541d8bf0b334adcf910aaeb878132648633fc3b91d1604ecb6b1c34",
+    "unvendored_tests": false,
+    "version": "4.9.0"
+   }
+  },
+  "attrs": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/attrs-25.2.0-py3-none-any.whl",
+   "entry": {
+    "depends": [
+     "six"
+    ],
+    "file_name": "attrs-25.2.0-py3-none-any.whl",
+    "imports": [
+     "attr",
+     "attrs"
+    ],
+    "install_dir": "site",
+    "name": "attrs",
+    "package_type": "package",
+    "sha256": "0ca0ca2b0dbc02f198a7134fb09c26598dc50390439b318d6dfb63adaee97b25",
+    "unvendored_tests": false,
+    "version": "25.2.0"
+   }
+  },
+  "beartype": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/1c/cb/2f6aa982e2860c1156830db3da7f823b71784ed7d533ca289ea9b6c6347a/beartype-0.23.1-py3-none-any.whl",
+   "entry": {
+    "name": "beartype",
+    "version": "0.23.1",
+    "file_name": "beartype-0.23.1-py3-none-any.whl",
+    "sha256": "4461b4dc57e3fdd6c8a8464b22cf118002eea107c33e9fef651c69068ab3cce3",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  },
+  "cachetools": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/cachetools-5.5.2-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "cachetools-5.5.2-py3-none-any.whl",
+    "imports": [
+     "cachetools"
+    ],
+    "install_dir": "site",
+    "name": "cachetools",
+    "package_type": "package",
+    "sha256": "3bcb173d17fd7a7fb18ed5ad495f15aa9c29a44a4ccab69e1a6fb816991bb9ae",
+    "unvendored_tests": false,
+    "version": "5.5.2"
+   }
+  },
+  "caio": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/5c/c3/1c44005ec4d4c3f7c51b707308efe7836ee16c466f4ff2e2a6f2089eceee/caio-0.12.10-py3-none-any.whl",
+   "entry": {
+    "name": "caio",
+    "version": "0.12.10",
+    "file_name": "caio-0.12.10-py3-none-any.whl",
+    "sha256": "b34a5483b987d207348ebbf86921bc42f08abcde833b91e0caa8760c7daa2f03",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  },
+  "certifi": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl",
+   "entry": {
+    "name": "certifi",
+    "version": "2026.11.20",
+    "file_name": "certifi-2026.11.20-py3-none-any.whl",
+    "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  },
+  "cffi": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/cffi-1.17.1-cp313-cp313-pyodide_2025_0_wasm32.whl",
+   "entry": {
+    "depends": [
+     "pycparser"
+    ],
+    "file_name": "cffi-1.17.1-cp313-cp313-pyodide_2025_0_wasm32.whl",
+    "imports": [
+     "cffi"
+    ],
+    "install_dir": "site",
+    "name": "cffi",
+    "package_type": "package",
+    "sha256": "a91747e5e4d982e7e7b2f158f2d06302c4205198ccec688e34b9c310e4417da7",
+    "unvendored_tests": false,
+    "version": "1.17.1"
+   }
+  },
+  "click": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/click-8.3.1-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "click-8.3.1-py3-none-any.whl",
+    "imports": [
+     "click"
+    ],
+    "install_dir": "site",
+    "name": "click",
+    "package_type": "package",
+    "sha256": "d3a6a60612e8940fc1396f5095d823520f14d65621adb5d8739b9b3f300276ae",
+    "unvendored_tests": false,
+    "version": "8.3.1"
+   }
+  },
+  "cryptography": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/cryptography-46.0.3-cp313-abi3-pyodide_2025_0_wasm32.whl",
+   "entry": {
+    "depends": [
+     "libopenssl",
+     "six",
+     "cffi"
+    ],
+    "file_name": "cryptography-46.0.3-cp313-abi3-pyodide_2025_0_wasm32.whl",
+    "imports": [
+     "cryptography"
+    ],
+    "install_dir": "site",
+    "name": "cryptography",
+    "package_type": "package",
+    "sha256": "8dcec3549f85ea9df0941f75339fa5539d3b4a87ea0a47ab1957fd30c3878419",
+    "unvendored_tests": false,
+    "version": "46.0.3"
+   }
+  },
+  "cyclopts": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/21/32/2901cbde7f1a8e1864edb4a13f76371e3fca8af6894d07bb5b6074d22ccb/cyclopts-5.7.5-py3-none-any.whl",
+   "entry": {
+    "name": "cyclopts",
+    "version": "5.7.5",
+    "file_name": "cyclopts-5.7.5-py3-none-any.whl",
+    "sha256": "61bf2f1a548921909d1712eb969009bc7010e955933512be5d20ffca05d48dec",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "attrs",
+     "docstring-parser",
+     "rich",
+     "rich-rst"
+    ]
+   }
+  },
+  "docstring-parser": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/a7/5f/ed01f9a3cdffbd5a008556fc7b2a08ddb1cc6ace7effa7340604b1d16699/docstring_parser-0.18.0-py3-none-any.whl",
+   "entry": {
+    "name": "docstring_parser",
+    "version": "0.18.0",
+    "file_name": "docstring_parser-0.18.0-py3-none-any.whl",
+    "sha256": "b3fcbed555c47d8479be0796ef7e19c2670d428d72e96da63f3a40122860374b",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  },
+  "exceptiongroup": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/exceptiongroup-1.2.2-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "exceptiongroup-1.2.2-py3-none-any.whl",
+    "imports": [
+     "exceptiongroup"
+    ],
+    "install_dir": "site",
+    "name": "exceptiongroup",
+    "package_type": "package",
+    "sha256": "1e53eb509a0ec39aec35fd93ee2190899745967d7758de005318f3145e8b5b0d",
+    "unvendored_tests": false,
+    "version": "1.2.2"
+   }
+  },
+  "fastmcp": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/7b/dc/115a27691b95f23fc5eafbc26cbd805570f14c50476480daa8d1d863cb98/fastmcp-4.2.9-py3-none-any.whl",
+   "entry": {
+    "name": "fastmcp",
+    "version": "4.2.9",
+    "file_name": "fastmcp-4.2.9-py3-none-any.whl",
+    "sha256": "97cf622fd6a874cabc6e12084ce27d2393f18be254441c00cb2029173e010592",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "fastmcp-slim"
+    ]
+   }
+  },
+  "fastmcp-slim": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/7f/ac/e5e79387d41e5c5ff38219f49774f2e66df446edc7bbecdca31f4e9648ab/fastmcp_slim-4.2.9-py3-none-any.whl",
+   "entry": {
+    "name": "fastmcp-slim",
+    "version": "4.2.9",
+    "file_name": "fastmcp_slim-4.2.9-py3-none-any.whl",
+    "sha256": "7c81ff1d128a34d869b904d2533a892f002342f93ad86826f6b1c124c16fb5ac",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "certifi",
+     "cyclopts",
+     "exceptiongroup",
+     "griffelib",
+     "httpx2",
+     "joserfc",
+     "jsonref",
+     "jsonschema",
+     "jsonschema-path",
+     "mcp",
+     "mcp-types",
+     "openapi-pydantic",
+     "opentelemetry-api",
+     "packaging",
+     "platformdirs",
+     "py-key-value-aio",
+     "pydantic",
+     "pydantic-settings",
+     "pyperclip",
+     "python-dotenv",
+     "python-multipart",
+     "pyyaml",
+     "rich",
+     "starlette",
+     "typing-extensions",
+     "uncalled-for",
+     "uvicorn",
+     "websockets"
+    ]
+   }
+  },
+  "griffelib": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/de/02/1156d5f5307f573b901b14373848b84e69ca6cab09169b8cc97d16a181f9/griffelib-2.4.1-py3-none-any.whl",
+   "entry": {
+    "name": "griffelib",
+    "version": "2.4.1",
+    "file_name": "griffelib-2.4.1-py3-none-any.whl",
+    "sha256": "76bc562f936ad1ce198d2cf6d0731bd5c92a7d934b69ef828ef22ee0ffdb62ce",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  },
+  "h11": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/h11-0.14.0-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "h11-0.14.0-py3-none-any.whl",
+    "imports": [
+     "h11"
+    ],
+    "install_dir": "site",
+    "name": "h11",
+    "package_type": "package",
+    "sha256": "c1163b48048f27994e804188a4f2c9726d4e945eb181c2637d9ee78c379a226b",
+    "unvendored_tests": true,
+    "version": "0.14.0"
+   }
+  },
+  "httpx2": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/ec/bc/be583006efe6a5bd50d64d3bbbea90d2bd42a5541868eda4d13359e17d18/httpx2-2.18.1-py3-none-any.whl",
+   "entry": {
+    "name": "httpx2",
+    "version": "2.18.1",
+    "file_name": "httpx2-2.18.1-py3-none-any.whl",
+    "sha256": "72412b3d2491b60287ed0d261b197e3b1b884212a2054925cc486a8f3d878372",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "httpx2-jsfetch",
+     "idna"
+    ]
+   }
+  },
+  "httpx2-jsfetch": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/9b/43/832f631d32e4f1211caa2ba368317739fe71f0b8530e4c9d15dc454bac2a/httpx2_jsfetch-1.0-py3-none-any.whl",
+   "entry": {
+    "name": "httpx2-jsfetch",
+    "version": "1.0",
+    "file_name": "httpx2_jsfetch-1.0-py3-none-any.whl",
+    "sha256": "cb916b707601e69a07721aabc8f3f6659be3a6893bc1ff5c6f9e02241df2da32",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  },
+  "idna": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl",
+   "entry": {
+    "name": "idna",
+    "version": "3.22",
+    "file_name": "idna-3.22-py3-none-any.whl",
+    "sha256": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  },
+  "jiter": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/jiter-0.9.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "jiter-0.9.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+    "imports": [
+     "jiter"
+    ],
+    "install_dir": "site",
+    "name": "jiter",
+    "package_type": "package",
+    "sha256": "69fc995fab57b81727062c7cfdd6922658ae8c320e29af3d3a4b8f227b984b4d",
+    "unvendored_tests": false,
+    "version": "0.9.0"
+   }
+  },
+  "joserfc": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/5e/7e/7ffaae13415e8f51c8e8d5d1845f2de7a27ebf2717e97a38d7e7446d6030/joserfc-1.8.0-py3-none-any.whl",
+   "entry": {
+    "name": "joserfc",
+    "version": "1.8.0",
+    "file_name": "joserfc-1.8.0-py3-none-any.whl",
+    "sha256": "176b836ac7ed9a46a88629e24076314b475f33a75d0bad7f26146e572eed7c79",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "cryptography"
+    ]
+   }
+  },
+  "jsonref": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/0c/ec/e1db9922bceb168197a558a2b8c03a7963f1afe93517ddd3cf99f202f996/jsonref-1.1.0-py3-none-any.whl",
+   "entry": {
+    "name": "jsonref",
+    "version": "1.1.0",
+    "file_name": "jsonref-1.1.0-py3-none-any.whl",
+    "sha256": "590dc7773df6c21cbf948b5dac07a72a251db28b0238ceecce0a2abfa8ec30a9",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  },
+  "jsonschema": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/jsonschema-4.23.0-py3-none-any.whl",
+   "entry": {
+    "depends": [
+     "attrs",
+     "pyrsistent",
+     "referencing",
+     "jsonschema-specifications"
+    ],
+    "file_name": "jsonschema-4.23.0-py3-none-any.whl",
+    "imports": [
+     "jsonschema"
+    ],
+    "install_dir": "site",
+    "name": "jsonschema",
+    "package_type": "package",
+    "sha256": "5178a630760e05b5ce4392fb885e0bdd24a9bc5939006b5a88a0a63d402f0b60",
+    "unvendored_tests": true,
+    "version": "4.23.0"
+   }
+  },
+  "jsonschema-path": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/04/2c/9e69d73c4297508be9e3b64a970ea3971b3eb8db64ffc5802d40bd25981f/jsonschema_path-0.5.0-py3-none-any.whl",
+   "entry": {
+    "name": "jsonschema-path",
+    "version": "0.5.0",
+    "file_name": "jsonschema_path-0.5.0-py3-none-any.whl",
+    "sha256": "2790a070bc7abb08ea3dbe4d340ece4efadf639223001f020c7503229ba068e2",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "attrs",
+     "pathable",
+     "pyyaml",
+     "referencing"
+    ]
+   }
+  },
+  "jsonschema-specifications": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/jsonschema_specifications-2024.10.1-py3-none-any.whl",
+   "entry": {
+    "depends": [
+     "referencing"
+    ],
+    "file_name": "jsonschema_specifications-2024.10.1-py3-none-any.whl",
+    "imports": [
+     "jsonschema_specifications"
+    ],
+    "install_dir": "site",
+    "name": "jsonschema_specifications",
+    "package_type": "package",
+    "sha256": "40a4885255fc56c2fb671eb656a3be0501b1185a59aad6e67dde3cee0d2d916d",
+    "unvendored_tests": true,
+    "version": "2024.10.1"
+   }
+  },
+  "libopenssl": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/libopenssl-1.1.1w.zip",
+   "entry": {
+    "depends": [],
+    "file_name": "libopenssl-1.1.1w.zip",
+    "imports": [],
+    "install_dir": "dynlib",
+    "name": "libopenssl",
+    "package_type": "shared_library",
+    "sha256": "eaec7126f466a33ea4121fd230211bb01e9ad1c5748f3cd0b4b1c8677b4ac90a",
+    "unvendored_tests": false,
+    "version": "1.1.1w"
+   }
+  },
+  "mcp": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/20/d7/4a2878f128df729db3ca04e71bfce26405cc2e0c9ebe19c592feeb4c61b9/mcp-2.3.0-py3-none-any.whl",
+   "entry": {
+    "name": "mcp",
+    "version": "2.3.0",
+    "file_name": "mcp-2.3.0-py3-none-any.whl",
+    "sha256": "dd0c44c089d16453e8ae31a3877a0054d7a2314caaa81f5e0541b9b1734b2377",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "anyio",
+     "httpx2",
+     "jsonschema",
+     "mcp-types",
+     "opentelemetry-api",
+     "pydantic",
+     "pyjwt",
+     "python-multipart",
+     "sse-starlette",
+     "starlette",
+     "typing-extensions",
+     "typing-inspection"
+    ]
+   }
+  },
+  "mcp-types": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/ce/48/32583066b155bb5d4507e7887dc88ee23118cc4de8e2a12870c49719e2a8/mcp_types-2.3.0-py3-none-any.whl",
+   "entry": {
+    "name": "mcp-types",
+    "version": "2.3.0",
+    "file_name": "mcp_types-2.3.0-py3-none-any.whl",
+    "sha256": "968efdbdaedfab06adae40d378a34395f1090c5921d4be3c9cde283aaf76d91d",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "pydantic",
+     "typing-extensions"
+    ]
+   }
+  },
+  "micropip": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/micropip-0.11.0-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "micropip-0.11.0-py3-none-any.whl",
+    "imports": [
+     "micropip"
+    ],
+    "install_dir": "site",
+    "name": "micropip",
+    "package_type": "package",
+    "sha256": "0ae422514e45d068b8159eb8ec3b2c3f4cbce2e664e26cb81735dbe4af2377a1",
+    "unvendored_tests": false,
+    "version": "0.11.0"
+   }
+  },
+  "openapi-pydantic": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/31/57/9d3eb823a03c33e9d4c810e6a3276e3a6dc820a7fdc0961db2c04e613817/openapi_pydantic-0.6.0-py3-none-any.whl",
+   "entry": {
+    "name": "openapi-pydantic",
+    "version": "0.6.0",
+    "file_name": "openapi_pydantic-0.6.0-py3-none-any.whl",
+    "sha256": "8bd6d548a250da37db96f461bcd52b3468e8834ad7d6db14b00a6b2ebbd163a3",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "pydantic"
+    ]
+   }
+  },
+  "opentelemetry-api": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/f1/f0/20152aa78eaed1f3546b5ab5694084370244c562f930f74c4ad8a31170dd/opentelemetry_api-1.46.1-py3-none-any.whl",
+   "entry": {
+    "name": "opentelemetry-api",
+    "version": "1.46.1",
+    "file_name": "opentelemetry_api-1.46.1-py3-none-any.whl",
+    "sha256": "d1250d198381c8e55dc42239e073a9c413cd4149281419971ab766f9e8e2e4b5",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "typing-extensions"
+    ]
+   }
+  },
+  "packaging": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/packaging-24.2-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "packaging-24.2-py3-none-any.whl",
+    "imports": [
+     "packaging"
+    ],
+    "install_dir": "site",
+    "name": "packaging",
+    "package_type": "package",
+    "sha256": "c18cde5592cc3d1823e9cc3a9a4fb436b02c15e3f8d7f5f69962f77b1b109da1",
+    "unvendored_tests": false,
+    "version": "24.2"
+   }
+  },
+  "pathable": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/a2/e8/6d75ffd9784bce2e93d1ae4415649427e39a53bb172d4672b2b59c6f0a7b/pathable-0.6.0-py3-none-any.whl",
+   "entry": {
+    "name": "pathable",
+    "version": "0.6.0",
+    "file_name": "pathable-0.6.0-py3-none-any.whl",
+    "sha256": "82c4ca6c98c502ad12e0d4e9779b6210afee93c38990988c8c5d1b49bdcdf566",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  },
+  "platformdirs": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/platformdirs-4.3.6-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "platformdirs-4.3.6-py3-none-any.whl",
+    "imports": [
+     "platformdirs"
+    ],
+    "install_dir": "site",
+    "name": "platformdirs",
+    "package_type": "package",
+    "sha256": "909ec75bf144b5641ece53173061f820f8df7daf754cd4016d2c17c93018c118",
+    "unvendored_tests": false,
+    "version": "4.3.6"
+   }
+  },
+  "py-key-value-aio": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/55/3e/1bf1b3cf3966304aec991bb6152e295493c77fad68a08694346d95290650/py_key_value_aio-0.5.0-py3-none-any.whl",
+   "entry": {
+    "name": "py-key-value-aio",
+    "version": "0.5.0",
+    "file_name": "py_key_value_aio-0.5.0-py3-none-any.whl",
+    "sha256": "14268b72d1e2b94268c5b457a9bb065e9ee031c6617fa9c5adac795a776ccbfa",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "aiofile",
+     "anyio",
+     "beartype",
+     "cachetools",
+     "typing-extensions"
+    ]
+   }
+  },
+  "pycparser": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pycparser-2.22-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "pycparser-2.22-py3-none-any.whl",
+    "imports": [
+     "pycparser"
+    ],
+    "install_dir": "site",
+    "name": "pycparser",
+    "package_type": "package",
+    "sha256": "778a41679914eee8499ce3d37a8d15d808d8972e70aa02eef13ac59649559aaa",
+    "unvendored_tests": false,
+    "version": "2.22"
+   }
+  },
+  "pydantic": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pydantic-2.12.5-py3-none-any.whl",
+   "entry": {
+    "depends": [
+     "typing-extensions",
+     "pydantic-core",
+     "annotated-types",
+     "typing-inspection"
+    ],
+    "file_name": "pydantic-2.12.5-py3-none-any.whl",
+    "imports": [
+     "pydantic"
+    ],
+    "install_dir": "site",
+    "name": "pydantic",
+    "package_type": "package",
+    "sha256": "a56b56d0a0942fbd5cf24a9c9195eb5bdfeceea17ddb3e1cd174db43be4e88dc",
+    "unvendored_tests": false,
+    "version": "2.12.5"
+   }
+  },
+  "pydantic-core": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pydantic_core-2.41.5-cp313-cp313-pyodide_2025_0_wasm32.whl",
+   "entry": {
+    "depends": [
+     "typing-extensions"
+    ],
+    "file_name": "pydantic_core-2.41.5-cp313-cp313-pyodide_2025_0_wasm32.whl",
+    "imports": [
+     "pydantic_core"
+    ],
+    "install_dir": "site",
+    "name": "pydantic_core",
+    "package_type": "package",
+    "sha256": "dd259177c9159a866334e2ac040aca973b8205cc884b3297cb5b2dc6bef8d629",
+    "unvendored_tests": false,
+    "version": "2.41.5"
+   }
+  },
+  "pydantic-settings": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/d3/35/b4540541f66c9bd9508e44e1147af2032a43bed1f279a696c22dfa4e0e4e/pydantic_settings-2.16.4-py3-none-any.whl",
+   "entry": {
+    "name": "pydantic-settings",
+    "version": "2.16.4",
+    "file_name": "pydantic_settings-2.16.4-py3-none-any.whl",
+    "sha256": "4847e7bee4579e8cc3c74beb22e462807270811e6aaadb4d07271a481e9daa75",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "pydantic",
+     "python-dotenv",
+     "typing-extensions",
+     "typing-inspection"
+    ]
+   }
+  },
+  "pygments": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pygments-2.19.1-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "pygments-2.19.1-py3-none-any.whl",
+    "imports": [
+     "pygments"
+    ],
+    "install_dir": "site",
+    "name": "Pygments",
+    "package_type": "package",
+    "sha256": "1557c19a71c6c60b814ba3a921583ab97a15722fb21ba3ab73f2d6f477b49213",
+    "unvendored_tests": false,
+    "version": "2.19.1"
+   }
+  },
+  "pyjwt": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/50/ca/44de4e75f8aadc457f0634be3b542815078ded46dca30efb960edeecad6e/pyjwt-2.15.1-py3-none-any.whl",
+   "entry": {
+    "name": "PyJWT",
+    "version": "2.15.1",
+    "file_name": "pyjwt-2.15.1-py3-none-any.whl",
+    "sha256": "42d59d631f7768a1028a64c7ff581a9bf7519804daf91fc5b6c56e30eec5e193",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "cryptography"
+    ]
+   }
+  },
+  "pyperclip": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/df/80/fc9d01d5ed37ba4c42ca2b55b4339ae6e200b456be3a1aaddf4a9fa99b8c/pyperclip-1.11.0-py3-none-any.whl",
+   "entry": {
+    "name": "pyperclip",
+    "version": "1.11.0",
+    "file_name": "pyperclip-1.11.0-py3-none-any.whl",
+    "sha256": "299403e9ff44581cb9ba2ffeed69c7aa96a008622ad0c46cb575ca75b5b84273",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  },
+  "pyrsistent": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyrsistent-0.20.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "pyrsistent-0.20.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+    "imports": [
+     "_pyrsistent_version",
+     "pyrsistent"
+    ],
+    "install_dir": "site",
+    "name": "pyrsistent",
+    "package_type": "package",
+    "sha256": "ea59641657ac5f69b04484e646eecdf3d09e4759163e2cdee876e18ae711ed4c",
+    "unvendored_tests": false,
+    "version": "0.20.0"
+   }
+  },
+  "python-dotenv": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/60/d1/38f3a3405989a89ac18390803e70c6ad7c7760da4f9b83cbeca0c44a0c72/python_dotenv-1.2.4-py3-none-any.whl",
+   "entry": {
+    "name": "python-dotenv",
+    "version": "1.2.4",
+    "file_name": "python_dotenv-1.2.4-py3-none-any.whl",
+    "sha256": "42269a8a5b3fd54ffa6f3d84b18abed50064717576b4ecf03dc4a55d8aa04fdc",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  },
+  "python-multipart": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/f5/0e/090c52b122d8ec5fa37942c1410fea9cf04ce98bca0c84dde7f0aa11594d/python_multipart-0.0.34-py3-none-any.whl",
+   "entry": {
+    "name": "python-multipart",
+    "version": "0.0.34",
+    "file_name": "python_multipart-0.0.34-py3-none-any.whl",
+    "sha256": "ebacd224bd686eee2f9aa1066a657affe07435a185834e05e5235e2e59173e91",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  },
+  "pyyaml": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyyaml-6.0.2-cp313-cp313-pyodide_2025_0_wasm32.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "pyyaml-6.0.2-cp313-cp313-pyodide_2025_0_wasm32.whl",
+    "imports": [
+     "_yaml",
+     "yaml"
+    ],
+    "install_dir": "site",
+    "name": "pyyaml",
+    "package_type": "package",
+    "sha256": "d0b3d100f3ebe90c0ea62f04d9ac2d3c38ca0023be5d240ef92c77b94c9495f8",
+    "unvendored_tests": false,
+    "version": "6.0.2"
+   }
+  },
+  "referencing": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/referencing-0.36.2-py3-none-any.whl",
+   "entry": {
+    "depends": [
+     "attrs",
+     "rpds-py",
+     "typing-extensions"
+    ],
+    "file_name": "referencing-0.36.2-py3-none-any.whl",
+    "imports": [
+     "referencing"
+    ],
+    "install_dir": "site",
+    "name": "referencing",
+    "package_type": "package",
+    "sha256": "9fd72557776e4d4e1eb6f0d906c41c0dd71a8e6bce8d791e93a1ea6aba0602fc",
+    "unvendored_tests": true,
+    "version": "0.36.2"
+   }
+  },
+  "rich": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/rich-13.9.4-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "rich-13.9.4-py3-none-any.whl",
+    "imports": [
+     "rich"
+    ],
+    "install_dir": "site",
+    "name": "rich",
+    "package_type": "package",
+    "sha256": "d996f3db62e16f85134b3c3f433ca1c9d30b16d9ae67ec5b4e190c21ed45becd",
+    "unvendored_tests": false,
+    "version": "13.9.4"
+   }
+  },
+  "rich-rst": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/d1/4e/716b42bf066e180c1235783b46f095a5d871d05dca7006d2295aac29c491/rich_rst-2.2.0-py3-none-any.whl",
+   "entry": {
+    "name": "rich-rst",
+    "version": "2.2.0",
+    "file_name": "rich_rst-2.2.0-py3-none-any.whl",
+    "sha256": "1ea1c43813dc4a8d86475fce27ffb74e0ada3d4656c9f8130ba2a59868055fe9",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "pygments",
+     "rich"
+    ]
+   }
+  },
+  "rpds-py": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/rpds_py-0.30.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "rpds_py-0.30.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+    "imports": [
+     "rpds"
+    ],
+    "install_dir": "site",
+    "name": "rpds-py",
+    "package_type": "package",
+    "sha256": "8e7918c617cc077fcb0d110f9d9d6511466958f9c095810be1f72760a63bfc2f",
+    "unvendored_tests": false,
+    "version": "0.30.0"
+   }
+  },
+  "six": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/six-1.17.0-py2.py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "six-1.17.0-py2.py3-none-any.whl",
+    "imports": [
+     "six"
+    ],
+    "install_dir": "site",
+    "name": "six",
+    "package_type": "package",
+    "sha256": "1f715fc699e802b31e53290ead6c16a4d6a8da462a225d2e06097fce45ab70b9",
+    "unvendored_tests": false,
+    "version": "1.17.0"
+   }
+  },
+  "sniffio": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/sniffio-1.3.1-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "sniffio-1.3.1-py3-none-any.whl",
+    "imports": [
+     "sniffio"
+    ],
+    "install_dir": "site",
+    "name": "sniffio",
+    "package_type": "package",
+    "sha256": "0077e1685d430cd50f6413af1ed209bb03c95da589ef4f1b8426d67c6b02cb4a",
+    "unvendored_tests": true,
+    "version": "1.3.1"
+   }
+  },
+  "sse-starlette": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/d7/b8/6d2b3cb3f73697b86ff2605d99448ba5edfab74f72cd462f2ab8dbe11741/sse_starlette-3.7.2-py3-none-any.whl",
+   "entry": {
+    "name": "sse-starlette",
+    "version": "3.7.2",
+    "file_name": "sse_starlette-3.7.2-py3-none-any.whl",
+    "sha256": "f5a4e7cce37f2ed317662dfd67c839b1f8091650ae95b69ca9fcb024e2df5557",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "anyio",
+     "starlette"
+    ]
+   }
+  },
+  "ssl": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/ssl-1.0.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+   "entry": {
+    "depends": [
+     "libopenssl"
+    ],
+    "file_name": "ssl-1.0.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+    "imports": [
+     "ssl",
+     "_ssl"
+    ],
+    "install_dir": "site",
+    "name": "ssl",
+    "package_type": "cpython_module",
+    "sha256": "23a3fe862983d6798a51a0a63ac55356891751084927a7bde979dc4d6d52e0b5",
+    "unvendored_tests": false,
+    "version": "1.0.0"
+   }
+  },
+  "starlette": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/88/2e/947cfe02def9371c07cd5bf5b6b61c829e9aecb9904db02a66cfafbc1eec/starlette-1.10.0-py3-none-any.whl",
+   "entry": {
+    "name": "starlette",
+    "version": "1.10.0",
+    "file_name": "starlette-1.10.0-py3-none-any.whl",
+    "sha256": "478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "anyio"
+    ]
+   }
+  },
+  "typing-extensions": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/typing_extensions-4.15.0-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "typing_extensions-4.15.0-py3-none-any.whl",
+    "imports": [
+     "typing_extensions"
+    ],
+    "install_dir": "site",
+    "name": "typing-extensions",
+    "package_type": "package",
+    "sha256": "b57583f623dd3df72e6ace8a4061c3e4f0683755165ef73b4cd44ac3df92ddb9",
+    "unvendored_tests": false,
+    "version": "4.15.0"
+   }
+  },
+  "typing-inspection": {
+   "source": "pyodide",
+   "url": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/typing_inspection-0.4.2-py3-none-any.whl",
+   "entry": {
+    "depends": [],
+    "file_name": "typing_inspection-0.4.2-py3-none-any.whl",
+    "imports": [
+     "typing_inspection"
+    ],
+    "install_dir": "site",
+    "name": "typing-inspection",
+    "package_type": "package",
+    "sha256": "5c4d0bade04cec6ac0d03c227c8bdb7c59218e4c6d759b5ac0cea5c34f6a72aa",
+    "unvendored_tests": false,
+    "version": "0.4.2"
+   }
+  },
+  "uncalled-for": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/eb/cd/e1ebea64d24b2a487d1d5954299814be0385cea4b8bd8ac8da2fb086a7b5/uncalled_for-0.6.4-py3-none-any.whl",
+   "entry": {
+    "name": "uncalled-for",
+    "version": "0.6.4",
+    "file_name": "uncalled_for-0.6.4-py3-none-any.whl",
+    "sha256": "41967c9b51d67f50e98331fe137fe4d7d6143498c0da666c4b76e1f1a90fdcd4",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  },
+  "uvicorn": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/89/03/e02c59c64b5e225d7a277e10586ac3e60ddb3c9ee839ce201313520d914a/uvicorn-0.56.0-py3-none-any.whl",
+   "entry": {
+    "name": "uvicorn",
+    "version": "0.56.0",
+    "file_name": "uvicorn-0.56.0-py3-none-any.whl",
+    "sha256": "978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": [
+     "click",
+     "h11"
+    ]
+   }
+  },
+  "websockets": {
+   "source": "pypi",
+   "url": "https://files.pythonhosted.org/packages/eb/27/9db924cb0dbf22eade78d98fbae77790f9bf6bc729e6ab29aef9d68e4156/websockets-17.4-py3-none-any.whl",
+   "entry": {
+    "name": "websockets",
+    "version": "17.4",
+    "file_name": "websockets-17.4-py3-none-any.whl",
+    "sha256": "c6bd2c9781915592b209160d0f017d4c7c82ad53075e6b0c24d2a89299e7f9e9",
+    "package_type": "package",
+    "install_dir": "site",
+    "imports": [],
+    "depends": []
+   }
+  }
+ }
+}

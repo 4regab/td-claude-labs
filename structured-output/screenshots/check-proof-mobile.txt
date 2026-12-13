@@ -1,0 +1,79 @@
+=== mobile 390x844 ===
+PASS onboarding tour shows on the first visit
+PASS tour has 3 steps: Read the task here | Type the code in the editor | Run it in the terminal
+PASS tour closes after the last step
+first visit: Python ready after 48.7 s
+PASS paste into the editor is blocked and the file is unchanged
+PASS calm message shown: "Type it out. It's how it sticks."
+PASS paste into the terminal is blocked with a message
+PASS no Insert, Run in terminal or Copy button on code the learner types
+--- task 1
+  reference code: 22 lines
+PASS wrong version "max_tokens=300" of task 1 fails with a useful hint: Use max_tokens=1024. Claude Opus 5.5 always thinks, and the thinking tokens count toward max_tokens. A small limit can stop the reply before any text appears.
+PASS Reset task puts main.py back to the start of task 1
+PASS key row is visible on the editor tab
+PASS key row types ( ) : " = into the editor
+PASS typed task 1: 19 of 19 lines ticked
+PASS python main.py ran without an error (task 1)
+PASS task 1 passes: Right: json.loads rejected 1 of 3 replies. The other two are valid JSON, but one has no priority and one has needs_human as a string. Valid JSON is not the same as a valid ticket.
+PASS task 1 view: no horizontal scroll (scrollWidth 390)
+PASS task 1 view: every touch target is 44 px or more
+PASS editor view: no horizontal scroll (scrollWidth 390)
+PASS editor view: every touch target is 44 px or more
+PASS terminal view: no horizontal scroll (scrollWidth 390)
+PASS terminal view: every touch target is 44 px or more
+PASS requests view: no horizontal scroll (scrollWidth 390)
+PASS requests view: every touch target is 44 px or more
+--- task 2
+  reference code: 35 lines
+PASS wrong version "missing field not raised" of task 2 fails with a useful hint: For a reply with no priority, parse_ticket raised KeyError. Raise ValueError with a message instead.
+PASS Reset task puts main.py back to the start of task 2
+PASS typed task 2: 29 of 29 lines ticked
+PASS python main.py ran without an error (task 2)
+PASS task 2 passes: parse_ticket finds the JSON, rejects broken replies and tells you which field is wrong. Task 3 sends that message back to Claude.
+PASS task 2 view: no horizontal scroll (scrollWidth 390)
+PASS task 2 view: every touch target is 44 px or more
+PASS tour does not show again after a reload
+PASS reload restores the task (2) and passed tasks (1,2)
+PASS reload restores the typed file contents
+PASS reload keeps the timer (00:02:39 -> 00:02:40)
+repeat visit: Python ready after 48.0 s (first visit 48.7 s)
+--- task 3
+  reference code: 19 lines
+PASS wrong version "no assistant turn" of task 3 fails with a useful hint: The API rejected a request (400): messages: roles must alternate between "user" and "assistant", but found multiple "user" roles in a row. Roles must alternate. When you retry, add Claude's reply as a
+PASS Reset task puts main.py back to the start of task 3
+PASS typed task 3: 16 of 16 lines ticked
+PASS python main.py ran without an error (task 3)
+PASS task 3 passes: It retries once with the error text, then gives up. Valid replies cost 1 request, a fixable reply cost 2. Next you will see how to avoid retries.
+PASS task 3 view: no horizontal scroll (scrollWidth 390)
+PASS task 3 view: every touch target is 44 px or more
+--- task 4
+  reference code: 35 lines
+PASS wrong version "no additionalProperties" of task 4 fails with a useful hint: Set "additionalProperties": False. Structured outputs need it on every object.
+PASS Reset task puts main.py back to the start of task 4
+PASS typed task 4: 30 of 30 lines ticked
+PASS python main.py ran without an error (task 4)
+PASS task 4 output shows the cut-off reply
+PASS task 4 passes: The API enforces the schema, and you still check stop_reason. A cut-off reply has stop_reason: max_tokens and is not complete JSON.
+PASS task 4 view: no horizontal scroll (scrollWidth 390)
+PASS task 4 view: every touch target is 44 px or more
+--- task 5
+  reference code: 38 lines
+  (fixed indent on line 37: was 0, wanted 4)
+FAIL wrong version "forced tool" of task 5 fails with a useful hint: Your code stops with an error, so I cannot check it yet: SyntaxError: expected 'except' or 'finally' block (main.py, line 182). Compare your line with the code in the task. A bracket, a quote or a col
+PASS Reset task puts main.py back to the start of task 5
+  (fixed indent on line 37: was 0, wanted 4)
+FAIL typed task 5: 31 of 32 lines ticked
+FAIL python main.py ran without an error (task 5)
+FAIL task 5 output shows the forced-tool 400 with the official error text
+FAIL task 5 passes: Your code stops with an error, so I cannot check it yet: SyntaxError: expected 'except' or 'finally' block (main.py, line 182). Compare your line with the code in the task. A bracket, a quote or a colon may be missing.
+PASS task 5 view: no horizontal scroll (scrollWidth 390)
+PASS task 5 view: every touch target is 44 px or more
+--- task 6
+CRASH TimeoutError: Waiting failed: 30000ms exceeded
+    at new WaitTask (C:\Users\james\AppData\Local\Temp\tdlabs\port-structured\node_modules\puppeteer-core\lib\cjs\puppeteer\common\WaitTask.js:48:34)
+    at IsolatedWorld.waitForFunction (C:\Users\james\AppData\Local\Temp\tdlabs\port-structured\node_modules\puppeteer-core\lib\cjs\puppeteer\api\Realm.js:25:26)
+    at CdpFrame.waitForFunction (C:\Users\james\AppData\Local\Temp\tdlabs\port-structured\node_modules\puppeteer-core\lib\cjs\puppeteer\api\Frame.js:571:43)
+    at CdpFrame.<anonymous> (C:\Users\james\AppData\Local\Temp\tdlabs\port-structured\node_modules\puppeteer-core\lib\cjs\puppeteer\util\decorators.js:109:27)
+    at CdpPage.waitForFunction (C:\Users\james\AppData\Local\Temp\tdlabs\port-structured\node_modules\puppeteer-core\lib\cjs\puppeteer\api\Page.js:1434:37)
+    at C:\Users\james\AppData\Local\Temp\tdlabs\port-structured\e2e.js:133:59

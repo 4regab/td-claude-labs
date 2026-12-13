@@ -4,9 +4,9 @@ import json
 
 import anthropic
 
+# On your own machine this reads the ANTHROPIC_API_KEY environment variable.
 client = anthropic.Anthropic()
 MODEL = "claude-opus-5-5"
-TOOL_MODEL = "claude-opus-5"  # forced tool use is not supported on Opus 5.5, Sonnet 5.5 or Fable 5.2
 
 TICKETS = [
     "I was charged twice for my May invoice. Please fix this today, I need the refund before Friday.",
@@ -18,74 +18,39 @@ PROMPT = (
     "category (billing, bug, account or other), priority (low, medium or high), "
     "summary (one sentence) and needs_human (true or false).\n\nTicket: "
 )
-TRIAGE = "Triage this support ticket.\n\nTicket: "
 
 
 def get_text(resp):
-    """The text of the first text block. A reply is a list of blocks, so content[0] may not be text."""
-    return next(b.text for b in resp.content if b.type == "text")
+    # The text of the first text block. content[0] can be a thinking block, so never trust it.
+    return next((b.text for b in resp.content if b.type == "text"), "")
 
 
-# ---------- Task 1: ask in plain words
+# Task 1: ask in plain words
 def ask_plain(ticket_text):
-    """Ask in plain words and return the text of Claude's reply."""
     resp = client.messages.create(
         model=MODEL,
-        max_tokens=300,
+        max_tokens=1024,
         messages=[{"role": "user", "content": PROMPT + ticket_text}],
     )
     return get_text(resp)
 
 
-# ---------- Task 2: parse defensively
-REQUIRED = {"category": str, "priority": str, "summary": str, "needs_human": bool}
-ALLOWED = {
-    "category": ("billing", "bug", "account", "other"),
-    "priority": ("low", "medium", "high"),
-}
-
-
-def parse_ticket(text):
-    """Turn Claude's reply into a ticket dict, or raise ValueError that says what is wrong."""
-    start, end = text.find("{"), text.rfind("}")
-    if start == -1 or end == -1:
-        raise ValueError("Could not find a JSON object in the reply")
-    try:
-        data = json.loads(text[start : end + 1])
-    except json.JSONDecodeError as err:
-        raise ValueError(f"Invalid JSON: {err}")
-    for field, expected in REQUIRED.items():
-        if field not in data:
-            raise ValueError(f"missing field: {field}")
-        if not isinstance(data[field], expected):
-            raise ValueError(f"{field} must be a {expected.__name__}")
-    for field, options in ALLOWED.items():
-        if data[field] not in options:
-            raise ValueError(f"{field} must be one of: {', '.join(options)}")
-    return data
-
-
-# ---------- Task 3: retry once and tell Claude what was wrong
-def ask_for_ticket(ticket_text):
-    """Ask, validate, and retry one time if the reply is not a valid ticket."""
-    messages = [{"role": "user", "content": PROMPT + ticket_text}]
-    for attempt in range(2):
-        resp = client.messages.create(model=MODEL, max_tokens=300, messages=messages)
-        text = get_text(resp)
+if __name__ == "__main__":
+    print("\n== Task 1: plain words ==")
+    raws = []
+    for ticket in TICKETS:
+        raw = ask_plain(ticket)
+        raws.append(raw)
+        print(raw)
         try:
-            return parse_ticket(text)
-        except ValueError as err:
-            messages.append({"role": "assistant", "content": text})
-            messages.append(
-                {
-                    "role": "user",
-                    "content": f"That reply failed validation: {err}. Reply again with only the JSON object.",
-                }
-            )
-    raise ValueError("Claude did not return a valid ticket after one retry")
+            json.loads(raw)
+            print("-> json.loads worked\n")
+        except json.JSONDecodeError as err:
+            print("-> json.loads FAILED:", err, "\n")
 
 
-# ---------- Task 4: JSON outputs with a schema
+# Task 2: JSON outputs with a schema
+TRIAGE = "Triage this support ticket.\n\nTicket: "
 TICKET_SCHEMA = {
     "type": "object",
     "properties": {
@@ -99,8 +64,7 @@ TICKET_SCHEMA = {
 }
 
 
-def ask_with_schema(ticket_text, max_tokens=300):
-    """Ask for a ticket with a JSON schema in output_config. Check stop_reason before you parse."""
+def ask_with_schema(ticket_text, max_tokens=1024):
     resp = client.messages.create(
         model=MODEL,
         max_tokens=max_tokens,
@@ -112,28 +76,57 @@ def ask_with_schema(ticket_text, max_tokens=300):
     return json.loads(get_text(resp))
 
 
-# ---------- Task 5: force a tool
+if __name__ == "__main__":
+    print("\n== Task 2: JSON outputs ==")
+    for ticket in TICKETS:
+        print(ask_with_schema(ticket))
+    try:
+        ask_with_schema(TICKETS[0], max_tokens=10)
+    except RuntimeError as err:
+        print("Cut off on purpose:", err)
+
+
+# Task 3: a strict tool, with tool_choice auto
+TICKET_TOOL = {
+    "name": "record_ticket",
+    "description": "Record the triage result for one support ticket.",
+    "strict": True,
+    "input_schema": TICKET_SCHEMA,
+}
+
+
 def ask_with_tool(ticket_text):
-    """Force Claude to call record_ticket. The tool input is the ticket, already a dict."""
     resp = client.messages.create(
-        model=TOOL_MODEL,
-        max_tokens=300,
-        messages=[{"role": "user", "content": TRIAGE + ticket_text}],
-        tools=[
-            {
-                "name": "record_ticket",
-                "description": "Record the triage result for one support ticket.",
-                "strict": True,
-                "input_schema": TICKET_SCHEMA,
-            }
-        ],
-        tool_choice={"type": "tool", "name": "record_ticket"},
+        model=MODEL,
+        max_tokens=1024,
+        messages=[{"role": "user", "content": TRIAGE + ticket_text + "\n\nUse the record_ticket tool."}],
+        tools=[TICKET_TOOL],
+        tool_choice={"type": "auto"},
     )
+    if resp.stop_reason != "tool_use":
+        raise RuntimeError(f"Claude did not call the tool: stop_reason={resp.stop_reason}")
     block = next(b for b in resp.content if b.type == "tool_use")
     return block.input
 
 
-# ---------- Task 6: citations from a document
+if __name__ == "__main__":
+    print("\n== Task 3: strict tool ==")
+    for ticket in TICKETS:
+        print(ask_with_tool(ticket))
+    # What happens if you force the tool on this model?
+    try:
+        client.messages.create(
+            model=MODEL,
+            max_tokens=1024,
+            messages=[{"role": "user", "content": TRIAGE + TICKETS[0]}],
+            tools=[TICKET_TOOL],
+            tool_choice={"type": "tool", "name": "record_ticket"},
+        )
+    except anthropic.BadRequestError as err:
+        print("Forced tool:", err.status_code, err.api_message)
+
+
+# Task 4: read the citation spans
 POLICY = (
     "Refunds are available within 30 days of purchase. "
     "Digital downloads cannot be refunded once opened. "
@@ -143,24 +136,16 @@ QUESTION = "How long do I have to ask for a refund, and can I refund a download 
 
 
 def ask_with_citations(question):
-    """Ask about POLICY. Return one (claim, cited_text, start, end) tuple per citation."""
+    document = {
+        "type": "document",
+        "source": {"type": "text", "media_type": "text/plain", "data": POLICY},
+        "title": "Refund policy",
+        "citations": {"enabled": True},
+    }
     resp = client.messages.create(
         model=MODEL,
-        max_tokens=500,
-        messages=[
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "document",
-                        "source": {"type": "text", "media_type": "text/plain", "data": POLICY},
-                        "title": "Refund policy",
-                        "citations": {"enabled": True},
-                    },
-                    {"type": "text", "text": question},
-                ],
-            }
-        ],
+        max_tokens=1024,
+        messages=[{"role": "user", "content": [document, {"type": "text", "text": question}]}],
     )
     found = []
     for block in resp.content:
@@ -171,11 +156,126 @@ def ask_with_citations(question):
 
 
 if __name__ == "__main__":
-    for ticket in TICKETS:
-        print("plain :", ask_plain(ticket)[:60].replace("\n", " "), "...")
-        print("retry :", ask_for_ticket(ticket))
-        print("schema:", ask_with_schema(ticket))
-        print("tool  :", ask_with_tool(ticket))
+    print("\n== Task 4: citations ==")
     for claim, quote, start, end in ask_with_citations(QUESTION):
-        print(f'cited : "{claim}" -> characters {start} to {end}: {quote!r}')
-        assert POLICY[start:end] == quote
+        print(f'"{claim}" -> characters {start} to {end}: {quote!r}')
+        assert POLICY[start:end] == quote  # a citation points at real text
+
+
+# Task 5: a parser that never crashes
+FALLBACK = {"category": "other", "priority": "medium", "summary": "", "needs_human": True}
+ALLOWED = {
+    "category": ("billing", "bug", "account", "other"),
+    "priority": ("low", "medium", "high"),
+}
+TYPES = {"category": str, "priority": str, "summary": str, "needs_human": bool}
+
+
+def parse_ticket(text):
+    # Find the JSON object, load it, then keep only the values that pass. Never raise.
+    ticket = dict(FALLBACK)
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end < start:
+        return ticket
+    try:
+        data = json.loads(text[start : end + 1])
+    except json.JSONDecodeError:
+        return ticket
+    if not isinstance(data, dict):
+        return ticket
+    for field, expected in TYPES.items():
+        value = data.get(field)
+        if not isinstance(value, expected):
+            continue
+        if field in ALLOWED:
+            value = value.lower()
+            if value not in ALLOWED[field]:
+                continue
+        ticket[field] = value
+    return ticket
+
+
+if __name__ == "__main__":
+    print("\n== Task 5: defensive parser ==")
+    for raw in raws:
+        print(parse_ticket(raw))
+
+
+# Task 6: your own schema
+EMAIL = (
+    "Hi, order A-1042 arrived today with a cracked mug and a torn tote bag. "
+    "I paid 38.50 in total. The box was crushed, so it was clearly damaged in transit. "
+    "Please refund me."
+)
+ORDER_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "order_id": {"type": "string"},
+        "items": {"type": "array", "items": {"type": "string"}},
+        "total": {"type": "number"},
+        "refund_requested": {"type": "boolean"},
+        "reason": {"type": "string", "enum": ["damaged", "late", "wrong_item", "other"]},
+    },
+    "required": ["order_id", "items", "total", "refund_requested", "reason"],
+    "additionalProperties": False,
+}
+
+
+def extract_order(email_text):
+    resp = client.messages.create(
+        model=MODEL,
+        max_tokens=1024,
+        messages=[{"role": "user", "content": "Extract the order report from this email.\n\nEmail: " + email_text}],
+        output_config={"format": {"type": "json_schema", "schema": ORDER_SCHEMA}},
+    )
+    if resp.stop_reason != "end_turn":
+        raise RuntimeError(f"No complete order report: stop_reason={resp.stop_reason}")
+    return json.loads(get_text(resp))
+
+
+if __name__ == "__main__":
+    print("\n== Task 6: your own schema ==")
+    print(extract_order(EMAIL))
+
+
+# Task 7: keep only grounded claims
+SHIPPING = (
+    "Orders ship within 2 business days. "
+    "Express delivery costs 9 dollars and arrives the next day. "
+    "Items that arrive damaged can be returned for free within 14 days. "
+    "Gift cards cannot be returned."
+)
+SHIPPING_QUESTION = "How fast do orders ship, and can I return a damaged item for free?"
+
+
+def grounded_claims(resp, document_text):
+    # One entry per citation. Skip text with no citation, and citations that do not match the document.
+    claims = []
+    for block in resp.content:
+        if block.type != "text" or not block.citations:
+            continue
+        for c in block.citations:
+            if document_text[c.start_char_index : c.end_char_index] == c.cited_text:
+                claims.append({"claim": block.text, "cited_text": c.cited_text, "start": c.start_char_index, "end": c.end_char_index})
+    return claims
+
+
+def ask_grounded(document_text, question):
+    document = {
+        "type": "document",
+        "source": {"type": "text", "media_type": "text/plain", "data": document_text},
+        "title": "Policy",
+        "citations": {"enabled": True},
+    }
+    resp = client.messages.create(
+        model=MODEL,
+        max_tokens=1024,
+        messages=[{"role": "user", "content": [document, {"type": "text", "text": question}]}],
+    )
+    return grounded_claims(resp, document_text)
+
+
+if __name__ == "__main__":
+    print("\n== Task 7: grounded claims ==")
+    for c in ask_grounded(SHIPPING, SHIPPING_QUESTION):
+        print(f'{c["claim"]!r} <- {c["cited_text"]!r} ({c["start"]} to {c["end"]})')

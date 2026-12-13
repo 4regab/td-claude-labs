@@ -2,14 +2,16 @@
 
 Guided, in-browser labs for the Claude Certified Developer, Foundations (CCDV-F) exam. Each lab is a cloud-lab style workspace: one task at a time on the left, and on the right an editor, a terminal and automatic checks. Everything runs in the browser tab. No account, no API key.
 
-Live: https://4regab.github.io/tdmcplabdemo/
+Live: https://4regab.github.io/td-claude-labs/
+
+Every lab follows PRIMM over 7 tasks: predict and run (guided typing), investigate (real output and requests), then modify and make (free editing, checked by behaviour). The task panel and the workspace are split by a draggable divider.
 
 | Lab | Folder | Exam domain (weight from 7 Dec 2026) | Status |
 |---|---|---|---|
-| Your first Claude Messages API call | `messages-api/` | Applications and Integration, 20% | built by a lab worker (card status in `index.html`) |
-| Build an agent loop by hand | `agent-loop/` | Agents and Workflows, 17% | same |
-| Structured output you can trust | `structured-output/` | Prompt and Context Engineering, 15% | same |
-| Build Your First MCP Server with Python | `mcp-server/` | Tools and MCP, 10% | ready |
+| Your first Claude Messages API call | `messages-api/` | Applications and Integration, 20% | ready |
+| Build an agent loop by hand | `agent-loop/` | Agents and Workflows, 17% | ready |
+| Structured output you can trust | `structured-output/` | Prompt and Context Engineering, 15% | ready |
+| Build your first MCP server with Python | `mcp-server/` | Tools and MCP, 10% | ready |
 
 ## Run it
 Serve the repo root over http and open the landing page. The new labs use an ES module, which browsers do not load from `file://`.

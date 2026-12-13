@@ -1,6 +1,0 @@
-ready after 29.756 s
-task1 wrong -> fail | Not yet Not quite. The client sends requests. The server is the program that offers tools and runs your code. Take hint
-task1 right -> pass | Task complete Right. You will write the server. The client in the Inspector will call it.
-task2 starter -> fail | Not yet The server does not exist yet. Write: mcp = FastMCP("Study Helper") Take hint
-task2 solution -> pass | Task complete Your server Study Helper has the tool get_exam_info(code: str). SAA-C03 returned 65 questions and 130 minutes.
-errors: []

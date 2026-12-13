@@ -31,6 +31,7 @@ class Base(unittest.TestCase):
         claude_sim.reset(keep_scenarios=False)
         claude_sim.config.latency_ms = 0
         claude_sim.config.strict_alternation = True
+        claude_sim.config.thinking = False
         self.client = anthropic.Anthropic()
 
     def create(self, **kw):
@@ -379,6 +380,32 @@ class TestAsync(Base):
         self.assertEqual(seen, ["/v1/messages"])
         self.assertEqual(claude_sim.log, [])
 
+
+class ThinkingTests(Base):
+    def setUp(self):
+        super().setUp()
+        claude_sim.config.thinking = True
+
+    def test_thinking_block_first_and_counted(self):
+        m = self.create(max_tokens=1024)
+        self.assertEqual([b.type for b in m.content], ["thinking", "text"])
+        self.assertEqual(m.content[0].thinking, "")
+        self.assertEqual(m.usage.output_tokens, claude_sim.count_text_tokens(m.content[1].text) + claude_sim.config.thinking_tokens)
+
+    def test_thinking_tokens_count_toward_max_tokens(self):
+        m = self.create(max_tokens=20, messages=[{"role": "user", "content": "x" * 400}])
+        self.assertEqual(m.stop_reason, "max_tokens")
+        self.assertEqual(m.usage.output_tokens, 20)
+        self.assertLessEqual(len(m.content[1].text), (20 - claude_sim.config.thinking_tokens) * 4)
+
+    def test_thinking_only_when_budget_is_tiny(self):
+        m = self.create(max_tokens=4)
+        self.assertEqual([b.type for b in m.content], ["thinking"])
+        self.assertEqual(m.stop_reason, "max_tokens")
+
+    def test_thinking_can_be_disabled_per_request(self):
+        m = self.create(thinking={"type": "disabled"})
+        self.assertEqual([b.type for b in m.content], ["text"])
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

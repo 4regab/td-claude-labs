@@ -1,65 +1,44 @@
-Keyboard test, 1440x900, task 1
-
-Tab order from the top of the page (first 28 stops; Escape is pressed before Tab inside the editor):
-   1. #taskBtn "Task 1 of 7"
-   2. #endBtn [End lab]
-   3. button [Copy this code]
-   4. button "Insert into main.py"
-   5. button [Copy: python main.py]
-   6. button "Run in terminal"
-   7. #hintBtn "Take hint"
-   8. #solBtn "Show solution"
-   9. #checkBtn "CheckCtrl+Enter"
-  10. #prevBtn [Previous task]
-  11. #nextBtn [Next task]
-  12. #ws-editor "Editor and terminal"
-  13. button "main.py"
-  14. button "demo_replies.pyread-only"
-  15. button "README.mdread-only"
-  16. button "main.py"
-  17. #resetBtn "Reset"
-  18. #runBtn "Run"
-  19. div [main.py. Press Escape then Tab to leave ]
-  20. #gutter [Resize terminal. Use the up and down arr]
-  21. #clearBtn [Clear terminal]
-  22. #tin [Terminal input. Type help to list comman]
-  23. body
-  24. #taskBtn "Task 1 of 7"
-  25. #endBtn [End lab]
-  26. button [Copy this code]
-  27. button "Insert into main.py"
-  28. button [Copy: python main.py]
-PASS  first stop is the task menu button
-PASS  End lab is reachable
-PASS  Copy buttons are reachable
-PASS  Insert into main.py is reachable
-PASS  Run in terminal is reachable
-
-Task menu with the keyboard:
-PASS  Enter opens the task menu
-PASS  Escape closes it and returns focus to the button
-
-Editor shortcuts:
-PASS  focus is inside the editor
-PASS  Ctrl+Enter in the editor runs Check (task 1 starter fails with a hint)  -> There is no variable named response yet. Press Insert into main.py to add the co
-PASS  Ctrl+Shift+Enter runs python main.py and prints the output
-PASS  the Requests tab shows the request from that run
-PASS  Ctrl+Enter passes task 1 with the shown code
-PASS  Escape then Tab leaves the editor  -> #gutter [Resize terminal. Use the up and down arr]
-PASS  Ctrl+` focuses the terminal input  -> #tin [Terminal input. Type help to list comman]
-PASS  typing help lists the commands
-PASS  ls lists the three files
-PASS  Up arrow brings back the last command
-PASS  Tab completes a file name
-PASS  cat shows demo_replies.py
-PASS  python demo_replies.py explains it is part of the lab
-PASS  an unknown file gives a Python-style error
-
-Workspace tabs with arrow keys:
-PASS  ArrowRight on the tab list moves to Requests
-PASS  ArrowLeft moves back
-
-Radio question with the keyboard (task 5):
-PASS  arrow keys pick a radio answer
-
-RESULT: ALL PASSED
+=== keyboard test, 1440x900 ===
+Tab order (first 14 stops):
+  1. a.skip
+  2. a.brand
+  3. button#taskBtn.taskbtn
+  4. button#endBtn.btn [End lab]
+  5. button.btn [data-act=goto]
+  6. pre.tb-body [Code to type, 11 lines]
+  7. button#hintBtn.btn
+  8. button#solBtn.btn
+  9. button#checkBtn.btn
+  10. button#prevBtn.btn [Previous task]
+  11. button#nextBtn.btn [Next task]
+  12. button.ws-tab
+  13. button.fbtn
+  14. button.fbtn
+PASS first Tab stop is the skip link
+PASS Tab reaches the task menu, End lab and the task panel controls
+PASS Enter opens the task menu
+PASS Escape closes the task menu and returns focus to its button
+PASS Enter on 'Go to the TODO line' puts the cursor in the editor
+PASS typed lines get ticked (2 done after 2 lines)
+  autocomplete popup open after typing "resp": false
+PASS Ctrl+/ comments the line
+PASS Ctrl+/ again uncomments it
+PASS Escape then Tab leaves the editor (focus: button#sbAuto)
+PASS Ctrl+Shift+Enter runs python main.py (output shows 'block types')
+PASS Ctrl+Enter runs Check and the task passes
+PASS the result is announced in the aria-live region
+PASS Ctrl+` focuses the terminal
+PASS a typo gives 'Did you mean python main.py?'
+PASS another typo suggests 'help'
+PASS help lists the commands
+PASS ArrowUp brings back the last command
+PASS ArrowUp again goes further back
+PASS Tab completes 'pyth' to 'python '
+PASS Tab completes the file name
+PASS cat on a missing file gives a clear error
+PASS Ctrl+L clears the terminal
+PASS Reset lab asks for a second confirmation
+PASS progress is saved in localStorage before the reset
+PASS Reset lab clears progress (task 1, 0 passed, file back to the start, timer 00:00:01)
+PASS no console errors
+RESULT: all checks passed

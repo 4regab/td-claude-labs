@@ -1,0 +1,61 @@
+Pyodide Python 3.13.2 | anthropic 2.20.0 | runtime mode: worker
+test_async_client (test_claude_sim.TestAsync.test_async_client) ... skipped 'asyncio.run is not available in Pyodide; async_smoke() covers it'
+test_explicit_http_client_is_kept (test_claude_sim.TestAsync.test_explicit_http_client_is_kept) ... ok
+test_basic_call (test_claude_sim.TestBasic.test_basic_call) ... ok
+test_client_import_and_make_client (test_claude_sim.TestBasic.test_client_import_and_make_client) ... ok
+test_count_tokens_endpoint (test_claude_sim.TestBasic.test_count_tokens_endpoint) ... ok
+test_default_handler_deterministic (test_claude_sim.TestBasic.test_default_handler_deterministic) ... ok
+test_multi_turn (test_claude_sim.TestBasic.test_multi_turn) ... ok
+test_system_prompt_accepted (test_claude_sim.TestBasic.test_system_prompt_accepted) ... ok
+test_token_rule (test_claude_sim.TestBasic.test_token_rule) ... ok
+test_alternation_can_be_relaxed (test_claude_sim.TestErrors.test_alternation_can_be_relaxed) ... ok
+test_bad_tool_definition (test_claude_sim.TestErrors.test_bad_tool_definition) ... ok
+test_empty_content (test_claude_sim.TestErrors.test_empty_content) ... ok
+test_empty_messages (test_claude_sim.TestErrors.test_empty_messages) ... ok
+test_error_is_logged (test_claude_sim.TestErrors.test_error_is_logged) ... ok
+test_first_message_not_user (test_claude_sim.TestErrors.test_first_message_not_user) ... ok
+test_max_tokens_values (test_claude_sim.TestErrors.test_max_tokens_values) ... ok
+test_missing_max_tokens (test_claude_sim.TestErrors.test_missing_max_tokens) ... ok
+test_missing_model_and_messages (test_claude_sim.TestErrors.test_missing_model_and_messages) ... ok
+test_not_alternating (test_claude_sim.TestErrors.test_not_alternating) ... ok
+test_stream_not_supported (test_claude_sim.TestErrors.test_stream_not_supported) ... ok
+test_tool_result_without_tool_use (test_claude_sim.TestErrors.test_tool_result_without_tool_use) ... ok
+test_tool_use_without_tool_result (test_claude_sim.TestErrors.test_tool_use_without_tool_result) ... ok
+test_unknown_model (test_claude_sim.TestErrors.test_unknown_model) ... ok
+test_unknown_path (test_claude_sim.TestErrors.test_unknown_path) ... ok
+test_broken_listener_does_not_break_request (test_claude_sim.TestLog.test_broken_listener_does_not_break_request) ... ok
+test_ids_are_deterministic_after_reset (test_claude_sim.TestLog.test_ids_are_deterministic_after_reset) ... ok
+test_log_listener_and_reset (test_claude_sim.TestLog.test_log_listener_and_reset) ... ok
+test_api_error_from_handler (test_claude_sim.TestScenarios.test_api_error_from_handler) ... ok
+test_citations_in_text_block (test_claude_sim.TestScenarios.test_citations_in_text_block) ... ok
+test_crashing_handler_gives_500 (test_claude_sim.TestScenarios.test_crashing_handler_gives_500) ... ok
+test_first_non_none_wins_then_default (test_claude_sim.TestScenarios.test_first_non_none_wins_then_default) ... ok
+test_handler_can_set_usage_and_model (test_claude_sim.TestScenarios.test_handler_can_set_usage_and_model) ... ok
+test_handler_gets_a_copy (test_claude_sim.TestScenarios.test_handler_gets_a_copy) ... ok
+test_register_same_name_replaces (test_claude_sim.TestScenarios.test_register_same_name_replaces) ... ok
+test_end_turn (test_claude_sim.TestStopReasons.test_end_turn) ... ok
+test_max_tokens_applies_to_scenario_text (test_claude_sim.TestStopReasons.test_max_tokens_applies_to_scenario_text) ... ok
+test_max_tokens_default_handler (test_claude_sim.TestStopReasons.test_max_tokens_default_handler) ... ok
+test_pause_turn_refusal_context_window (test_claude_sim.TestStopReasons.test_pause_turn_refusal_context_window) ... ok
+test_stop_sequence (test_claude_sim.TestStopReasons.test_stop_sequence) ... ok
+test_stop_sequence_not_hit (test_claude_sim.TestStopReasons.test_stop_sequence_not_hit) ... ok
+test_tool_use (test_claude_sim.TestStopReasons.test_tool_use) ... ok
+test_parallel_tool_calls (test_claude_sim.TestToolRoundTrip.test_parallel_tool_calls) ... ok
+test_round_trip (test_claude_sim.TestToolRoundTrip.test_round_trip) ... ok
+test_thinking_block_first_and_counted (test_claude_sim.ThinkingTests.test_thinking_block_first_and_counted) ... ok
+test_thinking_can_be_disabled_per_request (test_claude_sim.ThinkingTests.test_thinking_can_be_disabled_per_request) ... ok
+test_thinking_only_when_budget_is_tiny (test_claude_sim.ThinkingTests.test_thinking_only_when_budget_is_tiny) ... ok
+test_thinking_tokens_count_toward_max_tokens (test_claude_sim.ThinkingTests.test_thinking_tokens_count_toward_max_tokens) ... ok
+
+----------------------------------------------------------------------
+Ran 47 tests in 0.770s
+
+OK (skipped=1)
+RESULT: 47 run, 0 failures, 0 errors
+
+async_smoke FAILED: y"), m
+                                           ^^^^^^^^^^^^^^^^^
+  File "/lib/python3.13/site-packages/pydantic/main.py", line 1026, in __getattr__
+    raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+AttributeError: 'ThinkingBlock' object has no attribute 'text'
+

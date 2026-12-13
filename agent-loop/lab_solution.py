@@ -1,13 +1,14 @@
-# Study helper agent. You build the loop one step at a time.
+# Study helper agent. You build the agent loop one task at a time.
 import json
 from datetime import date
 
 import anthropic
 
+MODEL = "claude-opus-5-5"
+
 # In the lab this client talks to a built-in Claude simulator.
 # On your own machine the same line uses your ANTHROPIC_API_KEY.
 client = anthropic.Anthropic()
-MODEL = "claude-sonnet-5-5"
 TODAY = date(2026, 3, 1)  # fixed, so every run gives the same answer
 
 # Sample data. Check the official exam pages before you rely on it.
@@ -29,6 +30,7 @@ EXAMS = {
     },
 }
 EXAM_DATES = {"SAA-C03": "2026-05-15", "CLF-C02": "2026-04-20"}
+PASS_SCORES = {"SAA-C03": 720, "CLF-C02": 700, "AIF-C01": 700}  # out of 1000, used in task 7
 
 
 def get_exam_info(code):
@@ -44,6 +46,37 @@ def days_until_exam(code):
     return {"code": code, "exam_date": EXAM_DATES[code], "days": (exam_date - TODAY).days}
 
 
+def get_pass_score(code):
+    if code not in PASS_SCORES:
+        raise ValueError(f"No passing score is known for {code}")
+    return {"code": code, "pass_score": PASS_SCORES[code], "out_of": 1000}
+
+
+def run_tool(name, tool_input):
+    """Run the Python function that has this tool name."""
+    if name == "get_exam_info":
+        return get_exam_info(**tool_input)
+    if name == "days_until_exam":
+        return days_until_exam(**tool_input)
+    if name == "get_pass_score":
+        return get_pass_score(**tool_input)
+    raise ValueError(f"Unknown tool: {name}")
+
+
+def get_text(message):
+    """Join the text of every text block in a reply. Thinking and tool_use blocks have no text."""
+    return "".join(block.text for block in message.content if block.type == "text")
+
+
+# Task 1: describe the two tools to Claude
+CODE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "code": {"type": "string", "description": "The exam code, for example SAA-C03."},
+    },
+    "required": ["code"],
+}
+
 TOOLS = [
     {
         "name": "get_exam_info",
@@ -53,13 +86,7 @@ TOOLS = [
             "Use it when the user asks about the length or format of an exam. "
             "It does not know exam dates."
         ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "code": {"type": "string", "description": "The exam code, for example SAA-C03."},
-            },
-            "required": ["code"],
-        },
+        "input_schema": CODE_SCHEMA,
     },
     {
         "name": "days_until_exam",
@@ -69,23 +96,45 @@ TOOLS = [
             "Use it when the user asks when an exam is or how many days are left. "
             "It returns an error when no date is booked."
         ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "code": {"type": "string", "description": "The exam code, for example CLF-C02."},
-            },
-            "required": ["code"],
-        },
+        "input_schema": CODE_SCHEMA,
+    },
+    {
+        "name": "get_pass_score",
+        "description": (
+            "Look up the passing score of one exam by its code, for example SAA-C03. "
+            "Returns the scaled score out of 1000 that a candidate needs to pass. "
+            "Use it when the user asks what score they need to pass an exam."
+        ),
+        "input_schema": CODE_SCHEMA,
     },
 ]
 
 
-def run_tool(name, tool_input):
-    if name == "get_exam_info":
-        return get_exam_info(**tool_input)
-    if name == "days_until_exam":
-        return days_until_exam(**tool_input)
-    raise ValueError(f"Unknown tool: {name}")
+# Task 6: stop a runaway loop
+MAX_TURNS = 5
+
+
+def run_agent(question):
+    messages = [{"role": "user", "content": question}]
+
+    for turn in range(1, MAX_TURNS + 1):
+        response = client.messages.create(
+            model=MODEL, max_tokens=4096, tools=TOOLS, messages=messages
+        )
+        print(f"turn {turn}: stop_reason={response.stop_reason}")
+
+        if response.stop_reason != "tool_use":
+            return get_text(response)
+
+        messages.append({"role": "assistant", "content": response.content})
+        results = [
+            make_tool_result(block)
+            for block in response.content
+            if block.type == "tool_use"
+        ]
+        messages.append({"role": "user", "content": results})
+
+    return f"Stopped after {MAX_TURNS} turns without a final answer."
 
 
 def make_tool_result(block):
@@ -105,32 +154,20 @@ def make_tool_result(block):
         }
 
 
-MAX_TURNS = 5
+# Task 3: look inside one reply
+def peek(question):
+    reply = client.messages.create(
+        model=MODEL,
+        max_tokens=4096,
+        tools=TOOLS,
+        messages=[{"role": "user", "content": question}],
+    )
+    print("stop_reason:", reply.stop_reason)
+    for block in reply.content:
+        print(block.type, "->", block.model_dump(exclude_none=True))
+    return reply
 
 
-def run_agent(question):
-    messages = [{"role": "user", "content": question}]
-
-    for turn in range(1, MAX_TURNS + 1):
-        response = client.messages.create(
-            model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages
-        )
-        print(f"turn {turn}: stop_reason={response.stop_reason}")
-
-        if response.stop_reason != "tool_use":
-            return "".join(b.text for b in response.content if b.type == "text")
-
-        messages.append({"role": "assistant", "content": response.content})
-        results = [
-            make_tool_result(block)
-            for block in response.content
-            if block.type == "tool_use"
-        ]
-        messages.append({"role": "user", "content": results})
-
-    return f"Stopped after {MAX_TURNS} turns without a final answer."
-
-
-if __name__ == "__main__":
-    print(run_agent("How long is the CLF-C02 exam, and how many days until I sit it?"))
-    print(run_agent("When is the AIF-C01 exam?"))
+# PASS_SCORES near the top of main.py has the numbers.
+# Claude can only reach them through a tool.
+print(run_agent("What score do I need to pass the SAA-C03 exam?"))

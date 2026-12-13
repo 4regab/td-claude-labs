@@ -1,0 +1,82 @@
+=== mobile 390x844 ===
+PASS onboarding tour shows on the first visit
+PASS tour has 3 steps: Read the task here | Type the code in the editor | Run it in the terminal
+PASS tour closes after the last step
+PASS tour is remembered in localStorage
+first visit: Python ready after 59.7 s
+PASS paste into the editor is blocked and the file is unchanged
+PASS calm message shown: "Type it out. It's how it sticks."
+PASS paste into the terminal is blocked with a message
+PASS undo (Ctrl+Z) still works
+--- task 1
+PASS key row is visible on the editor tab
+PASS key row types ( ) : " = into the editor
+PASS key row Tab inserts 4 spaces
+PASS file is back to how it was after the key row test
+PASS Go to the TODO line puts the cursor on a fresh empty line under "# TODO 1: send your first request" (cursor on line 10, marker on line 9)
+PASS the TODO line is intact after typing: "# TODO 1: send your first request" appears once as a whole line
+PASS typed task 1: 11 of 11 lines ticked
+PASS python main.py ran without an error (task 1)
+PASS task 1 passes: The request had a model, max_tokens, a system prompt and one user message. Claude's reply is a Message with 2 content block(s): thinking, text.
+PASS task 1 view: no horizontal scroll (scrollWidth 390)
+PASS task 1 view: every touch target is 44 px or more
+PASS editor view: no horizontal scroll (scrollWidth 390)
+PASS editor view: every touch target is 44 px or more
+PASS terminal view: no horizontal scroll (scrollWidth 390)
+PASS terminal view: every touch target is 44 px or more
+PASS requests view: no horizontal scroll (scrollWidth 390)
+PASS requests view: every touch target is 44 px or more
+--- task 2
+PASS Go to the TODO line puts the cursor on a fresh empty line under "# TODO 2: read the reply" (cursor on line 25, marker on line 24)
+PASS the TODO line is intact after typing: "# TODO 2: read the reply" appears once as a whole line
+PASS typed task 2: 8 of 8 lines ticked
+PASS python main.py ran without an error (task 2)
+PASS task 2 passes: get_text skips non-text blocks. The reply used 27 input tokens and 40 output tokens.
+PASS task 2 view: no horizontal scroll (scrollWidth 390)
+PASS task 2 view: every touch target is 44 px or more
+PASS tour does not show again after a reload
+PASS reload restores the task (2) and passed tasks (1,2)
+PASS reload restores the typed file contents
+PASS reload keeps the timer (00:01:38 -> 00:01:40)
+PASS the pass message of the finished task is still shown
+repeat visit: Python ready after 95.2 s (first visit 59.7 s)
+--- task 3
+PASS Go to the TODO line puts the cursor on a fresh empty line under "# TODO 3: keep the conversation going" (cursor on line 39, marker on line 38)
+PASS the TODO line is intact after typing: "# TODO 3: keep the conversation going" appears once as a whole line
+PASS typed task 3: 9 of 9 lines ticked
+PASS python main.py ran without an error (task 3)
+PASS task 3 passes: The second request sent 3 turns: user, assistant, user. Claude saw the whole chat, so the follow-up fits the first answer.
+PASS task 3 view: no horizontal scroll (scrollWidth 390)
+PASS task 3 view: every touch target is 44 px or more
+--- task 4
+PASS Go to the TODO line puts the cursor on a fresh empty line under "# TODO 4: stop a reply on purpose" (cursor on line 53, marker on line 52)
+PASS the TODO line is intact after typing: "# TODO 4: stop a reply on purpose" appears once as a whole line
+PASS typed task 4: 13 of 13 lines ticked
+PASS python main.py ran without an error (task 4)
+PASS task 4 passes: short ended with max_tokens after 20 output tokens, and some of them went to thinking. stopped ended with stop_sequence, and the sequence that fired was END.
+PASS task 4 view: no horizontal scroll (scrollWidth 390)
+PASS task 4 view: every touch target is 44 px or more
+--- task 5
+PASS Go to the TODO line puts the cursor on a fresh empty line under "# TODO 5: handle every stop_reason" (cursor on line 70, marker on line 69)
+PASS the TODO line is intact after typing: "# TODO 5: handle every stop_reason" appears once as a whole line
+PASS typed task 5: 22 of 22 lines ticked
+PASS python main.py ran without an error (task 5)
+PASS task 5 passes: handle() returned the right action for all six replies and for model_context_window_exceeded. Unknown values fall into unknown.
+PASS task 5 view: no horizontal scroll (scrollWidth 390)
+PASS task 5 view: every touch target is 44 px or more
+--- task 6
+PASS Go to the TODO line puts the cursor on a fresh empty line under "# TODO 6: read a 400 error" (cursor on line 99, marker on line 98)
+PASS the TODO line is intact after typing: "# TODO 6: read a 400 error" appears once as a whole line
+PASS typed task 6: 9 of 9 lines ticked
+PASS python main.py ran without an error (task 6)
+PASS task 6 passes: The API returned 400 invalid_request_error. Read the cause in api_message. Keep request_id (req_01RynAaIjatuuDonNgaelG0M) when you ask for help. It is the same one the terminal and the Requests tab show.
+PASS task 6: request id in the terminal (req_01RynAaIjatuuDonNgaelG0M) matches the pass message (req_01RynAaIjatuuDonNgaelG0M)
+PASS task 6 view: no horizontal scroll (scrollWidth 390)
+PASS task 6 view: every touch target is 44 px or more
+--- task 7
+PASS task 7 passes: Your main.py is complete and has no key in it. With a real key the same code calls the real API.
+PASS all 7 tasks passed
+PASS self-hosted: no request left localhost
+console errors: 0
+PASS no console errors, warnings or failed requests
+RESULT: all checks passed

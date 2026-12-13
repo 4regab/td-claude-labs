@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>pyodide-boot test page</title>
+<p id="status">idle</p>
+<script type="module">
+/* Test page for tools/test/*.mjs. Not part of the labs.  window.__boot(opts) starts the runtime and keeps it in window.rt */
+import { bootPyodide } from "../../shared/pyodide-boot.js";
+window.__events = [];
+window.__boot = async (opts = {}) => {
+  const t0 = performance.now();
+  const rt = await bootPyodide({ ...opts, onProgress: p => { window.__events.push([Math.round(performance.now() - t0), p.stage, p.percent]); document.getElementById("status").textContent = p.text; },
+    onStdout: s => window.__events.push(["out", s]), onStderr: s => window.__events.push(["err", s]),
+    onRestart: e => window.__events.push(["restart", e.phase, e.reason]) });
+  window.rt = rt; window.__readyMs = Math.round(performance.now() - t0);
+  return { ms: window.__readyMs, mode: rt.mode };
+};
+window.__ready = true;
+</script>

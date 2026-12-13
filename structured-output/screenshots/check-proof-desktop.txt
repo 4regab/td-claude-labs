@@ -1,0 +1,90 @@
+=== desktop 1440x900 ===
+PASS onboarding tour shows on the first visit
+PASS tour has 3 steps: Read the task here | Type the code in the editor | Run it in the terminal
+PASS tour closes after the last step
+first visit: Python ready after 77.4 s
+PASS paste into the editor is blocked and the file is unchanged
+PASS calm message shown: "Type it out. It's how it sticks."
+PASS paste into the terminal is blocked with a message
+PASS no Insert, Run in terminal or Copy button on code the learner types
+--- task 1
+  reference code: 22 lines
+PASS wrong version "max_tokens=300" of task 1 fails with a useful hint: Use max_tokens=1024. Claude Opus 5.5 always thinks, and the thinking tokens count toward max_tokens. A small limit can stop the reply before any text appears.
+PASS Reset task puts main.py back to the start of task 1
+PASS wrong version "no return" of task 1 fails with a useful hint: ask_plain should return the reply text as a string, but it returned a NoneType. End with return get_text(resp).
+PASS Reset task puts main.py back to the start of task 1
+PASS typed task 1: 19 of 19 lines ticked
+PASS python main.py ran without an error (task 1)
+PASS task 1 passes: Right: json.loads rejected 1 of 3 replies. The other two are valid JSON, but one has no priority and one has needs_human as a string. Valid JSON is not the same as a valid ticket.
+PASS task 1 view: no horizontal scroll (scrollWidth 1440)
+--- task 2
+  reference code: 35 lines
+PASS wrong version "missing field not raised" of task 2 fails with a useful hint: For a reply with no priority, parse_ticket raised KeyError. Raise ValueError with a message instead.
+PASS Reset task puts main.py back to the start of task 2
+PASS wrong version "json.loads(text) with no cut" of task 2 fails with a useful hint: A reply with words and a code fence around the JSON should still work. Cut the text from the first opening brace to the last closing brace before json.loads. Got: Invalid JSON: Expecting value: line 1
+PASS Reset task puts main.py back to the start of task 2
+PASS typed task 2: 29 of 29 lines ticked
+PASS python main.py ran without an error (task 2)
+PASS task 2 passes: parse_ticket finds the JSON, rejects broken replies and tells you which field is wrong. Task 3 sends that message back to Claude.
+PASS task 2 view: no horizontal scroll (scrollWidth 1440)
+PASS tour does not show again after a reload
+PASS reload restores the task (2) and passed tasks (1,2)
+PASS reload restores the typed file contents
+PASS reload keeps the timer (00:07:11 -> 00:07:12)
+repeat visit: Python ready after 48.2 s (first visit 77.4 s)
+--- task 3
+  reference code: 19 lines
+PASS wrong version "no assistant turn" of task 3 fails with a useful hint: The API rejected a request (400): messages: roles must alternate between "user" and "assistant", but found multiple "user" roles in a row. Roles must alternate. When you retry, add Claude's reply as a
+PASS Reset task puts main.py back to the start of task 3
+PASS wrong version "error not sent" of task 3 fails with a useful hint: The last message must tell Claude what was wrong. Put the error text (err) in it, for example with an f-string.
+PASS Reset task puts main.py back to the start of task 3
+PASS typed task 3: 16 of 16 lines ticked
+PASS python main.py ran without an error (task 3)
+PASS task 3 passes: It retries once with the error text, then gives up. Valid replies cost 1 request, a fixable reply cost 2. Next you will see how to avoid retries.
+PASS task 3 view: no horizontal scroll (scrollWidth 1440)
+--- task 4
+  reference code: 35 lines
+PASS wrong version "no additionalProperties" of task 4 fails with a useful hint: Set "additionalProperties": False. Structured outputs need it on every object.
+PASS Reset task puts main.py back to the start of task 4
+PASS wrong version "no stop_reason check" of task 4 fails with a useful hint: With max_tokens=10 the reply is cut off and json.loads failed. Check resp.stop_reason first and raise RuntimeError when it is not end_turn.
+PASS Reset task puts main.py back to the start of task 4
+PASS typed task 4: 30 of 30 lines ticked
+PASS python main.py ran without an error (task 4)
+PASS task 4 output shows the cut-off reply
+PASS task 4 passes: The API enforces the schema, and you still check stop_reason. A cut-off reply has stop_reason: max_tokens and is not complete JSON.
+PASS task 4 view: no horizontal scroll (scrollWidth 1440)
+--- task 5
+  reference code: 38 lines
+  (fixed indent on line 37: was 0, wanted 4)
+PASS wrong version "forced tool" of task 5 fails with a useful hint: The API rejected the request (400): tool_choice: type "tool" and "any" are not supported for this model. Claude Opus 5.5 does not allow any or tool. Use tool_choice={"type": "auto"} and tell Claude in
+PASS Reset task puts main.py back to the start of task 5
+  (fixed indent on line 36: was 0, wanted 4)
+PASS wrong version "no strict" of task 5 fails with a useful hint: Add "strict": True to the tool so the input is guaranteed to match the schema.
+PASS Reset task puts main.py back to the start of task 5
+  (fixed indent on line 37: was 0, wanted 4)
+PASS wrong version "prompt does not name the tool" of task 5 fails with a useful hint: Claude did not call the tool. With tool_choice auto Claude decides, so the prompt must say it. Add "\n\nUse the record_ticket tool." to the content.
+PASS Reset task puts main.py back to the start of task 5
+  (fixed indent on line 37: was 0, wanted 4)
+PASS typed task 5: 32 of 32 lines ticked
+PASS python main.py ran without an error (task 5)
+PASS task 5 output shows the forced-tool 400 with the official error text
+PASS task 5 passes: With auto and a clear prompt Claude called the tool. The reply has stop_reason: tool_use and the ticket is the tool's input, already a dict. strict guarantees it matches the schema. Forcing the tool fails with a 400 on this model.
+PASS task 5 view: no horizontal scroll (scrollWidth 1440)
+--- task 6
+  reference code: 34 lines
+PASS wrong version "citations off" of task 6 fails with a useful hint: Turn citations on: add citations with "enabled": True to the document block.
+PASS Reset task puts main.py back to the start of task 6
+PASS wrong version "wrong end index" of task 6 fails with a useful hint: Return the character indexes as numbers: start and end of the cited text.
+PASS Reset task puts main.py back to the start of task 6
+PASS typed task 6: 29 of 29 lines ticked
+PASS python main.py ran without an error (task 6)
+PASS task 6 passes: 2 claims, each with a char_location citation. The start is included and the end is not, so POLICY[start:end] gives back the cited sentence.
+PASS task 6 view: no horizontal scroll (scrollWidth 1440)
+--- task 7
+PASS task 7 has nothing to type
+PASS task 7 passes: Your final main.py runs and has no key in it. It uses plain prompting with a retry, JSON outputs, a strict tool and citations. With a real key the same code calls the real API.
+PASS all 7 tasks passed
+console errors: 0
+PASS no console errors, warnings or failed requests
+PASS no favicon 404
+RESULT: all checks passed

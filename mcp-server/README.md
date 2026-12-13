@@ -1,68 +1,46 @@
-# Guided MCP lab demo (proposal)
+# Build your first MCP server with Python (FastMCP)
 
-This lab lives in `mcp-server/`. See the repo root `README.md` for the other labs.
+This lab lives in `mcp-server/`. See the repo root `README.md` and `LABS.md` for the other labs and the shared contract.
 
-A proposal demo of a guided, in-browser hands-on lab: **Build Your First MCP Server with Python (FastMCP)**. It is built like a cloud lab (KodeKloud and PlayCloud style): one task at a time on the left, and on the right a cloud-IDE workspace with a file explorer, a CodeMirror editor, a real terminal, an MCP Inspector window and a Messages log.
+The learner builds a real FastMCP server in the browser, runs it from a lab terminal, and calls it from an MCP Inspector with a raw JSON-RPC **Messages** view. Exam domain: **Tools and MCP (10%)**.
 
 ## Run it
-- Open `index.html` in Chrome. It works from `file://`, so no web server is needed.
-- If your browser blocks `file://`, run `./serve.ps1` from the repo root and open http://localhost:8000/mcp-server/.
-- Needs internet on first load (Pyodide from cdn.jsdelivr.net, `fastmcp` from PyPI, CodeMirror 6 from esm.sh, Inter and JetBrains Mono from Google Fonts). Loading takes about 25 seconds. The task text is readable straight away.
+Serve the repo root over http (for example `python -m http.server 8000`) and open http://localhost:8000/mcp-server/. Loading Python and fastmcp takes about 25 seconds the first time. The task text is readable straight away.
 
 ## Files
-- `index.html`: the whole lab (inline CSS and JS, plus the Python runtime code). This is version 2.
-- `index_v1.html`: the first version (accordion layout), kept as a backup.
-- `index_v3.html`: the lab before the task 6 rewrite (backup).
-- `lab.py`: the finished `server.py` a learner ends up with: 2 tools, the `exam://codes` resource from task 6 and the optional bonus prompt. The same resource and prompt code was run on the real `fastmcp 4.2.9` in the browser runtime (the test reads the resource and renders the prompt).
+- `index.html`: the lab data (tasks, checks, test probes) on the shared UI (`shared/lab-ui/lab.js`), plus what only this lab adds: the Inspector and Messages panes, the `fastmcp` terminal commands, the Stop server button, and the code that keeps each later TODO above the main block.
+- `lab_check.py`: the Python side. Browser stand-ins for FastMCP, a tap that copies every JSON-RPC message into the Messages log, one long-lived client session for the Inspector (`lab_start`, `lab_stop`, `lab_rpc`, `lab_drain`, `lab_inspect`), and `lab_check(src, code, answer)`, which runs the learner's `server.py` and the task's check against a real fastmcp `Client`. Checks get `tools()`, `resources()`, `templates()`, `call()`, `read()`, `LAB.log` (the running server's messages), `has_main(CODE)`, `main_last(CODE)` and `mark(i, cond)` for requirement ticks.
+- `lab_solution.py`: the finished `server.py` after task 7.
 
-## Task 6 (beginner version)
-Task 6 is now "Add a resource". It shows the full code to paste. The **Insert into server.py** button replaces the `# TODO 6` comment above the main block with the code and highlights the new lines (pressing it again does not add it twice). The learner restarts the server, reads `exam://codes` in the Inspector and answers how many codes it lists (3). The check passes when the `exam://codes` resource exists, returns non-empty text and the answer is right. The prompt is an optional "Bonus (not checked)" box with its own Insert button. Tasks 2 and 5 now also show the exact three lines (`@mcp.tool`, the `def` line, the docstring) to put in place of the old `def` line.
-- `screenshots/`: captures of the current version (1440x900, 1280x800, 390x844) with the check proofs (`check-proof*.txt`) and keyboard tests (`keyboard-test*.txt`). `move-e2e.txt` shows the lab still loads and passes tasks 1 and 2 after moving to `mcp-server/`.
+## Tasks (PRIMM: Predict, Run, Investigate, Modify, Make)
+| # | Stage | Mode | What the learner does | Predict |
+|---|---|---|---|---|
+| 1 | Predict, run | guided_type | Types `mcp = FastMCP("Study Helper")` and the tool `get_exam_info`, runs `fastmcp run server.py`. | Where the tool's `description` in `tools/list` comes from (the docstring). |
+| 2 | Predict, run | guided_type | Types the tool `days_until_exam`, the resource `exam://codes` and the main block, reads the input schema and the resource in the Inspector. | What the schema says for a `str` hinted date (`{"type": "string"}`). |
+| 3 | Investigate | guided_type | Reads the handshake in Messages and answers which capabilities the server advertises (logging, prompts, resources, tools). | The first method of a session (`server/discover`; `initialize` up to 2025-11-25). |
+| 4 | Investigate | guided_type | Calls tools in the Inspector with good and bad input, reads a resource, and answers which call came back with `isError: true`. | What `get_exam_info("XYZ")` returns (a normal result with `isError: false`). Revealed by that Inspector call. |
+| 5 | Modify | open_edit | Starter: a teammate's `check_score` under `# TODO 5`. Makes it raise `ToolError` for an unknown code and a score outside 100 to 1000, while good input still works. | What the starter returns for score 5000 (`passed: true`: a type hint checks the type, not the value). Revealed by that Inspector call. |
+| 6 | Make | open_edit | Writes the tool `add_note(code, note) -> int` from requirements only. | none |
+| 7 | Make (final) | open_edit | Writes the resource template `notes://{code}` that reads the notes, from requirements only. | none |
 
-## Layout (v2)
-- **Top bar:** TD mark, lab title, lab timer, "Task 2 of 7" (opens a task list; later tasks stay locked until the one before passes), progress, runtime status, End lab (asks first, then shows a summary).
-- **Left, task panel (about 32%):** one task at a time. Short context, an Instructions card with a numbered checklist, a question when the task has one, Take hint (inline), Show solution (asks once per task, then loads the solution into `server.py`), and a footer with the **Check** button (primary), the pass or fail message, Previous and Next.
-- **Right, workspace:** tabs for **Editor and terminal**, **MCP Inspector** and **Messages**. The editor view has an explorer (`server.py`, plus `lab.py` and `README.md` which are read-only), CodeMirror 6 with Python highlighting, and an integrated terminal under it (drag the bar between them, or use the arrow keys on it).
-- **Terminal commands:** `fastmcp run server.py` starts the server (Ctrl+C or the Stop button stops it). `fastmcp inspect server.py` prints real `inspect_fastmcp` data in the CLI layout. Also `fastmcp version`, `python server.py` (starts the server only if the file has a main block), `ls`, `cat`, `pwd`, `echo`, `clear` and `help`. Tab completes file names and Up/Down browse the history. The small **Run** button above the editor types `fastmcp run server.py` for you.
-- **Inspector:** a Tools, Resources and Prompts switch, a dropdown, a form built from the JSON Schema, a result card and the input schema. **Messages:** the JSON-RPC log, with a badge for new messages.
-- **Below 1024px:** one column with tabs Task, Editor, Terminal and Inspector (Messages sits inside Inspector). The Check button and the result stay at the bottom on every tab.
-- **Keys:** Ctrl+Enter (Cmd on Mac) = Check. Ctrl+Shift+Enter = run the server. Ctrl+` = focus the terminal. In the editor press Esc, then Tab to leave it.
+Running it on a real machine (`pip install fastmcp`, the official Inspector, Claude Desktop) is on the finish screen, not a task.
 
-## Runtime (honest version)
-This is the **real `fastmcp` package**, not a stand-in. It runs in Pyodide 0.29.3 (Python 3.13) and is installed with `micropip.install("fastmcp==4.2.9")`. Newer Pyodide 314.x failed: its `cryptography` build crashes on import, so the page pins 0.29.3.
+### How the checks judge open_edit tasks
+Tasks 5 to 7 are judged by behaviour through real fastmcp, never by source lines: the check lists tools and templates, reads schemas, calls the tools with its own good and bad input (`XYZ-999`, scores 5000, 50, 100, 1000 and the passing score, blank notes), and reads `notes://SAA-C03`, `notes://AIF-C01` and `notes://XYZ-999`. Each task has `test.alt` (other correct solutions, for example `ValueError` instead of `ToolError`, pydantic `Field(ge=100, le=1000)`, a `defaultdict`, a list-returning resource) and `test.bad` (the untouched start of the task and near misses such as returning an error dict, an off-by-one range, saving blank notes, a wrong URI). `tools/test/labs-worker.mjs` proves every `alt` passes and every `bad` fails.
 
-Three small workarounds, none visible in the learner's code (the first is shown in the read-only `lab.py` tab):
-1. `watchfiles` has no browser build, so a mock package is registered (FastMCP uses it only for a dev file watcher).
-2. `fcntl` (Unix only, used by stdio) gets an empty module.
-3. Browsers have no threads, so `fastmcp.utilities.async_utils.run_sync_in_threadpool` is replaced with an inline call. Sync tools run on the main thread.
+### Lab-specific behaviour on top of the shared engine
+- **TODO above the main block.** From task 2 on the main block must stay last. The shared UI appends a TODO line (and task 5's starter) at the end of the file when a task opens and on Reset task. `moveTodo` moves the TODO line and everything under it above the main block and its comment. "Go to the TODO line" puts the cursor under the TODO, or at the end of the code there, never inside the main block.
+- **Predictions revealed by the Inspector.** The shared terminal reveals a prediction on `fastmcp ...` or `python ...`. Inspector calls also reveal it (`lab.revealPredict()`). Tasks 4 and 5 use this lab's own `predict.revealOn: "inspector"` with a `revealIf(kind, name, args, result)` test: only the matching Inspector call (or a passing check) reveals them, and starting the server in the terminal does not.
 
-The terminal is a small command interpreter written for this page, not a real shell. `fastmcp run` and `python server.py` do not open stdio (a browser tab has no pipes). They start FastMCP's own in-memory client against your server, and the Inspector and the Messages log use that connection. An HTTP transport option is explained in the terminal but not run.
+## Runtime
+Real `fastmcp` 4.2.9 (MCP protocol 2026-07-28) runs in Pyodide 0.29.3 (Python 3.13), installed with `micropip`. Three stand-ins, none visible in the learner's code: a mock `watchfiles` (no browser build), an empty `fcntl` (stdio only), and sync tools run inline (browsers have no threads). `fastmcp run` and `python server.py` cannot open stdio in a tab, so they connect FastMCP's own in-memory client; the Inspector and Messages use that connection. Real stdio and HTTP transports run only on the learner's machine.
 
-Step checks are real Python: the page runs the learner's file, connects a client, lists tools, resources and prompts, calls them and asserts on the results (`lab_check` in `index.html`). Some steps also read the log or parse the file with `ast`. In v2 only the wording of some hints changed (they now say to run `fastmcp run server.py` in the terminal, and to use the Messages tab). The check logic is the same.
-
-## Versions and syntax used (checked against gofastmcp.com and modelcontextprotocol.io)
-- FastMCP 4.2.9 (PyPI latest, needs Python 3.11 or newer), MCP SDK 2.3.0.
-- `@mcp.tool`, `@mcp.resource("uri")` and `@mcp.prompt` work **without parentheses** (`@mcp.tool(...)` is only for options).
-- Current MCP protocol version is `2026-07-28`. It has no `initialize` handshake. The client sends `server/discover` first (the lab text says this). Versions up to `2025-11-25` used `initialize`.
-- Commands in task 7: `pip install fastmcp`, `fastmcp run server.py`, the HTTP option `--transport http --port 8000`, `fastmcp install claude-desktop server.py` (needs `uv`), and `npx @modelcontextprotocol/inspector fastmcp run server.py`.
-- Next step link: Amazon Bedrock AgentCore Gateway docs.
+Facts the tasks rely on, all seen in the real messages: the session starts with `server/discover` (no `initialize` in 2026-07-28); the reply advertises `logging`, `prompts`, `resources` and `tools` capabilities even without prompts; `tools/list` gives `name` from the function, `title` from the name, `description` from the docstring, `inputSchema` from the type hints; a returned error dict is `isError: false`; an exception is `isError: true`; an unknown resource is a JSON-RPC `error` (code -32602).
 
 ## Exam data (sample data in the lab)
-From the aws.amazon.com/certification pages, read while building this demo: SAA-C03 65 questions, 130 min; CLF-C02 65 questions, 90 min; AIF-C01 65 questions, 90 min. The exam codes were not printed on every page, so the data is labelled sample data in the code. Re-check before publishing.
+From the aws.amazon.com/certification pages: SAA-C03 65 questions, 130 min, pass 720; CLF-C02 65 questions, 90 min, pass 700; AIF-C01 65 questions, 90 min, pass 700 (scaled scores 100 to 1000). Labelled sample data in the code. Re-check before publishing.
 
-## Brand (what was matched)
-Read from the live CSS of tutorialsdojo.com and portal.tutorialsdojo.com:
-- Orange `#f09a3e` (main site primary color) is used for fills and borders only (Check button, checklist numbers, progress, TD mark), always with navy text on top.
-- Navy `#122b46` for the top bar and headings. Blue `#0063cc` for links and focus rings. Green and red are darkened for text contrast.
-- Fonts: Inter for the interface and JetBrains Mono for code (the brief asked for these two, so the Roboto look of v1 is gone).
-- The "TD" mark and wordmark are placeholders, not the official logo.
-- I could not open the logged-in PlayCloud lab itself, so the layout follows the idea of a cloud lab (task panel, IDE, terminal), not its exact UI.
-
-## Accessibility
-Real buttons, labels on every input, visible focus rings, `role="progressbar"`, `role="timer"`, live regions for check results, roving-focus tabs with arrow keys (workspace tabs, mobile tabs, editor tabs, Inspector switch), locked tasks marked `aria-disabled`, reduced-motion support. In the editor press Esc then Tab to leave it.
-
-## Known gaps
-- No saved progress: a reload starts over.
-- The terminal knows only the commands listed above.
-- CodeMirror and fonts load from the internet. If CodeMirror fails, a plain text area takes over.
-- Not tested on Safari or Firefox, and not on a real phone (only Chrome with a 390px viewport).
+## Test
+```
+cd <folder with puppeteer-core> && node <repo>/tools/test/labs-worker.mjs mcp-server
+```

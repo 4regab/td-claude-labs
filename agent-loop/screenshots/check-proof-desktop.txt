@@ -1,0 +1,88 @@
+=== desktop 1440x900 ===
+PASS onboarding tour shows on the first visit
+PASS tour closes after the last step
+first visit: Python ready after 54.5 s
+PASS paste into the editor is blocked and the file is unchanged
+PASS paste into the terminal is blocked
+--- task 1
+title: How an agent loop works
+PASS task 1 wrong answer fails: Not quite. With tool_use Claude has not finished. It waits for your tool result, so showing the reply or repeating the r
+PASS task 1 passes: Right. tool_use means Claude is waiting for you. You run the tool, send a tool_result and ask again.
+PASS task 1 view: no horizontal scroll (scrollWidth 1440)
+--- task 2
+title: Define two tools and make the first call
+PASS starter code has the TODO marker
+PASS task 2: the check fails before any code is typed: Answer the question above, then check again.
+PASS task 2 wrong version "no tools= in the request" fails with a hint: The request has no tools, so Claude can only answer in text. Add tools=TOOLS to client.messages.create(...).
+PASS task 2 wrong version "tool without a description" fails with a hint: The description of get_exam_info is missing or too short. Claude reads it to decide when to call the tool. Say what the tool does, when to use it and what it returns.
+PASS task 2 wrong version "max_tokens=20 with thinking" fails with a hint: max_tokens is 20. claude-opus-5-5 thinks first, and thinking tokens count toward the limit. Use max_tokens=4096.
+PASS task 2 wrong answer "days_until_exam" fails: Look at the terminal line that starts with tool_use:. The first word after it is the tool name.
+PASS typed task 2: 29 of 29 + 14 of 14 lines ticked
+PASS python main.py ran without an error (task 2)
+PASS terminal shows "stop_reason: tool_use"
+PASS task 2 passes: Claude stopped with stop_reason: tool_use and asked for get_exam_info with code SAA-C03. Nothing has run yet. It is your turn.
+PASS task 2 view: no horizontal scroll (scrollWidth 1440)
+--- task 3
+title: Run the tool and send back the result
+PASS starter code has the TODO marker
+PASS task 3: the check fails before any code is typed: Answer the question above, then check again.
+PASS task 3 wrong version "assistant turn left out" fails with a hint: Your program stops with an error, so I cannot check it yet: BadRequestError: 400 messages: roles must alternate between "user" and "assistant", but found multiple "user" roles in a row (request_id: re
+PASS task 3 wrong version "wrong tool_use_id" fails with a hint: Your program stops with an error, so I cannot check it yet: BadRequestError: 400 messages.2.content.0: unexpected `tool_use_id` found in `tool_result` blocks: toolu_wrong. Each `tool_result` block mus
+PASS task 3 wrong answer "tool_use" fails: Look at the last stop_reason: line in the terminal output. Which value is it?
+PASS typed task 3: 21 of 21 lines ticked
+PASS python main.py ran without an error (task 3)
+PASS terminal shows "text:"
+PASS task 3 passes: You ran the tool and sent a tool_result with the matching tool_use_id. The second response ended with end_turn.
+PASS task 3 view: no horizontal scroll (scrollWidth 1440)
+PASS tour does not show again after a reload
+PASS reload restores the task (3) and passed tasks (1,2,3)
+PASS reload restores the typed file contents
+repeat visit: Python ready after 64.3 s (first visit 54.5 s)
+--- task 4
+title: Loop until Claude is done
+PASS starter code has the TODO marker
+PASS task 4: the check fails before any code is typed: Answer the question above, then check again.
+PASS task 4 wrong version "if instead of while (stops after one tool)" fails with a hint: Your program sent 2 requests in one run, but the question in the file needs 3 (get_exam_info, days_until_exam, final answer). If it is more, delete the old script from tasks 2 and 3. If it is fewer, c
+PASS task 4 wrong version "only the first tool_result is sent" fails with a hint: Claude asked for tools, and your next message did not answer every one. Send one tool_result for each tool_use block, all in the same user message.
+PASS task 4 wrong version "old script left in the file" fails with a hint: Your program sent 4 requests in one run, but the question in the file needs 3 (get_exam_info, days_until_exam, final answer). If it is more, delete the old script from tasks 2 and 3. If it is fewer, c
+PASS task 4 wrong answer "2" fails: Count the cards in the Requests tab after you run python main.py.
+PASS typed task 4: 19 of 19 + 8 of 8 lines ticked
+PASS python main.py ran without an error (task 4)
+PASS terminal shows "days away"
+PASS task 4 passes: run_agent loops until end_turn. The CLF-C02 question took 3 requests, and two parallel tool calls were answered in one message.
+PASS task 4 view: no horizontal scroll (scrollWidth 1440)
+--- task 5
+title: Report tool failures with is_error
+PASS starter code has the TODO marker
+PASS task 5: the check fails before any code is typed: Answer the question above, then check again.
+PASS task 5 wrong version "no is_error" fails with a hint: Add "is_error": True to the failed tool_result. Without it Claude may read the error text as a normal answer.
+PASS task 5 wrong version "no try and except (task 4 version)" fails with a hint: Your program stops with an error, so I cannot check it yet: ValueError: Unknown exam code: XYZ-999 (main.py, line 37). A tool raised an error and nothing caught it, so the whole program stopped. Wrap 
+PASS task 5 wrong answer "claude" fails: Not quite. An error that nothing catches stops the whole program. Claude never learns what happened.
+PASS typed task 5: 15 of 15 + 1 of 1 lines ticked
+PASS python main.py ran without an error (task 5)
+PASS terminal shows "XYZ-999"
+PASS task 5 passes: A failing tool no longer crashes the agent. The tool_result carries is_error: true and Claude explains the problem.
+PASS task 5 view: no horizontal scroll (scrollWidth 1440)
+--- task 6
+title: Stop a runaway loop
+PASS starter code has the TODO marker
+PASS task 6: the check fails before any code is typed: Answer the question above, then check again.
+PASS task 6 wrong version "limit is 50" fails with a hint: Your program stops with an error, so I cannot check it yet: BadRequestError: 400 Lab safety stop: this program reached 20 requests in one run. A real API would keep going, and every request costs toke
+PASS task 6 wrong version "limit is 1" fails with a hint: MAX_TURNS is 1. Use a number from 3 to 10. The normal question needs 3 turns, and a larger limit wastes tokens.
+PASS task 6 wrong version "loop still runs forever" fails with a hint: Your program stops with an error, so I cannot check it yet: BadRequestError: 400 Lab safety stop: this program reached 20 requests in one run. A real API would keep going, and every request costs toke
+PASS task 6 wrong answer "9" fails: Run python main.py and read the last turn line in the terminal.
+PASS typed task 6: 20 of 20 + 1 of 1 lines ticked
+PASS python main.py ran without an error (task 6)
+PASS terminal shows "Stopped after 5 turns"
+PASS task 6 passes: The stuck agent now stops after 5 turns and returns a message. A normal question still finishes with end_turn.
+PASS task 6 view: no horizontal scroll (scrollWidth 1440)
+--- task 7
+title: Run it for real
+PASS task 7 fails with a key in the code: Remove the API key from main.py. Set the environment variable ANTHROPIC_API_KEY instead.
+PASS task 7 passes: Your final main.py is ready. It has tools, a loop, error results and a turn limit. Run it on your own machine with a real key.
+PASS finish screen shows
+PASS the file the learner typed has the same code as the solution of task 6 (ignoring blank lines)
+PASS all 7 tasks passed
+console errors: 0
+PASS no console errors, warnings or failed requests
+RESULT: all checks passed

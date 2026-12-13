@@ -1,11 +1,14 @@
 # demo_replies.py is provided by the lab. It is read-only.
 #
-# get_reply("tool_use") sends one real request with the Anthropic SDK and gives you
-# back the Message. Each request below is the kind that makes Claude stop for that reason.
+# get_reply("tool_use") sends one request with the Anthropic SDK and gives you back the Message.
 # Open the Requests tab after you run main.py to read every one of them.
+#
+# Simulator only: in this lab the simulator FORCES the pause_turn and refusal replies so you can practise handling them.
+# With the real API these two requests usually end with end_turn, because pause_turn needs about 10 rounds of a server
+# tool and a refusal needs a prompt that a safety classifier declines.
 import anthropic
 
-MODEL = "claude-haiku-5-5"
+MODEL = "claude-opus-5-5"
 client = anthropic.Anthropic()
 
 
@@ -44,14 +47,14 @@ REQUESTS = {
         tools=[EXAM_TOOL],
         messages=ask("How many questions are on the SAA-C03 exam?"),
     ),
-    # A server tool such as web search ran as long as it is allowed to in one request.
+    # Forced by the simulator: a server tool such as web search ran as long as it is allowed to in one request.
     "pause_turn": dict(
         max_tokens=1024,
         tools=[WEB_SEARCH_TOOL],
         messages=ask("Search the web for the latest AWS exam changes."),
     ),
-    # A safety classifier declined. This is a normal 200 response, not an error.
-    # The text is a placeholder prompt, like the one in the docs.
+    # Forced by the simulator: a safety classifier declined. This is a normal 200 response, not an error.
+    # The text is a placeholder prompt, like the one in the docs. It does not trigger a refusal on the real API.
     "refusal": dict(max_tokens=1024, messages=ask("[Unsafe request]")),
 }
 

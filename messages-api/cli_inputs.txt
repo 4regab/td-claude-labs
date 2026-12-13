@@ -1,0 +1,3 @@
+In one sentence, what is an Amazon S3 bucket?
+Now explain it to a 10-year-old.
+quit

@@ -1,0 +1,59 @@
+=== check matrix (desktop 1440x900) ===
+--- task 1
+PASS task1 no answer -> FAIL: Answer the question above, then check again.
+PASS task1 wrong answer (client) -> FAIL: Not quite. The client sends requests. The server is the program that offers tools and runs your code.
+PASS task1 wrong answer (model) -> FAIL: Not quite. The client sends requests. The server is the program that offers tools and runs your code.
+PASS task1 correct -> PASS: Right. You will write the server. The client in the Inspector will call it.
+--- task 2
+PASS task2 starter as given -> FAIL: The server does not exist yet. Type the code from the task under the # TODO 2 comment. It starts with mcp = FastMCP("Study Helper")
+PASS task2 name wrong -> FAIL: The server is named Helper. Use the name Study Helper.
+PASS task2 no decorator -> FAIL: No tool named get_exam_info is registered (tools found: none). Put @mcp.tool on the line above def get_exam_info.
+PASS task2 tool has another name -> FAIL: No tool named get_exam_info is registered (tools found: exam_info). Put @mcp.tool on the line above def get_exam_info.
+PASS task2 missing type hint -> FAIL: The code parameter has no string type in the schema. Add a type hint: def get_exam_info(code: str)
+PASS task2 missing docstring -> FAIL: The tool has no description. Add a docstring as the first line inside the function.
+PASS task2 syntax error -> FAIL: Your code stops with an error, so I cannot check it yet: SyntaxError: '(' was never closed (server.py, line 34). Compare the line with the code in the
+PASS task2 wrong data -> FAIL: SAA-C03 should return 65 questions and 130 minutes. Check that the function still returns EXAMS.get(...).
+PASS task2 correct -> PASS: Your server Study Helper has the tool get_exam_info(code: str). SAA-C03 returned 65 questions and 130 minutes.
+--- task 3
+PASS task3 server not running -> FAIL: The server is not running. In the terminal, run: fastmcp run server.py
+PASS terminal: fastmcp run server.py starts the server
+PASS task3 no answer -> FAIL: Answer the question above, then check again.
+PASS task3 server running but no main block -> FAIL: Add the main block at the bottom: if __name__ == "__main__": then mcp.run() indented under it.
+PASS task3 file edited after the server started -> FAIL: You changed the code after starting the server. Press Ctrl+C in the terminal, then run fastmcp run server.py again.
+PASS task3 wrong answer (initialize) -> FAIL: Look at the first arrow pointing to the server in the log. Copy its method name.
+PASS task3 correct -> PASS: The client sent server/discover first, then tools/list. The server answered with its capabilities and tools.
+--- task 4
+PASS task4 no call made yet -> FAIL: I did not see a tools/call for get_exam_info with code CLF-C02. In the Inspector, select the tool, type CLF-C02 in the code field and press Call tool.
+PASS Inspector shows the tool result: Success CONTENT[0].TEXT AND STRUCTUREDCONTENT { "name": "AWS Certified Cloud Practitioner", "questio
+PASS task4 wrong minutes -> FAIL: Look at the result in the Inspector. What is the value of minutes?
+PASS task4 no answer -> FAIL: Answer the question above, then check again.
+PASS task4 correct -> PASS: The server answered tools/call with AWS Certified Cloud Practitioner (90 minutes).
+--- task 5
+PASS task5 starter as given (nothing added) -> FAIL: No tool named days_until_exam is registered (tools found: get_exam_info). Put @mcp.tool on the line above def days_until_exam.
+PASS task5 no decorator -> FAIL: No tool named days_until_exam is registered (tools found: get_exam_info). Put @mcp.tool on the line above def days_until_exam.
+PASS task5 missing type hints -> FAIL: The parameter today has no string type in the schema. Add a type hint: today: str
+PASS task5 wrong parameter names -> FAIL: The tool needs two parameters named today and exam_date.
+PASS task5 wrong logic (+1) -> FAIL: From 2026-03-01 to 2026-03-31 the answer should be 30. The tool returned 31.
+PASS task5 missing docstring -> FAIL: The tool has no description. Add a docstring.
+PASS task5 default value makes a parameter optional -> FAIL: Both parameters should be required. Do not give them default values.
+PASS task5 wrong answer (integer) -> FAIL: Open days_until_exam in the Inspector and read the type next to exam_date in the Input schema.
+PASS task5 correct -> PASS: days_until_exam(today: str, exam_date: str) -> int works. FastMCP built the schema from your type hints.
+--- task 6
+PASS task6 starter as given (nothing added) -> FAIL: No resource found. Put @mcp.resource("exam://codes") on the line directly above def exam_codes(). Type the code from the task under the # TODO 6 comme
+PASS task6 wrong uri -> FAIL: I found the resource exam://code, but not exam://codes. Check the text inside @mcp.resource("...").
+PASS task6 returns an empty string -> FAIL: Reading exam://codes returned no text. The function must return a string, for example return ", ".join(EXAMS).
+PASS task6 decorator on a prompt, not a resource -> FAIL: No resource found. Put @mcp.resource("exam://codes") on the line directly above def exam_codes(). Type the code from the task under the # TODO 6 comme
+PASS task6 wrong answer (4) -> FAIL: Open the Inspector, switch to Resources, read exam://codes and count the codes in the text. How many are there?
+PASS task6 no answer -> FAIL: Answer the question above, then check again.
+PASS task6 answer as a word (three) -> PASS: The resource exam://codes works. Reading it returned: SAA-C03, CLF-C02, AIF-C01
+PASS task6 correct with the bonus prompt -> PASS: The resource exam://codes works. Reading it returned: SAA-C03, CLF-C02, AIF-C01
+--- task 7
+PASS task7 tool defined below the main block -> FAIL: Move the main block to the very bottom. Tools defined below mcp.run() would never be registered when you run python server.py.
+PASS task7 second tool missing -> FAIL: The final file should still have both tools.
+PASS task7 final file -> PASS: Your final server.py is ready to run with fastmcp run server.py.
+PASS all 7 tasks passed
+cases run through the real Check button: 43
+console errors: 0
+PASS no console errors, warnings or failed requests
+PASS at least 35 cases (43)
+RESULT: all checks passed

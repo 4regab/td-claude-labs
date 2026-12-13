@@ -3,6 +3,7 @@ import copy
 import hashlib
 import json
 import math
+import re
 import time
 from types import SimpleNamespace
 
@@ -13,7 +14,11 @@ config = SimpleNamespace(
     latency_ms=0,            # simulated delay per request (async clients use asyncio.sleep, sync use time.sleep)
     strict_alternation=True,  # True: two user (or two assistant) turns in a row give a 400. The real API merges them.
     default_model=MODELS[1],  # claude-opus-5-5, used when a handler gives no model
+    thinking=True,            # Claude 5 models always think. True: every reply gets a thinking block first (display "omitted", so its text is empty)
+    thinking_tokens=8,        # hidden thinking tokens that every thinking reply costs. They count in usage.output_tokens and toward max_tokens
 )
+THINKING_SIGNATURE = "c2ltdWxhdGVkLXNpZ25hdHVyZS1ub3QtYS1yZWFsLW9uZQ=="  # fake, like the rest of the simulator
+
 
 # ---------------------------------------------------------------- errors
 class ApiError(Exception):
@@ -269,10 +274,18 @@ def finalize(resp, req):
                 r["stop_reason"], r["stop_sequence"] = "stop_sequence", seq
                 r["content"] = r["content"][: r["content"].index(b) + 1]
                 break
+    think_cost = 0
+    if (config.thinking and re.match(r"claude-[a-z]+-5(-|$)", r["model"]) and r["stop_reason"] not in ("refusal", "pause_turn")
+            and (req.get("thinking") or {}).get("type") != "disabled"):
+        # Claude 5 models think first. With display "omitted" the thinking text is empty, but the tokens are still counted.
+        if not any(b.get("type") == "thinking" for b in r["content"]):
+            r["content"].insert(0, {"type": "thinking", "thinking": "", "signature": THINKING_SIGNATURE})
+        if all(not b.get("thinking") for b in r["content"] if b.get("type") == "thinking"):
+            think_cost = config.thinking_tokens
     if r["stop_reason"] in ("end_turn", "stop_sequence"):
-        # max_tokens: keep the first max_tokens * 4 characters
+        # max_tokens: keep the first max_tokens * 4 characters (thinking tokens use part of that budget)
         limit = req.get("max_tokens", 1) * 4
-        used = 0
+        used = think_cost * 4
         for k, b in enumerate(r["content"]):
             if b.get("type") != "text":
                 used += _block_chars(b)
@@ -286,7 +299,7 @@ def finalize(resp, req):
     # drop empty trailing text blocks that truncation can leave (the real API never sends an empty text block)
     r["content"] = [b for b in r["content"] if not (b.get("type") == "text" and b.get("text") == "")] or r["content"]
 
-    out = count_output_tokens(r["content"])
+    out = count_output_tokens(r["content"]) + think_cost
     if r["stop_reason"] == "max_tokens":
         out = req.get("max_tokens", out)
     usage = _usage(count_input_tokens(req), out)

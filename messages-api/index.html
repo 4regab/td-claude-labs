@@ -2,710 +2,32 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Your first Claude Messages API call | Guided Lab demo</title>
-<meta name="description" content="Proposal demo of a guided, in-browser hands-on lab. The real Anthropic Python SDK runs in your browser against a built-in Claude simulator, with an editor, a terminal and a Requests tab.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
-<style>
-/* Colors follow Tutorials Dojo (see README.md). Light task panel, dark IDE workspace. */
-:root{
-  --navy:#122b46; --navy-2:#1b3a5c; --navy-3:#27496f;
-  --orange:#f09a3e; --orange-hover:#f6ab5c; --orange-50:#fff6ea;
-  --blue:#0063cc; --blue-50:#eaf3ff; --focus:#0063cc;
-  --ink:#1c2733; --ink-2:#4a596a; --line:#e3e8ee; --line-2:#cdd6e0; --bg:#f2f5f9; --white:#fff;
-  --ok:#0b7a52; --ok-bg:#e7f7ef; --ok-ink:#064d34; --bad:#b4232c; --bad-bg:#fdeced; --bad-ink:#7d1219;
-  --ide:#0f2237; --ide-2:#0b1a2b; --ide-3:#08131f; --ide-line:#1e3552; --ide-ink:#e6edf5; --ide-dim:#93a9c0;
-  --r-sm:8px; --r-md:12px;
-  --shadow:0 1px 2px rgb(18 43 70 / .06),0 4px 12px rgb(18 43 70 / .08);
-  --ease:cubic-bezier(.23,1,.32,1);
-  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-}
-*{box-sizing:border-box}
-html,body{height:100%;margin:0;overflow-x:hidden}
-body{font:400 16px/1.6 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-h1,h2,h3,p{margin:0}
-code,pre,kbd{font-family:var(--mono)}
-button{font:inherit;color:inherit}
-a{color:var(--blue)}
-[hidden]{display:none!important}
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
-.dark :focus-visible,.topbar :focus-visible{--focus:#8cc2ff}
-.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.tnum{font-variant-numeric:tabular-nums}
-code,pre,kbd,.cm-editor,.term,.tin,.cmd,.txt,.field input,.field select,.field textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
-
-/* ---------- buttons ---------- */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:none;font-weight:600;font-size:14px;line-height:1;white-space:nowrap;cursor:pointer;position:relative;transition:transform 120ms var(--ease),background-color 150ms,border-color 150ms,color 150ms}
-.btn:active:not([aria-disabled=true]){transform:scale(.96)}
-.btn[aria-disabled=true],.btn:disabled{opacity:.5;cursor:not-allowed}
-.btn-primary{background:var(--orange);color:var(--navy)}
-@media (hover:hover){.btn-primary:hover:not([aria-disabled=true]){background:var(--orange-hover)}}
-.btn-ok{background:var(--ok);color:#fff}
-@media (hover:hover){.btn-ok:hover:not([aria-disabled=true]){background:#096844}}
-.btn-secondary{background:#fff;border-color:var(--line-2);color:var(--navy)}
-@media (hover:hover){.btn-secondary:hover:not([aria-disabled=true]){background:#f4f7fb}}
-.btn-ghost{color:var(--ink-2);padding:0 10px}
-@media (hover:hover){.btn-ghost:hover:not([aria-disabled=true]){background:rgb(18 43 70 / .06);color:var(--navy)}}
-.btn-dark{background:rgb(255 255 255 / .08);border-color:rgb(255 255 255 / .16);color:#fff}
-@media (hover:hover){.btn-dark:hover:not([aria-disabled=true]){background:rgb(255 255 255 / .16)}}
-.btn-sm{height:28px;padding:0 10px;font-size:13px;gap:6px}
-.btn-icon{width:36px;padding:0}
-.btn-blue{background:var(--blue);color:#fff}
-@media (hover:hover){.btn-blue:hover:not([aria-disabled=true]){background:#0052ab}}
-/* tooltips (keyboard hints) */
-[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translate(-50%,4px);background:#0b1a2b;color:#fff;font:500 12px/1.3 var(--sans);padding:6px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 120ms,transform 120ms var(--ease);z-index:30;box-shadow:var(--shadow)}
-[data-tip][data-tip-down]::after{bottom:auto;top:calc(100% + 8px);transform:translate(-50%,-4px)}
-@media (hover:hover){[data-tip]:hover::after{opacity:1;transform:translate(-50%,0);transition-delay:350ms}}
-[data-tip]:focus-visible::after{opacity:1;transform:translate(-50%,0)}
-[data-tip-right]::after{left:auto;right:0;transform:translate(0,4px)}
-@media (hover:hover){[data-tip-right]:hover::after{transform:translate(0,0)}}
-[data-tip-right]:focus-visible::after{transform:translate(0,0)}
-kbd{font:500 11px var(--mono);background:rgb(255 255 255 / .16);border-radius:4px;padding:1px 5px;margin-left:4px}
-kbd.kh{font:500 11px var(--mono);border-radius:4px;padding:2px 6px;margin-left:6px}
-.btn-primary kbd.kh{background:rgb(18 43 70 / .14);color:var(--navy)}
-.btn-secondary kbd.kh{background:var(--bg);color:var(--ink-2)}
-kbd.k{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 1px var(--line-2);margin:0;font-size:12px}
-
-/* ---------- app shell ---------- */
-.app{overflow:hidden;overflow:clip;height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:52px minmax(0,1fr);position:relative}
-.topbar{display:flex;align-items:center;gap:20px;padding:0 16px;background:var(--navy);color:#fff;min-width:0}
-.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 auto}
-.mark{width:28px;height:28px;border-radius:7px;background:var(--orange);color:var(--navy);font:700 13px var(--sans);display:grid;place-items:center;flex:none;letter-spacing:-.02em}
-.lab-title{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.lab-title small{font-weight:400;color:#b9c9db;margin-left:8px;font-size:13px}
-.tb-group{display:flex;align-items:center;gap:16px;flex:none}
-.timer{display:flex;align-items:center;gap:8px;font:500 13px var(--mono);color:#dbe6f2}
-.timer .i{color:#9db3ca}
-.taskmenu{position:relative}
-.taskbtn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px 0 12px;border-radius:var(--r-sm);background:rgb(255 255 255 / .1);border:1px solid rgb(255 255 255 / .14);color:#fff;font-weight:600;font-size:13px;cursor:pointer;transition:background-color 150ms}
-@media (hover:hover){.taskbtn:hover{background:rgb(255 255 255 / .18)}}
-.progress{display:flex;align-items:center;gap:10px;font-size:13px;color:#dbe6f2}
-.progress .bar{width:104px;height:6px;border-radius:99px;background:rgb(255 255 255 / .18);overflow:hidden}
-.progress .bar i{display:block;height:100%;width:0;background:var(--orange);border-radius:99px;transition:width 400ms var(--ease)}
-.chip{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:99px;font-size:13px;font-weight:500;background:rgb(255 255 255 / .1);color:#fff;white-space:nowrap}
-.dot{width:16px;height:16px;border-radius:50%;background:#f7ba45;flex:none;display:inline-grid;place-items:center;font:700 10px/1 var(--sans);color:var(--ide-3)}
-.dot.ready{background:#1cd991}.dot.ready::after{content:"\2713"}
-.dot.error{background:#ff6b73}.dot.error::after{content:"!"}
-.dot.busy{background:none;border:2px solid rgb(255 255 255 / .3);border-top-color:var(--orange);animation:spin .8s linear infinite}
-.pop{position:absolute;top:calc(100% + 8px);z-index:40;background:#fff;color:var(--ink);border-radius:var(--r-md);box-shadow:0 8px 28px rgb(18 43 70 / .22),0 0 0 1px rgb(18 43 70 / .06);padding:8px;opacity:0;visibility:hidden;transform:translateY(-4px) scale(.98);transform-origin:top left;pointer-events:none;transition:opacity 160ms var(--ease),transform 160ms var(--ease),visibility 0s linear 160ms}
-.pop[data-open=true]{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition-delay:0s}
-.pop.right{right:0;left:auto;transform-origin:top right}
-.tasklist{list-style:none;margin:0;padding:0;width:320px}
-.tasklist button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:24px 1fr auto;gap:12px;align-items:center;width:100%;padding:8px 10px;border-radius:var(--r-sm);cursor:pointer;font-size:14px;color:var(--navy);font-weight:500}
-.tasklist button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
-@media (hover:hover){.tasklist button:hover:not([aria-disabled=true]){background:var(--bg)}}
-.tasklist button[aria-current=step]{background:var(--orange-50)}
-.tasklist button[aria-disabled=true]{color:#5f6e7f;cursor:not-allowed}
-.tasklist .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--line);color:var(--navy)}
-.tasklist [data-done=true] .n{background:var(--ok);color:#fff}
-.tasklist .st{font-size:12px;color:var(--ink-2);font-weight:400}
-.endpop{width:300px;padding:16px}
-.endpop h2{font-size:15px;font-weight:600;color:var(--navy);margin-bottom:4px}
-.endpop p{font-size:14px;color:var(--ink-2);margin-bottom:16px;line-height:1.5}
-.endpop .row{display:flex;gap:8px;justify-content:flex-end}
-.btn-danger{background:var(--bad);color:#fff}
-@media (hover:hover){.btn-danger:hover{background:#951c24}}
-
-.main{display:grid;grid-template-columns:minmax(400px,36%) minmax(0,1fr);min-height:0;position:relative}
-
-/* ---------- task panel (left, light) ---------- */
-.task{background:var(--white);display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;box-shadow:1px 0 0 var(--line)}
-.task{font-size:15px;line-height:1.5}
-.task-scroll{flex:1;min-height:0;overflow:auto;padding:20px 28px 56px;scrollbar-gutter:stable}
-.task-body{max-width:70ch;animation:rise 220ms var(--ease)}
-.task-body.still{animation:none}
-@keyframes rise{from{opacity:0;transform:translateY(6px)}}
-.eyebrow{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin-bottom:4px}
-.pill-done{display:inline-flex;align-items:center;gap:4px;font-size:12px;letter-spacing:0;text-transform:none;background:var(--ok-bg);color:var(--ok-ink);border-radius:99px;padding:1px 8px 1px 6px;font-weight:600}
-.task h1{font-size:23px;line-height:1.25;font-weight:650;letter-spacing:-.015em;color:var(--navy);margin-bottom:8px;outline:none}
-.ctx p{margin-bottom:8px}
-.ctx p:last-child{margin-bottom:0}
-code{font-size:.875em;background:rgb(18 43 70 / .07);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
-.diagram{background:#f6f8fb;border-radius:var(--r-md);padding:6px 12px;margin:10px 0 0}
-.diagram svg{display:block;width:100%;height:auto;max-height:150px;margin:0 auto}
-/* code blocks in the instructions: copy, and run in the lab terminal */
-.cmd{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;background:var(--ide);color:var(--ide-ink);border-radius:var(--r-sm);padding:6px 6px 6px 12px;margin:8px 0 2px;font:400 13px/1.5 var(--mono)}
-.cmd code,.cmd pre{flex:1 1 150px;min-width:0;margin:0;background:none;padding:0;color:inherit;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
-.cmd pre code{flex:none}
-.cmd.snip{align-items:flex-start;padding-top:8px}
-.cmd.block pre{flex-basis:100%}
-.cmd.block .cmd-act{flex-wrap:wrap;max-width:100%}
-.exp{font-size:13px;color:var(--ink-2);margin:6px 0 0}
-.explain{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--ink-2);display:flex;flex-direction:column;gap:3px}
-.bonus{margin:14px 0 0;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--line-2);background:#fff}
-.bonus summary{cursor:pointer;padding:10px 12px;font-weight:600;font-size:14px;color:var(--navy);border-radius:var(--r-sm)}
-.bonus summary:focus-visible{outline:2px solid var(--focus)}
-.bonus-body{padding:0 12px 12px;font-size:14px}
-.bonus-body p{margin:0}
-.cm-insline{box-shadow:inset 3px 0 0 #3ddc97;background:rgb(61 220 151 / .16)}
-.cmd-act{display:flex;gap:4px;margin-left:auto;flex:none}
-.cmd .btn{color:#cfe0f1}
-.cmd .btn-dark{color:#fff}
-.instr{margin-top:12px;padding:0 0 0 16px;border-left:3px solid var(--orange)}
-.instr[data-done=true]{border-left-color:var(--ok)}
-.instr h2{display:flex;align-items:center;gap:8px;font:650 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin-bottom:10px}
-.instr ol{list-style:none;margin:0;padding:0;counter-reset:a;display:flex;flex-direction:column;gap:10px}
-.instr ol>li{counter-increment:a;display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start}
-.instr ol>li::before{content:counter(a);width:22px;height:22px;border-radius:50%;background:var(--bg);color:var(--navy);box-shadow:inset 0 0 0 1px var(--line-2);font-size:12px;font-weight:700;display:grid;place-items:center;margin-top:1px;transition:background-color 200ms}
-.instr[data-done=true] ol>li::before{content:"";box-shadow:none;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/13px no-repeat}
-.q{margin:10px 0 0;padding:12px 0 0;border:0;min-width:0;background:linear-gradient(var(--line),var(--line)) top/100% 1px no-repeat}
-.q legend,.q .ql{display:block;font-weight:600;color:var(--navy);font-size:15px;padding:0;margin-bottom:6px}
-.q-note{font-size:13px;color:var(--ink-2);margin:8px 0 0}
-.opt{display:flex;align-items:center;gap:10px;padding:6px 12px;margin-top:6px;background:#fff;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--line-2);cursor:pointer;transition:box-shadow 150ms,background-color 150ms}
-.opt:has(input:checked){box-shadow:inset 0 0 0 2px var(--blue);background:var(--blue-50)}
-.opt:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
-.opt input{accent-color:var(--blue);width:16px;height:16px;margin:0}
-.txt{width:100%;height:40px;border:0;border-radius:var(--r-sm);padding:0 12px;font:400 14px var(--mono);color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1px var(--line-2)}
-.txt:focus-visible{outline:2px solid var(--focus);outline-offset:0;box-shadow:none}
-/* result: inline, right under the question */
-.result{margin:14px 0 0;scroll-margin-bottom:20px}
-.result.fresh{animation:rise 200ms var(--ease)}
-.result-row{display:flex;gap:10px;align-items:flex-start;border-radius:var(--r-sm);padding:10px 8px 10px 12px;font-size:14px;line-height:1.5;border-left:4px solid}
-.result[data-state=pass] .result-row{background:var(--ok-bg);color:var(--ok-ink);border-color:var(--ok)}
-.result[data-state=fail] .result-row{background:var(--bad-bg);color:var(--bad-ink);border-color:var(--bad)}
-.result[data-state=info] .result-row{background:var(--blue-50);color:#0f3a6b;border-color:var(--blue)}
-.result-ico{margin-top:2px}
-.result-text{flex:1;min-width:0}
-.result-text strong{display:block;font-weight:650;font-size:14px}
-.result-text .rm{display:block;overflow-wrap:break-word}
-.result code{background:rgb(0 0 0 / .08)}
-.result-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.result .x{all:unset;cursor:pointer;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;flex:none}
-@media (hover:hover){.result .x:hover{background:rgb(0 0 0 / .08)}}
-.result .x:focus-visible{outline:2px solid var(--focus)}
-.help{display:flex;gap:4px;flex-wrap:wrap;margin:12px -10px 0;scroll-margin-bottom:16px}
-.hintbox{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 220ms var(--ease),opacity 180ms}
-.hintbox[data-open=true]{grid-template-rows:1fr;opacity:1}
-.hintbox>div{overflow:hidden}
-.hintbox .in{margin-top:10px;background:var(--blue-50);color:#0f3a6b;border-radius:var(--r-md);padding:12px 14px;display:flex;gap:12px;font-size:14px;line-height:1.55}
-.hintbox .in .i{margin-top:3px}
-.confirm{margin-top:12px;background:#f6f8fb;border-radius:var(--r-md);padding:14px 16px;font-size:14px}
-.confirm[hidden]{display:none}
-.confirm p{margin-bottom:12px}
-.confirm .row{display:flex;gap:8px}
-/* footer: fixed height, only Check / Previous / Next */
-.task-foot{flex:none;position:relative;height:72px;padding:0 16px;display:flex;align-items:center;background:#fff;box-shadow:0 -1px 0 var(--line)}
-.foot-row{display:flex;gap:8px;width:100%}
-.foot-row .btn{height:44px;font-size:15px}
-.foot-row .btn-check{flex:1}
-.foot-row .btn-icon{width:44px}
-.foot-row[data-done=true] .btn-check{flex:0 0 auto;font-size:14px}
-.foot-row[data-done=true] #nextBtn{flex:1}
-.more-cue{position:absolute;right:20px;bottom:84px;z-index:6;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 14px;border:0;border-radius:99px;background:var(--navy);color:#fff;font:600 12px var(--sans);cursor:pointer;box-shadow:var(--shadow)}
-.more-cue[hidden]{display:none}
-.toast{display:none}
-
-/* ---------- workspace (right, dark IDE) ---------- */
-.ws{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--ide-2);color:var(--ide-ink)}
-.ws-tabs{flex:none;display:flex;align-items:flex-end;gap:4px;padding:8px 12px 0;background:var(--ide-3);min-height:44px;box-shadow:0 1px 0 var(--ide-line)}
-.ws-tab{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:8px 8px 0 0;border:0;background:none;color:#a9bdd2;font-size:13px;font-weight:500;cursor:pointer;position:relative;transition:background-color 150ms,color 150ms}
-@media (hover:hover){.ws-tab:hover{color:#fff;background:rgb(255 255 255 / .05)}}
-.ws-tab[aria-selected=true]{color:#fff;font-weight:600;box-shadow:inset 0 -2px 0 var(--orange)}
-.ws-tab .badge{min-width:18px;height:18px;border-radius:99px;background:var(--orange);color:var(--navy);font-size:11px;font-weight:700;display:inline-grid;place-items:center;padding:0 5px}
-.ws-tab .badge[hidden]{display:none}
-.ws-tab .badge.dotb{min-width:8px;width:8px;height:8px;padding:0;background:#1cd991}
-.ws-spacer{flex:1}
-.panels{flex:1;min-height:0;position:relative}
-.panel{position:absolute;inset:0;display:none;min-height:0}
-.panel[data-active=true]{display:flex}
-/* editor panel */
-#panel-editor{flex-direction:row}
-.explorer{flex:none;width:160px;background:var(--ide-3);padding:12px 8px;font-size:13px;overflow:auto}
-.explorer h2{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#8da4bc;padding:0 8px 8px}
-.explorer .folder{display:flex;align-items:center;gap:6px;padding:4px 8px;color:#c3d3e4;font-weight:500}
-.explorer ul{list-style:none;margin:0;padding:0 0 0 12px}
-.fbtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:5px 8px;border-radius:6px;color:#c3d3e4;cursor:pointer;font:400 13px var(--mono)}
-@media (hover:hover){.fbtn:hover{background:rgb(255 255 255 / .06)}}
-.fbtn[aria-current=true]{background:rgb(255 255 255 / .1);color:#fff}
-.fbtn:focus-visible{outline:2px solid #8cc2ff;outline-offset:-2px}
-.fbtn .ro{margin-left:auto;color:#8da4bc;display:inline-flex}.fbtn .ro .i{width:12px;height:12px}
-.ide{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(120px,1fr) 12px var(--term-h,38%);padding:0}
-.ide-top{min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--ide)}
-.etab-row{flex:none;display:flex;align-items:center;background:var(--ide-2);padding-right:8px;min-height:40px}
-.etabs{flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none}
-.etab{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 14px;color:#a9bdd2;font:400 13px var(--mono);background:none;border:0;cursor:pointer;position:relative;white-space:nowrap}
-.etab[aria-selected=true]{background:var(--ide);color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255 / .28)}
-@media (hover:hover){.etab:hover{color:#fff}}
-.etab .tagro{font:500 10px var(--sans);background:rgb(255 255 255 / .1);border-radius:4px;padding:1px 6px;color:#c3d3e4}
-.etab-actions{display:flex;gap:6px;padding-left:12px;flex:none}
-.rt{flex:none;display:grid;grid-template-rows:0fr;transition:grid-template-rows 220ms var(--ease)}
-.rt[data-show=true]{grid-template-rows:1fr}
-.rt>div{overflow:hidden}
-.rt-in{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:10px 16px;font-size:13px;background:rgb(255 255 255 / .05);color:#d5e2f0}
-.rt-in .bar{flex:1 1 120px;max-width:200px;height:6px;border-radius:99px;background:rgb(255 255 255 / .16);overflow:hidden}
-.rt-in .bar i{display:block;height:100%;width:0;background:var(--orange);border-radius:99px;transition-property:width;transition-timing-function:linear}
-.rt[data-kind=error] .rt-in{background:#4a1a22;color:#ffd5d8}
-.rt[data-kind=error] .bar,.rt[data-kind=ready] .bar{display:none}
-.spin{width:14px;height:14px;border-radius:50%;border:2px solid rgb(255 255 255 / .25);border-top-color:var(--orange);animation:spin .8s linear infinite;flex:none}
-.rt[data-kind=error] .spin{display:none}
-@keyframes spin{to{transform:rotate(360deg)}}
-.editor-host{flex:1;min-height:0;position:relative}
-.editor-host textarea{width:100%;height:100%;border:0;resize:none;background:var(--ide);color:var(--ide-ink);font:400 14px/1.65 var(--mono);padding:12px 16px;tab-size:4}
-.editor-host .cm-editor{height:100%}
-.cm-scroller{scrollbar-color:#34506f transparent}
-.cm-scroller::-webkit-scrollbar{width:10px;height:10px}
-.cm-scroller::-webkit-scrollbar-thumb{background:#34506f;border-radius:99px;border:2px solid transparent;background-clip:content-box}
-.cm-errline{box-shadow:inset 3px 0 0 #ff6b73;background:rgb(255 107 115 / .14)}
-.cm-errmark{color:#ff6b73;font-weight:700;padding:0 4px}
-.cm-errmsg{display:block;padding:4px 12px 6px 16px;background:#3d1a22;color:#ffc9cd;font:500 12.5px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:break-word;box-shadow:inset 3px 0 0 #ff6b73}
-.statusbar{flex:none;display:flex;align-items:center;gap:16px;height:26px;padding:0 12px;background:var(--ide-3);box-shadow:0 -1px 0 var(--ide-line);font:500 12px var(--sans);color:#b9c9db;white-space:nowrap;overflow:hidden}
-.statusbar .sp{flex:1}
-.sb-err{all:unset;cursor:pointer;color:#ffb3b8;font:600 12px var(--sans);padding:0 4px;border-radius:4px}
-.sb-err[hidden]{display:none}
-.sb-err:focus-visible{outline:2px solid #8cc2ff}
-.gutter{position:relative;background:var(--ide-3);cursor:row-resize;touch-action:none;outline:none}
-.gutter::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:4px;margin:-2px 0 0 -20px;border-radius:99px;background:#34506f;transition:background-color 150ms}
-@media (hover:hover){.gutter:hover::after{background:#5a7b9f}}
-.gutter:focus-visible::after{background:#8cc2ff}
-/* terminal */
-.term{min-height:0;background:var(--ide-3);display:flex;flex-direction:column;font:400 13px/1.6 var(--mono)}
-.term-head{flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;height:34px;font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#a9bdd2;background:var(--ide-3);box-shadow:0 1px 0 var(--ide-line)}
-.term-head .sp{flex:1}
-.term-head .btn{color:#c3d3e4;text-transform:none;letter-spacing:0}
-.term-body{flex:1;min-height:0;overflow:auto;padding:10px 16px 12px;cursor:text;color:#d5e2f0}
-.tout{white-space:pre-wrap;overflow-wrap:anywhere}
-.tout .ln{display:block}
-.tout .dim{color:#8da4bc}.tout .err{color:#ff9aa2}.tout .good{color:#7ee0a8}.tout .acc{color:#ffcf8a}.tout .cmdline{color:#fff}
-.ps1{color:#7ee0a8;white-space:nowrap}.ps1 b{color:#8ec5ff;font-weight:500}
-.prompt-row{display:flex;align-items:center;gap:8px}
-.tin{flex:1;min-width:0;background:none;border:0;outline:none;color:#fff;font:inherit;padding:0;caret-color:var(--orange)}
-.tin::placeholder{color:#7a91a9}
-.prompt-row[data-fg=true] .ps1{display:none}
-.prompt-row:focus-within .cursor-hint{display:none}
-/* light "app windows" in the workspace */
-.win{flex:1;min-width:0;flex-direction:column;background:var(--ide-2);color:var(--ide-ink)}
-.panel.win[data-active=true]{display:flex}
-.win-bar{flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;height:48px;background:#f6f8fb;box-shadow:0 1px 0 var(--line)}
-.win-bar h2{font-size:14px;font-weight:650;color:var(--navy)}
-.win-bar .sp{flex:1}
-.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--line);color:var(--ink-2)}
-.pill.on{background:var(--ok-bg);color:var(--ok-ink)}
-.pill.stale{background:#fff3d6;color:#6b4a00}
-.win-body{flex:1;min-height:0;overflow:auto;padding:16px 20px 24px;container-type:inline-size}
-.empty{max-width:46ch;margin:32px auto 0;text-align:center;color:var(--ink-2);font-size:15px}
-.empty strong{display:block;color:var(--navy);font-size:16px;margin-bottom:4px}
-.empty .btn{margin-top:16px}
-.q-note:empty{display:none}
-.tlink{all:unset;color:#8ec5ff;text-decoration:underline;cursor:pointer}
-.tlink:focus-visible{outline:2px solid #8cc2ff;outline-offset:1px;border-radius:2px}
-.dark-win .win-bar{background:var(--ide-3);box-shadow:0 1px 0 var(--ide-line)}
-.dark-win .win-bar h2{color:#fff}
-.dark-win .pill{background:#1e3552;color:#cfe0f1}
-.dark-win .btn-ghost{color:#c3d3e4}
-@media (hover:hover){.dark-win .btn-ghost:hover:not([aria-disabled=true]){background:rgb(255 255 255 / .08);color:#fff}}
-.dark-win .win-body{background:var(--ide-2)}
-.dark-win .empty{color:#b9c9db}
-.dark-win .empty strong{color:#fff}
-.dark-win code{background:rgb(255 255 255 / .1)}
-.dark-win .seg{background:var(--ide-3)}
-.dark-win .seg button{color:#b9c9db}
-.dark-win .seg button[aria-checked=true]{background:#1e3552;color:#fff;box-shadow:none}
-/* finish / end overlay */
-.codeblock pre{white-space:pre-wrap;overflow-wrap:anywhere}
-.finish{position:absolute;inset:52px 0 0;background:var(--bg);overflow:auto;z-index:20;padding:48px 32px 64px;animation:rise 260ms var(--ease)}
-.finish[hidden]{display:none}
-.fin{max-width:1040px;margin:0 auto}
-.fin .eyebrow{color:var(--ok)}
-.fin h1{font-size:34px;line-height:1.2;font-weight:700;letter-spacing:-.02em;color:var(--navy);margin-bottom:12px}
-.fin .lead{font-size:18px;color:var(--ink-2);max-width:60ch;margin-bottom:24px}
-.fin .stats{display:flex;gap:32px;margin-bottom:32px;flex-wrap:wrap}
-.fin .stats div{font-size:13px;color:var(--ink-2)}
-.fin .stats b{display:block;font-size:20px;color:var(--navy);font-weight:650}
-.fin-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
-.fin h2{font-size:16px;font-weight:650;color:var(--navy);margin:0 0 12px}
-.fin section+section{margin-top:32px}
-.built{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.built li{display:flex;gap:12px;align-items:flex-start;font-size:15px}
-.built .i{color:var(--ok);margin-top:4px}
-.built li[data-done=false]{color:#5f6e7f}
-.built li[data-done=false] .i{color:#b3bfcc}
-.codeblock{background:var(--ide);color:var(--ide-ink);border-radius:var(--r-md);overflow:hidden}
-.codeblock header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 16px;background:var(--ide-2);font:400 12px var(--mono);color:#a9bdd2}
-.codeblock header .sp{flex:1}
-.codeblock header .btn{color:#cfe0f1}
-.codeblock pre{margin:0;padding:14px 16px;font-size:12.5px;line-height:1.65;overflow:auto;max-height:340px}
-.next-links{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.next-links a{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fff;border-radius:var(--r-sm);box-shadow:var(--shadow);text-decoration:none;font-weight:600;font-size:15px;color:var(--navy)}
-.next-links a span{display:block;font-weight:400;font-size:13px;color:var(--ink-2)}
-.next-links a>div{flex:1}
-@media (hover:hover){.next-links a:hover{box-shadow:var(--shadow),inset 0 0 0 1px var(--blue)}}
-.fin .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
-.fin .actions .btn{height:40px}
-
-/* mobile tab bar (hidden on desktop) */
-.mtabs{display:none}
-
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-  .spin,.dot.busy,[data-s=busy]>.srv-ico{animation:none!important}
-}
-
-/* ---------- narrow desktop ---------- */
-@media (max-width:1180px){
-  .lab-title small{display:none}
-  .progress .bar{width:64px}
-  .explorer{width:44px;padding:12px 4px}
-  .explorer h2,.explorer .folder,.fbtn .ro{display:none}
-  .fbtn{font-size:0;justify-content:center;padding:8px 0}
-  .fbtn .i{width:18px;height:18px}
-}
-/* ---------- tablet / phone: one column ---------- */
-@media (max-width:1023px){
-  .app{grid-template-rows:52px 44px minmax(0,1fr)}
-  .topbar{gap:12px;padding:0 12px}
-  .lab-title,.progress .bar,.timer .i{display:none}
-  .progress{font-size:12px}
-  .tb-group{gap:10px}
-  .brand{flex:0 0 auto}
-  .taskmenu{flex:none;position:static}
-  .topbar{position:relative}
-  .pop,.pop.right{left:12px;right:12px;width:auto;transform-origin:top center}
-  .tasklist,.endpop{width:auto}
-  .mtabs{display:flex;background:var(--navy-2);padding:0 8px;gap:2px}
-  .mtab{flex:1;border:0;background:none;color:#b9c9db;font-size:14px;font-weight:600;height:44px;cursor:pointer;position:relative}
-  .mtab[aria-selected=true]{color:#fff;box-shadow:inset 0 -3px 0 var(--orange)}
-  .mtab .badge{position:absolute;top:8px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--orange)}
-  .mtab .badge[hidden]{display:none}
-  .main{display:flex;flex-direction:column;position:relative}
-  .task{display:contents}
-  .task-scroll{display:none;padding:16px 16px 56px}
-  .main[data-m=task] .task-scroll{display:block;flex:1;background:#fff}
-  .task-foot{order:9;position:relative;z-index:5;height:calc(72px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
-  .more-cue{bottom:calc(84px + env(safe-area-inset-bottom,0px));right:16px}
-  .toast{display:flex;align-items:center;gap:10px;position:absolute;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:12;padding:10px 10px 10px 12px;border-radius:var(--r-sm);background:var(--navy);color:#fff;font-size:14px;box-shadow:0 8px 24px rgb(0 0 0 / .35);border-left:4px solid var(--orange)}
-  .toast[data-k=pass]{border-color:#1cd991}.toast[data-k=fail]{border-color:#ff6b73}
-  .toast[hidden]{display:none}
-  .toast span{flex:1;min-width:0}
-  kbd.kh{display:none}
-  .ws{flex:1;display:none}
-  .main:not([data-m=task]) .ws{display:flex}
-  .ws-tabs{display:none}
-  .panels{flex:1}
-  .panel,.panel[data-active=true]{display:none}
-  .main[data-m=editor] #panel-editor,.main[data-m=terminal] #panel-editor{display:flex}
-  .main[data-m=requests] #panel-requests[data-active=true]{display:flex}
-  .explorer{display:none}
-  .ide{grid-template-rows:minmax(0,1fr);}
-  .gutter{display:none}
-  .main[data-m=editor] .term{display:none}
-  .main[data-m=terminal] .ide-top{display:none}
-  .win-bar{height:auto;min-height:48px;flex-wrap:wrap;padding:8px 12px;gap:8px}
-  .win-body{padding:12px 12px 20px}
-  .btn{min-height:44px}
-  .btn-sm{min-height:36px}
-  [data-tip]::after{display:none}
-  .finish{padding:28px 16px 40px;inset:96px 0 0}
-  .fin-grid{grid-template-columns:minmax(0,1fr)}
-  .fin,.fin-grid>div{min-width:0}
-  .fin .stats{gap:20px}
-  .fin h1{font-size:28px}
-  .term-body{padding-bottom:16px}
-}
-@media (min-width:1024px) and (max-height:850px){
-  .task-scroll{padding-top:14px}
-  .task h1{font-size:21px;margin-bottom:6px}
-  .diagram svg{max-height:112px}
-  .instr h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
-  .instr{margin-top:10px}
-}
-@media (max-width:520px){
-  .sb-opt{display:none}
-  .progress{display:none}
-  .term{font-size:12px}
-  .tb-group{gap:8px;margin-left:auto}
-  .timer{font-size:12px}
-  .chip .ct,.endlab-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .chip{padding:0 8px}
-  #endBtn{padding:0 10px}
-  .task h1{font-size:23px}
-}
-/* ---------- Messages API lab additions ---------- */
-.note{background:var(--blue-50);color:#0f3a6b;border-radius:var(--r-sm);padding:10px 12px;font-size:14px;line-height:1.5;margin:10px 0 0}
-.ctx ul{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:3px}
-.explain code,.exp code{font-size:.85em}
-/* requests tab */
-.simnote{flex:none;margin:0;padding:8px 16px;background:rgb(240 154 62 / .14);color:#ffd9a6;font-size:13px;line-height:1.45;box-shadow:0 1px 0 var(--ide-line)}
-ul.rqs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.rq{border-radius:var(--r-sm);background:var(--ide);box-shadow:inset 0 0 0 1px var(--ide-line)}
-.rq summary{cursor:pointer;display:flex;gap:2px 12px;align-items:baseline;flex-wrap:wrap;padding:8px 12px;font-size:13px;list-style:none;border-radius:var(--r-sm)}
-.rq summary::-webkit-details-marker{display:none}
-.rq summary:focus-visible{outline:2px solid #8cc2ff;outline-offset:-2px}
-.rq .st{display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:12px;min-width:112px}
-.rq.ok .st{color:#7ee0a8}.rq.err .st{color:#ff9aa2}
-.rq .method{font:600 13px var(--mono);color:#fff}
-.rq .sub{color:#93a9c0;font-size:12px;overflow-wrap:anywhere}
-.rq .sub b{color:#d5e2f0;font-weight:600}
-.rq details[open] summary{box-shadow:0 1px 0 var(--ide-line)}
-.rqlab{font:600 11px var(--mono);color:#93a9c0;padding:8px 12px 0}
-.rq pre{margin:0;padding:6px 12px 12px;color:#d5e2f0;font-size:12px;line-height:1.55;overflow:auto;max-height:280px;white-space:pre-wrap;overflow-wrap:anywhere}
-.rqsec{background:var(--ide-3)}
-.rqsec+.rqsec{box-shadow:0 -1px 0 var(--ide-line)}
-@media (min-width:1181px){.explorer{width:204px}}
-
-
-
-
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<title>Your first Claude Messages API call | Tutorials Dojo</title>
+<meta name="description" content="Type real code against the Claude Messages API. It runs in your browser, no API key needed.">
+<link rel="icon" type="image/png" sizes="32x32" href="../shared/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="../shared/brand/apple-touch-icon.png">
+<link rel="preload" href="../shared/brand/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/lab-ui/tokens.css">
+<link rel="stylesheet" href="../shared/lab-ui/lab.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-  <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
-  <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
-  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
-  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
-  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
-  <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
-  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
-  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
-  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
-  <symbol id="i-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
-  <symbol id="i-square" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="2"/></symbol>
-  <symbol id="i-term" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
-  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
-  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
-  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
-  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
-  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
-  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></symbol>
-  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
-  <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
-  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
-</svg>
-
-
-<div class="app" id="app">
-  <header class="topbar">
-    <div class="brand">
-      <span class="mark" aria-hidden="true">TD</span>
-      <span class="lab-title">Your first Claude Messages API call<small>Guided lab</small></span>
-    </div>
-    <div class="tb-group">
-      <div class="timer" role="timer" aria-label="Lab time"><svg class="i"><use href="#i-clock"/></svg><span id="timerTxt" class="tnum">00:00:00</span></div>
-      <div class="taskmenu">
-        <button class="taskbtn" id="taskBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="taskPop"><span id="taskLabel" class="tnum">Task 1 of 7</span><svg class="i"><use href="#i-down"/></svg></button>
-        <div class="pop" id="taskPop" data-open="false"><ul class="tasklist" id="taskList"></ul></div>
-      </div>
-      <div class="progress"><div class="bar" id="progBar" role="progressbar" aria-label="Lab progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progFill"></i></div><span id="progTxt" class="tnum">0%</span></div>
-      <div class="chip" id="chip" role="status"><span class="dot busy" id="chipDot" aria-hidden="true"></span><span class="ct" id="chipTxt">Starting Python...</span></div>
-      <div class="taskmenu">
-        <button class="btn btn-dark btn-sm" id="endBtn" type="button" aria-label="End lab" aria-haspopup="dialog" aria-expanded="false" aria-controls="endPop"><svg class="i"><use href="#i-power"/></svg><span class="endlab-txt">End lab</span></button>
-        <div class="pop right endpop" id="endPop" role="dialog" aria-labelledby="endTitle" data-open="false">
-          <h2 id="endTitle">End this lab?</h2>
-          <p>You see a summary of what you finished. Your code stays in this tab until you close it.</p>
-          <div class="row"><button class="btn btn-secondary btn-sm" id="endCancel" type="button">Keep working</button><button class="btn btn-danger btn-sm" id="endConfirm" type="button">End lab</button></div>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <nav class="mtabs" role="tablist" aria-label="Lab sections" id="mtabs">
-    <button class="mtab" role="tab" id="mt-task" data-m="task" aria-selected="true" type="button">Task</button>
-    <button class="mtab" role="tab" id="mt-editor" data-m="editor" aria-selected="false" tabindex="-1" type="button">Editor</button>
-    <button class="mtab" role="tab" id="mt-terminal" data-m="terminal" aria-selected="false" tabindex="-1" type="button">Terminal</button>
-    <button class="mtab" role="tab" id="mt-requests" data-m="requests" aria-selected="false" tabindex="-1" type="button">Requests<span class="badge" id="mbadge" hidden></span></button>
-  </nav>
-
-  <main class="main" id="main" data-m="task">
-    <!-- ============ left: task panel ============ -->
-    <section class="task" aria-label="Task">
-      <div class="task-scroll" id="taskScroll" tabindex="-1"></div>
-      <div class="sr-only" id="liveMsg" role="status" aria-live="polite" aria-atomic="true"></div>
-      <button class="more-cue" id="moreCue" type="button" hidden>More below<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
-      <div class="task-foot">
-        <span class="sr-only" id="checkWhy"></span>
-        <div class="foot-row" id="footRow" data-done="false">
-          <button class="btn btn-primary btn-check" id="checkBtn" type="button" aria-keyshortcuts="Control+Enter" aria-describedby="checkWhy"><svg class="i" aria-hidden="true"><use href="#i-circle-check"/></svg><span id="checkLabel">Check</span><kbd class="kh" id="checkKbd" aria-hidden="true">Ctrl+Enter</kbd></button>
-          <button class="btn btn-secondary btn-icon" id="prevBtn" type="button" aria-label="Previous task"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
-          <button class="btn btn-secondary" id="nextBtn" type="button" aria-label="Next task"><span id="nextLabel">Next</span><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
-        </div>
-      </div>
-    </section>
-    <!-- ============ right: workspace ============ -->
-    <section class="ws dark" aria-label="Lab workspace">
-      <div class="ws-tabs" role="tablist" aria-label="Workspace" id="wsTabs">
-        <button class="ws-tab" role="tab" id="ws-editor" data-ws="editor" aria-selected="true" aria-controls="panel-editor" type="button"><svg class="i"><use href="#i-code"/></svg>Editor and terminal</button>
-        <button class="ws-tab" role="tab" id="ws-requests" data-ws="requests" aria-selected="false" tabindex="-1" aria-controls="panel-requests" type="button">Requests<span class="badge" id="rqBadge" hidden>0</span></button>
-      </div>
-      <div class="panels">
-        <!-- editor + terminal -->
-        <div class="panel" id="panel-editor" role="tabpanel" aria-labelledby="ws-editor" data-active="true">
-          <nav class="explorer" aria-label="Files">
-            <h2>Explorer</h2>
-            <div class="folder"><svg class="i"><use href="#i-folder"/></svg>claude-lab</div>
-            <ul id="fileList"></ul>
-          </nav>
-          <div class="ide" id="ide">
-            <div class="ide-top">
-              <div class="etab-row"><div class="etabs" id="etabs" role="tablist" aria-label="Open files"></div><div class="etab-actions" id="eactions"></div></div>
-              <div class="rt" id="rt" data-show="true" data-kind="busy"><div><div class="rt-in"><span class="spin" aria-hidden="true"></span><span id="rtTxt" role="status">Loading Python...</span><span class="bar" id="rtBar" role="progressbar" aria-label="Lab setup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rtFill"></i></span><button class="btn btn-dark btn-sm" id="rtRetry" type="button" hidden>Reload</button></div></div></div>
-              <div class="editor-host" id="editorHost"><textarea id="fallback" aria-label="Python code for main.py. Press Escape then Tab to leave the editor." spellcheck="false"></textarea></div>
-              <div class="statusbar" id="statusbar" aria-label="Editor status"><span id="sbFile">main.py</span><span id="sbPos" class="tnum">Ln 1, Col 1</span><span class="sb-opt">Spaces: 4</span><span class="sb-opt">Python 3.13</span><span class="sp"></span><button class="sb-err" id="sbErr" type="button" hidden></button><span class="sb-opt" id="sbSdk">anthropic SDK</span></div>
-            </div>
-            <div class="gutter" id="gutter" role="separator" aria-orientation="horizontal" aria-label="Resize terminal. Use the up and down arrow keys." tabindex="0"></div>
-            <div class="term" id="term" aria-label="Terminal">
-              <div class="term-head">
-                <svg class="i"><use href="#i-term"/></svg><span>Terminal</span><span class="sp"></span>
-                <button class="btn btn-ghost btn-sm btn-icon" id="clearBtn" type="button" aria-label="Clear terminal" data-tip="Clear terminal" data-tip-right style="width:28px"><svg class="i"><use href="#i-trash"/></svg></button>
-              </div>
-              <div class="term-body" id="termBody">
-                <div class="tout" id="tout" role="log" aria-live="polite" aria-label="Terminal output"></div>
-                <div class="prompt-row" id="promptRow"><span class="ps1" id="ps1"><span>learner@lab</span>:<b>~/claude-lab</b>$</span><input class="tin" id="tin" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Terminal input. Type help to list commands." placeholder="Waiting for the runtime..."></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- requests -->
-        <div class="panel win dark-win" id="panel-requests" role="tabpanel" aria-labelledby="ws-requests" data-active="false">
-          <div class="win-bar"><h2>Requests</h2><span class="pill" id="rqCount">0 requests</span><span class="sp"></span>
-            <button class="btn btn-ghost btn-sm" id="rqToggle" type="button">Expand all</button>
-            <button class="btn btn-ghost btn-sm" id="rqClear" type="button">Clear</button></div>
-          <p class="simnote" id="simNote">Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.</p>
-          <div class="win-body" id="rqBody"></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <div class="toast" id="toast" data-k="" role="status" hidden><span id="toastTxt"></span><button class="btn btn-dark btn-sm" id="toastGo" type="button">View task</button></div>
-  <section class="finish" id="finish" hidden aria-labelledby="finTitle"></section>
-</div>
-
-<script type="text/plain" id="py-lab">
-import ast, contextlib, io, json, re, textwrap, traceback
-import anthropic
-import claude_sim
-from anthropic.types import Message, Usage, TextBlock, ThinkingBlock, ToolUseBlock
-
-class _Fail(Exception): pass
-class _Pass(Exception): pass
-
-def _need(cond, hint):
-    if not cond:
-        raise _Fail(hint)
-
-def _ok(msg):
-    raise _Pass(msg)
-
-def _fmt_err(e):
-    if isinstance(e, SyntaxError):
-        return "SyntaxError: %s (main.py, line %s)" % (e.msg, e.lineno)
-    line = None
-    for f in reversed(traceback.extract_tb(e.__traceback__)):
-        if f.filename == "main.py":
-            line = f.lineno
-            break
-    text = "%s: %s%s" % (type(e).__name__, e, " (main.py, line %s)" % line if line else "")
-    return text.replace("{", "(").replace("}", ")")
-
-def _tip(e):
-    s = str(e)
-    if isinstance(e, TypeError) and "Missing required arguments" in s:
-        return " Every request needs model, max_tokens and messages."
-    if isinstance(e, AttributeError) and "'text'" in s:
-        return " That block is not a text block. Loop over message.content and keep the blocks whose type is 'text'."
-    if isinstance(e, anthropic.BadRequestError) and ".role" in s:
-        return " The roles are user and assistant. The system prompt goes in the system parameter."
-    if isinstance(e, anthropic.BadRequestError):
-        return " The API refused the request. Read the message above and compare it with the code in the task."
-    if isinstance(e, NameError):
-        return " A name is not defined. Did you insert the code of the earlier tasks?"
-    if isinstance(e, ModuleNotFoundError):
-        return " That module is not available in the lab."
-    return ""
-
-def _mk(reason, *content):
-    """A real anthropic.types.Message with the given stop_reason."""
-    blocks = list(content) if (content or reason == "refusal") else [TextBlock(type="text", text="ok", citations=None)]
-    return Message(id="msg_check", type="message", role="assistant", model="claude-haiku-5-5", content=blocks,
-                   stop_reason=reason, stop_sequence=None, usage=Usage(input_tokens=1, output_tokens=1))
-
-def _mk_unknown():
-    return Message.model_construct(id="msg_check", type="message", role="assistant", model="claude-haiku-5-5", content=[],
-                                   stop_reason="a_reason_from_the_future", stop_sequence=None, usage=Usage(input_tokens=1, output_tokens=1))
-
-def _text(t):
-    return TextBlock(type="text", text=t, citations=None)
-
-def _think():
-    return ThinkingBlock(type="thinking", thinking="", signature="c2ln")
-
-def _tool(name="get_exam_info"):
-    return ToolUseBlock(type="tool_use", id="toolu_check", name=name, input={})
-
-def _run(code):
-    claude_sim.reset()
-    out = io.StringIO()
-    ns = {"__name__": "__main__", "__file__": "main.py"}
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-        exec(compile(code, "main.py", "exec"), ns)
-    return ns, out.getvalue()
-
-def lab_check(src, code, answer):
-    try:
-        ns, out = _run(code)
-    except BaseException as e:
-        return json.dumps({"ok": False, "hint": "Your code stops with an error, so I cannot check it yet: {{" + _fmt_err(e) + "}}." + _tip(e)})
-    env = dict(ns=ns, CODE=code, ANSWER=answer or "", OUT=out, LOG=claude_sim.log, anthropic=anthropic, ast=ast, re=re, json=json,
-               need=_need, ok=_ok, mk=_mk, mk_unknown=_mk_unknown, TEXT=_text, THINK=_think, TOOL=_tool)
-    exec("def __chk():\n" + textwrap.indent(src, "    "), env)
-    try:
-        env["__chk"]()
-        return json.dumps({"ok": True, "msg": "Done."})
-    except _Pass as p:
-        return json.dumps({"ok": True, "msg": str(p)})
-    except _Fail as f:
-        return json.dumps({"ok": False, "hint": str(f)})
-    except Exception as e:
-        return json.dumps({"ok": False, "hint": "The check hit an error: {{" + _fmt_err(e) + "}}"})
-
-def lab_expected(code):
-    """The output token count of the first reply, to fill in the answer when the solution is shown."""
-    ns, _ = _run(code)
-    return str(ns["response"].usage.output_tokens)
-
-"python ready"
-</script>
-
+<noscript>This lab needs JavaScript. It runs Python in your browser.</noscript>
 <script type="module">
-/* CodeMirror 6 from esm.sh. If it fails to load, the page keeps a plain textarea. */
-const V = {state: "6.7.6", view: "6.44.3", language: "6.13.1", commands: "6.11.2", py: "6.2.1", hl: "1.2.5"};
-try {
-  const [S, W, L, C, P, H] = await Promise.all([
-    import(`https://esm.sh/@codemirror/state@${V.state}`), import(`https://esm.sh/@codemirror/view@${V.view}`),
-    import(`https://esm.sh/@codemirror/language@${V.language}`), import(`https://esm.sh/@codemirror/commands@${V.commands}`),
-    import(`https://esm.sh/@codemirror/lang-python@${V.py}`), import(`https://esm.sh/@lezer/highlight@${V.hl}`)]);
-  window.__cm = {S, W, L, C, P, H};
-  window.dispatchEvent(new Event("cm-ready"));
-} catch (e) { console.warn("CodeMirror did not load, using a plain editor.", e); window.dispatchEvent(new Event("cm-failed")); }
-</script>
-<script type="module">
-import { bootPyodide, ANTHROPIC_VERSION, PYODIDE_VERSION } from "../shared/pyodide-boot.js";
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ic = (n, cls = "") => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const MAC = /Mac|iPhone|iPad/.test(navigator.platform || "");
-const MOD = MAC ? "Cmd" : "Ctrl";
-
+import { createLab, typeBlock, typeCmd, copyCmd, link, esc } from "../shared/lab-ui/lab.js";
 
 /* ======================= lab content ======================= */
 const START = String.raw`import anthropic
 
-MODEL = "claude-haiku-5-5"
+MODEL = "claude-opus-5-5"
 
 # On your own machine this reads the ANTHROPIC_API_KEY environment variable.
 client = anthropic.Anthropic()
 `;
 const S = {};
+/* tasks 1 to 4: guided typing (Predict, Run, Investigate) */
 S[1] = String.raw`# Task 1: send your first request
 SYSTEM = "You are a friendly study coach for cloud certification exams."
 messages = [{"role": "user", "content": "In one sentence, what is an Amazon S3 bucket?"}]
@@ -721,17 +43,24 @@ print("model:", response.model)
 print("block types:", [block.type for block in response.content])`;
 S[2] = String.raw`# Task 2: read the reply
 def get_text(message):
-    """Join the text of every text block in a reply."""
+    """Join the text of every text block. Skip thinking and tool_use blocks."""
     return "".join(block.text for block in message.content if block.type == "text")
 
 
 text = get_text(response)
-input_tokens = response.usage.input_tokens
-output_tokens = response.usage.output_tokens
-
 print("Claude says:", text)
-print("Tokens in / out:", input_tokens, "/", output_tokens)`;
-S[3] = String.raw`# Task 3: keep the conversation going
+print("stop_reason:", response.stop_reason)`;
+S[3] = String.raw`# Task 3: investigate usage, stop_reason and content blocks
+print("Tokens in / out:", response.usage.input_tokens, "/", response.usage.output_tokens)
+
+# Simulator only: demo_replies.py sends one request that ends with each stop_reason.
+from demo_replies import get_reply
+
+for reason in ["end_turn", "max_tokens", "stop_sequence", "tool_use"]:
+    reply = get_reply(reason)
+    kinds = [block.type for block in reply.content]
+    print(reply.stop_reason, "| out:", reply.usage.output_tokens, "|", kinds)`;
+S[4] = String.raw`# Task 4: watch the history grow
 # Claude remembers nothing between requests. Send the whole chat every time.
 messages.append({"role": "assistant", "content": response.content})
 messages.append({"role": "user", "content": "Now explain it to a 10-year-old."})
@@ -742,91 +71,138 @@ follow_up = client.messages.create(
     system=SYSTEM,
     messages=messages,
 )
-print("Follow-up:", get_text(follow_up))`;
-S[4] = String.raw`# Task 4: stop a reply on purpose
+print("Follow-up:", get_text(follow_up))
+print("Turns sent:", len(messages))
+print("Input tokens, first / follow-up:", response.usage.input_tokens, "/", follow_up.usage.input_tokens)`;
+/* tasks 5 to 7: free editing (Modify, Make). S[n] is one correct answer, used for the solution tab */
+S[5] = String.raw`# Task 5: handle a reply that hits max_tokens
 short = client.messages.create(
     model=MODEL,
     max_tokens=20,
     messages=[{"role": "user", "content": "Explain what Amazon S3 is."}],
 )
-print(short.stop_reason, "|", get_text(short))
+print("short:", short.stop_reason, "|", get_text(short))
 
-stopped = client.messages.create(
+
+def ask(prompt, max_tokens):
+    """Send prompt with this max_tokens. If the reply is cut off, send it again with max_tokens=1024."""
+    reply = client.messages.create(
+        model=MODEL,
+        max_tokens=max_tokens,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    if reply.stop_reason == "max_tokens":
+        print("Cut off at", max_tokens, "tokens. Asking again with 1024.")
+        reply = client.messages.create(
+            model=MODEL,
+            max_tokens=1024,
+            messages=[{"role": "user", "content": prompt}],
+        )
+    return reply
+
+
+full = ask("Explain what Amazon S3 is.", 20)
+print("full:", full.stop_reason, "|", get_text(full))`;
+S[6] = String.raw`# Task 6: one turn of a chat
+def chat_turn(history, user_text):
+    """Add user_text to history, ask Claude, add the reply to history, return the reply text."""
+    history.append({"role": "user", "content": user_text})
+    reply = client.messages.create(
+        model=MODEL,
+        max_tokens=1024,
+        system=SYSTEM,
+        messages=history,
+    )
+    history.append({"role": "assistant", "content": reply.content})
+    return get_text(reply)
+
+
+chat = []
+print("Turn 1:", chat_turn(chat, "In one sentence, what is an Amazon S3 bucket?"))
+print("Turn 2:", chat_turn(chat, "Now explain it to a 10-year-old."))
+print("Turns in chat:", len(chat))`;
+S[7] = String.raw`# Task 7: a chat in the terminal
+print("Chat with Claude. Type quit to stop.")
+history = []
+while True:
+    user_text = input("You: ").strip()
+    if user_text.lower() == "quit":
+        break
+    if not user_text:
+        continue
+    print("Claude:", chat_turn(history, user_text))
+print("Bye. The chat had", len(history), "turns.")`;
+
+/* starter code for the open_edit tasks: placed under the TODO line */
+const STARTER = {};
+STARTER[5] = String.raw`short = client.messages.create(
     model=MODEL,
     max_tokens=1024,
-    stop_sequences=["END"],
-    messages=[{"role": "user", "content": "List three AWS storage services, then write END."}],
+    messages=[{"role": "user", "content": "Explain what Amazon S3 is."}],
 )
-print(stopped.stop_reason, "|", repr(stopped.stop_sequence))`;
-S[5] = String.raw`# Task 5: handle every stop_reason
-def handle(message):
-    """Decide what to do next, based on why Claude stopped."""
-    match message.stop_reason:
-        case "end_turn" | "stop_sequence":
-            return "done"  # use get_text(message)
-        case "max_tokens" | "model_context_window_exceeded":
-            return "truncated"  # raise max_tokens, or ask Claude to continue
-        case "tool_use":
-            return "run_tools"  # run the tools, then send tool_result blocks back
-        case "pause_turn":
-            return "continue"  # send the reply back as an assistant turn
-        case "refusal":
-            return "refused"  # read message.stop_details, then retry on another model
-        case _:
-            return "unknown"
+print("short:", short.stop_reason, "|", get_text(short))
 
 
-# Simulator only: demo_replies.py sends one request for each stop_reason.
-from demo_replies import get_reply
+def ask(prompt, max_tokens):
+    """Send prompt with this max_tokens. If the reply is cut off, send it again with max_tokens=1024."""
+    reply = client.messages.create(
+        model=MODEL,
+        max_tokens=max_tokens,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return reply
 
-REASONS = ["end_turn", "max_tokens", "stop_sequence", "tool_use", "pause_turn", "refusal"]
-results = {}
-for reason in REASONS:
-    reply = get_reply(reason)
-    results[reason] = handle(reply)
-    print(f"{reply.stop_reason:14} -> {results[reason]}")`;
-S[6] = String.raw`# Task 6: read a 400 error
-# Claude's last reply goes into the history, but the next user message is missing.
-messages.append({"role": "assistant", "content": follow_up.content})
 
-try:
-    client.messages.create(model=MODEL, max_tokens=1024, system=SYSTEM, messages=messages)
-except anthropic.BadRequestError as error:
-    caught = error
-    print("status:", error.status_code)
-    print("type:", error.type)
-    print("message:", error.api_message)
-    print("request id:", error.request_id)`;
-const TODOS = {
-  1: "# TODO 1: send your first request",
-  2: "# TODO 2: read the reply",
-  3: "# TODO 3: keep the conversation going",
-  4: "# TODO 4: stop a reply on purpose",
-  5: "# TODO 5: handle every stop_reason",
-  6: "# TODO 6: read a 400 error",
-};
+full = ask("Explain what Amazon S3 is.", 20)
+print("full:", full.stop_reason, "|", get_text(full))`;
+STARTER[6] = String.raw`def chat_turn(history, user_text):
+    """Add user_text to history, ask Claude, add the reply to history, return the reply text."""
+    ...
+
+
+chat = []
+print("Turn 1:", chat_turn(chat, "In one sentence, what is an Amazon S3 bucket?"))
+print("Turn 2:", chat_turn(chat, "Now explain it to a 10-year-old."))
+print("Turns in chat:", len(chat))`;
+
+const TODO = n => `# TODO ${n}: ${["", "send your first request", "read the reply", "investigate usage and stop_reason", "watch the history grow", "handle a reply that hits max_tokens", "write one chat turn", "build a chat loop in the terminal"][n]}`;
 const SOL = n => { let s = START; for (let k = 1; k <= n; k++) s += "\n\n" + S[k] + "\n"; return s; };
-const SOLS = {};
-for (let k = 1; k <= 7; k++) SOLS[k] = SOL(Math.min(k, 6));
-/* The copy people download runs on a real machine: demo_replies.py exists only in this lab. */
-const forRealApi = code => code.replace(/\n*# Simulator only[\s\S]*?(?=\n\n\n# Task \d|\s*$)/, "\n");
+/* main.py as it is when task n opens: the file after task n-1, the TODO line and the starter code */
+const OPEN = n => SOL(n - 1).replace(/\s*$/, "") + "\n\n\n" + TODO(n) + "\n" + (STARTER[n] ? STARTER[n] + "\n" : "");
+const WITH = (n, code) => SOL(n - 1) + "\n\n" + code + "\n";   /* a test file: the file after task n-1 plus other code for task n */
 
-const cmd = (t, run) => `<div class="cmd"><code>${esc(t)}</code><span class="cmd-act"><button class="btn btn-ghost btn-sm copy" type="button" data-copy="${esc(t)}" aria-label="Copy: ${esc(t)}">${ic("copy")}<span>Copy</span></button>${run ? `<button class="btn btn-dark btn-sm run-term" type="button" data-run="${esc(t)}">${ic("play")}<span>Run in terminal</span></button>` : ""}</span></div>`;
-const tcmd = t => cmd(t, true);
-/* a code block with Copy and "Insert into main.py". marker = regex source of the TODO line to replace */
-const snipIns = (t, marker) => `<div class="cmd snip block"><pre><code>${esc(t.trim())}</code></pre><span class="cmd-act"><button class="btn btn-ghost btn-sm copy" type="button" data-copy="${esc(t.trim())}" aria-label="Copy this code">${ic("copy")}<span>Copy</span></button><button class="btn btn-dark btn-sm ins" type="button" data-ins="${esc(t.trim())}" data-marker="${esc(marker || "")}">${ic("code")}<span>Insert into main.py</span></button></span></div>`;
+/* The copy people download runs on a real machine. demo_replies.py exists only in this lab, so drop the
+   "Simulator only" comment, the import and the loop that calls get_reply. Line based, so it works without the comments. */
+const forRealApi = code => {
+  const L = code.split("\n"), out = [];
+  for (let i = 0; i < L.length; i++) {
+    const s = L[i].trim();
+    if (/^# Simulator only/.test(s) || /^from demo_replies import/.test(s)) continue;
+    if (/^for\b.*:$/.test(L[i].trimEnd()) && !/^\s/.test(L[i])) {
+      let j = i + 1; while (j < L.length && (L[j].trim() === "" || /^\s/.test(L[j]))) j++;
+      if (L.slice(i, j).some(x => x.includes("get_reply("))) { i = j - 1; continue; }
+    }
+    out.push(L[i]);
+  }
+  return out.join("\n").replace(/\n{4,}/g, "\n\n\n");
+};
 const RUN = "python main.py";
-const link = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
+const where = n => `Click <strong>Go to the TODO line</strong> (or find the orange flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
+const openWhere = n => `Click <strong>Go to the TODO line</strong>. The code under <code>${esc(TODO(n).split(":")[0])}</code> is yours to change. Write it your way.`;
 
-const STEPS = [
- { n:1, title:"Send your first request", ws:"editor", todo: TODOS[1],
-   ctx:`<p>This lab covers the exam domain <strong>Applications and Integration (20%)</strong>. You call the Messages API with the real Anthropic Python SDK, read the reply, keep a conversation going and handle every <code>stop_reason</code>.</p><p>A request has a few parts. <code>model</code> picks the Claude model. <code>max_tokens</code> caps the length of the reply, and it is required. <code>messages</code> is the conversation, a list of turns that each have a <code>role</code> and <code>content</code>. <code>system</code> is optional. It sets Claude's role and rules, and it is its own parameter, not a message.</p><div class="note"><strong>No API key needed.</strong> Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key (task 7).</div>`,
-   actions:[`Open <code>main.py</code>. It imports the SDK, picks a model and creates a client.`,
-     `Add your first request. Press <strong>Insert into main.py</strong>. It goes where the <code># TODO 1</code> comment is.${snipIns(S[1], "# TODO 1")}<ul class="explain"><li><code>system=SYSTEM</code> sets the role. It is a top-level parameter.</li><li><code>messages</code> holds one turn. The role is <code>user</code> and the content is the question.</li><li><code>max_tokens=1024</code> is the most tokens Claude may write.</li><li><code>response</code> is a <code>Message</code> object. Its <code>content</code> is a list of blocks.</li></ul>`,
-     `Run it in the terminal:${tcmd(RUN)}Then open the <strong>Requests</strong> tab to see the JSON the SDK sent.`,
+const tasks = [
+ { title: "Send your first request", minutes: 3, stage: ["predict", "run"], mode: "guided_type", todo: TODO(1), solution: SOL(1),
+   ctx: `<p>This lab covers the exam domain <strong>Applications and Integration (20%)</strong>. You call the Messages API with the real Anthropic Python SDK, read the reply, keep a conversation going, handle a reply that was cut off, and build a small chat in the terminal. The first tasks show you the code to type. The last ones give you only the requirements.</p><p>A request has a few parts. <code>model</code> picks the Claude model. This lab uses <code>claude-opus-5-5</code> in all code. <code>max_tokens</code> caps the length of the reply, and it is required. <code>messages</code> is the conversation, a list of turns that each have a <code>role</code> and <code>content</code>. <code>system</code> is optional. It sets Claude's role and rules, and it is its own parameter, not a message.</p><div class="note"><strong>No API key needed.</strong> Answers come from a built-in Claude simulator. The same code runs against the real API with a key. Python loads in the background. It takes under a minute the first time and is faster after that.</div>`,
+   predict: { type: "radio", legend: "The reply's <code>content</code> is a list of blocks. Which block types will your code print?",
+     options: [["text", "<code>['text']</code>: one block with the answer"], ["thinking_text", "<code>['thinking', 'text']</code>: a thinking block, then the answer"], ["text_thinking", "<code>['text', 'thinking']</code>: the answer, then a thinking block"], ["string", "No list. <code>content</code> is a plain string"]],
+     answer: "thinking_text",
+     explain: "<code>claude-opus-5-5</code> always thinks before it answers, so a <code>thinking</code> block comes first and the <code>text</code> block comes after it. Only a <code>text</code> block has <code>.text</code>. That is why <code>response.content[0].text</code> is not safe. Task 2 fixes that." },
+   steps: [`Open <code>main.py</code>. It imports the SDK, picks a model and creates a client.`,
+     `${where(1)}${typeBlock(S[1])}<ul class="explain"><li><code>system=SYSTEM</code> sets the role. It is a top-level parameter.</li><li><code>messages</code> holds one turn. The role is <code>user</code> and the content is the question.</li><li><code>max_tokens=1024</code> is the most tokens Claude may write.</li><li><code>response</code> is a <code>Message</code> object. Its <code>content</code> is a list of blocks.</li></ul><p class="type-hint">The editor adds the indent after a colon or an open bracket. Press Backspace to go back one level.</p>`,
+     `In the terminal, type this and press Enter:${typeCmd(RUN)}Compare the <strong>block types</strong> line with your prediction. Then open the <strong>Requests</strong> tab to see the JSON the SDK sent.`,
      `Press <strong>Check</strong>.`],
-   hint:`Run <code>python main.py</code> and open the Requests tab. The request body must have <code>model</code>, <code>max_tokens</code>, <code>system</code> and <code>messages</code>. Put the system prompt in <code>system=</code>. Do not make it a message with the role <code>system</code>.`,
-   check:String.raw`need("response" in ns, "There is no variable named {{response}} yet. Press Insert into main.py to add the code where {{# TODO 1}} is.")
+   hint: `Run <code>python main.py</code> and open the Requests tab. The request body must have <code>model</code>, <code>max_tokens</code>, <code>system</code> and <code>messages</code>. Put the system prompt in <code>system=</code>. Do not make it a message with the role <code>system</code>. Every line of your code should have a check mark in the task.`,
+   check: String.raw`need("response" in ns, "There is no variable named {{response}} yet. Type the code from the task under the {{# TODO 1}} comment in main.py.")
 r = ns["response"]
 need(isinstance(r, anthropic.types.Message), "{{response}} should be the Message that {{client.messages.create(...)}} returns.")
 need(len(LOG) >= 1, "No request was sent. Call {{client.messages.create(...)}}.")
@@ -840,14 +216,17 @@ need(len(msgs) == 1 and msgs[0]["role"] == "user", "The request should hold one 
 need(r.role == "assistant" and r.id.startswith("msg_"), "{{response}} is not a reply from Claude.")
 ok("The request had a model, max_tokens, a system prompt and one user message. Claude's reply is a Message with %d content block(s): %s." % (len(r.content), ", ".join(b.type for b in r.content)))` },
 
- { n:2, title:"Read the reply: content blocks and usage", ws:"editor", todo: TODOS[2],
-   ctx:`<p>A reply is a <code>Message</code>. Its <code>content</code> is a <em>list</em> of blocks, and every block has a <code>type</code>. Only a <code>text</code> block has <code>.text</code>. Look at the block types you printed in task 1. Claude 5 models think before they answer, so a <code>thinking</code> block can come first. That is why <code>response.content[0].text</code> is not safe.</p><p><code>usage</code> shows what the call cost: <code>input_tokens</code> and <code>output_tokens</code>. You pay for both. Thinking tokens count as output tokens and count toward <code>max_tokens</code>.</p>`,
-   actions:[`Add a helper that keeps only the text blocks, and read the token counts. Press <strong>Insert into main.py</strong>.${snipIns(S[2], "# TODO 2")}<ul class="explain"><li><code>block.type == "text"</code> filters the blocks. A thinking block has no <code>.text</code>.</li><li><code>response.usage</code> holds the token counts of this one call.</li></ul>`,
-     `Run it and find the line that starts with <strong>Tokens in / out</strong>:${tcmd(RUN)}`,
-     `Type the second number (the output tokens) below and press <strong>Check</strong>.`],
-   question:{type:"text", legend:"How many output tokens did the reply use?", placeholder:"number"},
-   hint:`The line looks like <code>Tokens in / out: 27 / 32</code>. The second number is the output tokens. If you see an error about <code>.text</code>, your code read a block that is not a text block.`,
-   check:String.raw`need("get_text" in ns and callable(ns["get_text"]), "Define {{get_text(message)}}. Press Insert into main.py to add the code where {{# TODO 2}} is.")
+ { title: "Read the reply and its stop_reason", minutes: 3, stage: ["predict", "run"], mode: "guided_type", todo: TODO(2), solution: SOL(2),
+   ctx: `<p>A reply is a <code>Message</code>. Its <code>content</code> is a <em>list</em> of blocks, and every block has a <code>type</code>. Only a <code>text</code> block has <code>.text</code>. So read the text with a small helper that keeps the <code>text</code> blocks and skips the rest, such as <code>thinking</code> and <code>tool_use</code>. If <code>max_tokens</code> is tiny, a reply can hold only a thinking block. The helper returns an empty string then, instead of crashing.</p><p>Every reply also says why Claude stopped writing, in <code>stop_reason</code>. Your code should read it on every reply.</p>`,
+   predict: { type: "radio", legend: "Your question asked for one sentence and <code>max_tokens</code> is 1024. What will <code>response.stop_reason</code> be?",
+     options: [["end_turn", "<code>end_turn</code>"], ["max_tokens", "<code>max_tokens</code>"], ["stop_sequence", "<code>stop_sequence</code>"], ["done", "<code>done</code>"]],
+     answer: "end_turn",
+     explain: "<code>end_turn</code> means Claude finished on its own. <code>max_tokens</code> would mean the reply hit the limit and was cut off (task 5). <code>stop_sequence</code> needs a <code>stop_sequences</code> list in the request. There is no <code>done</code> value." },
+   steps: [`${where(2)}${typeBlock(S[2])}<ul class="explain"><li><code>block.type == "text"</code> filters the blocks. A thinking block has no <code>.text</code>.</li><li><code>"".join(...)</code> glues the text of all text blocks into one string.</li></ul>`,
+     `Run it and compare the <strong>stop_reason</strong> line with your prediction:${typeCmd(RUN)}`,
+     `Press <strong>Check</strong>.`],
+   hint: `If you see an error about <code>.text</code>, your code read a block that is not a text block. Keep only the blocks where <code>block.type == "text"</code>.`,
+   check: String.raw`need("get_text" in ns and callable(ns["get_text"]), "Define {{get_text(message)}}. Type the code from the task under the {{# TODO 2}} comment in main.py.")
 get_text = ns["get_text"]
 r = ns["response"]
 want = "".join(b.text for b in r.content if b.type == "text")
@@ -860,916 +239,353 @@ try:
 except AttributeError:
     got_mixed = None
 need(got_mixed == "Hello there", "{{get_text}} returned %r for a reply with a thinking block, two text blocks and a tool_use block. It should skip every block that is not a text block and return {{Hello there}}." % got_mixed)
+need(get_text(mk("max_tokens", THINK())) == "", "{{get_text}} should return an empty string for a reply that holds only a thinking block.")
 need(ns.get("text") == want, "{{text}} should be {{get_text(response)}}.")
-need(ns.get("input_tokens") == r.usage.input_tokens, "{{input_tokens}} should be {{response.usage.input_tokens}}.")
-need(ns.get("output_tokens") == r.usage.output_tokens, "{{output_tokens}} should be {{response.usage.output_tokens}}.")
-need(ANSWER.strip() == str(r.usage.output_tokens), "That is not the output token count. Run the file and read the second number on the {{Tokens in / out}} line.")
-ok("{{get_text}} skips non-text blocks. The reply used %d input tokens and %d output tokens." % (r.usage.input_tokens, r.usage.output_tokens))` },
+need("stop_reason" in OUT and r.stop_reason in OUT, "Print {{response.stop_reason}} so you can compare it with your prediction.")
+ok("{{get_text}} skips the thinking block and returns only text. The reply stopped with {{%s}}: Claude finished on its own." % r.stop_reason)` },
 
- { n:3, title:"Keep the conversation going", ws:"editor", todo: TODOS[3],
-   ctx:`<p>The API has no memory. Claude only sees the <code>messages</code> in the request you send. To continue a chat, send the whole history again: your first question, Claude's reply as an <code>assistant</code> turn, then your new question as a <code>user</code> turn.</p><p>Turns should alternate between <code>user</code> and <code>assistant</code>. If two turns with the same role come in a row, the API combines them into one turn, and Claude never sees its own answer. Pass <code>response.content</code> back as it is. Do not edit the blocks.</p>`,
-   actions:[`Add the follow-up question. Press <strong>Insert into main.py</strong>.${snipIns(S[3], "# TODO 3")}<ul class="explain"><li>The first <code>append</code> adds Claude's reply as an <code>assistant</code> turn.</li><li>The second <code>append</code> adds your new question as a <code>user</code> turn.</li><li>The second request sends all three turns.</li></ul>`,
-     `Run it:${tcmd(RUN)}In the <strong>Requests</strong> tab, open the second request and read its <code>messages</code>. It has three turns.`,
-     `Press <strong>Check</strong>.`],
-   hint:`The roles must go user, assistant, user. Append Claude's reply with the role <code>assistant</code> before you append the new question. Without it, Claude cannot know what "it" means.`,
-   check:String.raw`need("follow_up" in ns, "There is no variable named {{follow_up}}. Press Insert into main.py to add the code where {{# TODO 3}} is.")
-need(len(LOG) >= 2, "Only %d request was sent. The follow-up question needs a second request." % len(LOG))
-msgs = LOG[1]["request"]["messages"]
-roles = [m["role"] for m in msgs]
-need(roles != ["user", "user"], "The second request has two {{user}} messages in a row. The API merges them into one turn, so Claude never sees its own first answer. Append Claude's reply with the role {{assistant}} first.")
-need(roles == ["user", "assistant", "user"], "The roles of the second request are: %s. They should be user, assistant, user." % ", ".join(roles))
-def block_text(m):
-    c = m["content"]
-    if isinstance(c, str):
-        return c
-    return "".join(b.get("text", "") for b in c if b.get("type") == "text")
-need(msgs[0] == LOG[0]["request"]["messages"][0], "The first message should still be your first question.")
-want = "".join(b.text for b in ns["response"].content if b.type == "text")
-need(block_text(msgs[1]) == want, "The assistant turn should hold Claude's first reply. Use {{response.content}} as the content.")
-need(block_text(msgs[2]).strip(), "The last turn is your new question. It is empty.")
+ { title: "Investigate usage, stop_reason and content", minutes: 3, stage: "investigate", mode: "guided_type", todo: TODO(3), solution: SOL(3), answer: "thinking_text_tool_use",
+   ctx: `<p><code>usage</code> shows what a call cost: <code>input_tokens</code> and <code>output_tokens</code>. You pay for both. Thinking tokens count as output tokens, and they count toward <code>max_tokens</code>.</p><p>Now look at replies that end in different ways. <code>demo_replies.py</code> is the read-only tab next to <code>main.py</code>. <code>get_reply("max_tokens")</code> sends a request that ends with that stop reason and returns the <code>Message</code>. Its <code>max_tokens</code> request uses <code>max_tokens=20</code>. Open the file to read all four requests.</p>`,
+   predict: { type: "radio", legend: "<code>get_reply(\"max_tokens\")</code> sends a request with <code>max_tokens=20</code>, and the reply gets cut off. How many output tokens will it report?",
+     options: [["fewer", "Fewer than 20, because it stopped early"], ["20", "Exactly 20"], ["more", "More than 20, because thinking comes on top"]],
+     answer: "20",
+     explain: "A reply that hits the limit reports <code>output_tokens</code> equal to <code>max_tokens</code>. Thinking is inside that budget, not on top of it. So with a small limit, part of the 20 tokens went to thinking and only a few words of text are left." },
+   steps: [`${where(3)}${typeBlock(S[3])}<ul class="explain"><li><code>response.usage</code> holds the token counts of your first call.</li><li>The loop sends four requests and prints, for each reply, its <code>stop_reason</code>, its output tokens and its block types.</li><li><strong>Simulator only:</strong> <code>demo_replies.py</code> exists in this lab. The copy you download leaves this part out.</li></ul>`,
+     `Run it and read the four lines under <strong>Tokens in / out</strong>:${typeCmd(RUN)}Open the <strong>Requests</strong> tab to see each request and reply.`,
+     `Answer the question below from the output and press <strong>Check</strong>.`],
+   question: { type: "radio", legend: "Look at the tool_use line. Which block types did that reply hold?", options: [["thinking_tool_use", "['thinking', 'tool_use']"], ["thinking_text_tool_use", "['thinking', 'text', 'tool_use']"], ["tool_use", "['tool_use']"]] },
+   hint: `Each line of the loop ends with a list, for example <code>['thinking', 'text']</code>. Find the line that starts with <code>tool_use</code> and read its list.`,
+   check: String.raw`need("get_reply" in ns, "Type the code from the task under the {{# TODO 3}} comment. It imports {{get_reply}} from demo_replies.")
+seen = {}
+for e in LOG:
+    if e["status"] == 200:
+        seen.setdefault(e["response"].get("stop_reason"), e)
+four = ["end_turn", "max_tokens", "stop_sequence", "tool_use"]
+missing = [s for s in four if s not in seen]
+need(not missing, "I did not see a reply that ends with: %s. The loop should call {{get_reply(reason)}} for all four reasons." % ", ".join(missing))
+need(callable(ns.get("get_text")), "Keep {{get_text}} from task 2.")
+cut, tool = seen["max_tokens"], seen["tool_use"]
+kinds = [b["type"] for b in tool["response"]["content"]]
+need(ANSWER.strip() == "thinking_text_tool_use", "Not quite. Read the line that starts with {{tool_use}} again. Its list shows every block of that reply, in order.")
+ok("The {{max_tokens}} reply reported %d output tokens, the same as its limit, and thinking used part of them. The {{tool_use}} reply held %s, so a tool call can come with text too. That is why {{get_text}} filters by type." % (cut["response"]["usage"]["output_tokens"], ", ".join(kinds)))` },
+
+ { title: "Watch the history grow", minutes: 3, stage: "investigate", mode: "guided_type", todo: TODO(4), solution: SOL(4), answerFromSolution: true,
+   ctx: `<p>The API has no memory. Claude only sees the <code>messages</code> in the request you send. To continue a chat, send the whole history again: your first question, Claude's reply as an <code>assistant</code> turn, then your new question as a <code>user</code> turn.</p><p>Turns should alternate between <code>user</code> and <code>assistant</code>. If two turns with the same role come in a row, the API combines them into one turn, and Claude never sees its own answer. Pass <code>response.content</code> back as it is. Do not edit the blocks. The conversation must end with a <code>user</code> turn, or the API returns a 400 error.</p>`,
+   predict: { type: "radio", legend: "How many turns will the <code>messages</code> list of the follow-up request hold?",
+     options: [["1", "1: just the new question"], ["2", "2: the first question and the new question"], ["3", "3: your question, Claude's reply, the new question"]],
+     answer: "3",
+     explain: "The follow-up sends user, assistant, user. Claude needs its own first answer to know what \"it\" means in the new question. Because you send everything again, the input tokens grow with every turn." },
+   steps: [`${where(4)}${typeBlock(S[4])}<ul class="explain"><li>The first <code>append</code> adds Claude's reply as an <code>assistant</code> turn.</li><li>The second <code>append</code> adds your new question as a <code>user</code> turn.</li><li>The second request sends all of it, so its <code>input_tokens</code> are higher.</li></ul>`,
+     `Run it:${typeCmd(RUN)}In the <strong>Requests</strong> tab, open the follow-up request (the last one) and read its <code>messages</code>.`,
+     `Answer the question below from the output and press <strong>Check</strong>.`],
+   question: { type: "text", legend: "How many input tokens did the follow-up request use?", placeholder: "number" },
+   hint: `The roles must go user, assistant, user. Append Claude's reply with the role <code>assistant</code> before you append the new question. The answer is the second number on the line that starts with <code>Input tokens, first / follow-up</code>.`,
+   check: String.raw`need("follow_up" in ns, "There is no variable named {{follow_up}}. Type the code from the task under the {{# TODO 4}} comment in main.py.")
 fu = ns["follow_up"]
-need(isinstance(fu, anthropic.types.Message) and LOG[1]["status"] == 200, "{{follow_up}} should be the Message from the second request.")
-ok("The second request sent %d turns: user, assistant, user. Claude saw the whole chat, so the follow-up fits the first answer." % len(msgs))` },
+need(isinstance(fu, anthropic.types.Message), "{{follow_up}} should be the Message from the second request.")
+req = req_of(fu)
+msgs = req.get("messages") or []
+roles = [m["role"] for m in msgs]
+need(roles != ["user", "user"], "The follow-up has two {{user}} messages in a row. The API merges them into one turn, so Claude never sees its own first answer. Append Claude's reply with the role {{assistant}} first.")
+need(roles == ["user", "assistant", "user"], "The roles of the follow-up request are: %s. They should be user, assistant, user." % ", ".join(roles))
+first = req_of(ns["response"]).get("messages") or []
+need(first and msgs[0] == first[0], "The first message should still be your first question.")
+need(vis_text(msgs[1]["content"]) == vis_text(ns["response"]), "The assistant turn should hold Claude's first reply. Use {{response.content}} as the content.")
+need(vis_text(msgs[2]["content"]).strip(), "The last turn is your new question. It is empty.")
+need(ANSWER.strip() == str(fu.usage.input_tokens), "That is not the follow-up's input token count. Run the file and read the second number on the {{Input tokens, first / follow-up}} line.")
+ok("The follow-up sent 3 turns: user, assistant, user. Its input grew from %d to %d tokens, because you send the whole history every time. Long chats cost more per turn." % (ns["response"].usage.input_tokens, fu.usage.input_tokens))` },
 
- { n:4, title:"Stop a reply on purpose", ws:"editor", todo: TODOS[4],
-   ctx:`<p>Every reply ends with a <code>stop_reason</code>. Two ways to end a reply early are in your control. <code>max_tokens</code> cuts the reply at the limit, and the reason is <code>max_tokens</code>. <code>stop_sequences</code> is a list of strings. When Claude writes one of them, it stops there. The reason is <code>stop_sequence</code>, and <code>response.stop_sequence</code> says which string fired. A reply that ends by itself has the reason <code>end_turn</code>.</p>`,
-   actions:[`Add two requests. The first sets a tiny <code>max_tokens</code>. The second sets <code>stop_sequences</code>. Press <strong>Insert into main.py</strong>.${snipIns(S[4], "# TODO 4")}`,
-     `Run it and read the last two lines:${tcmd(RUN)}`,
-     `Answer below and press <strong>Check</strong>.`],
-   question:{type:"text", legend:"What does stopped.stop_sequence contain? Type it exactly.", placeholder:"text"},
-   hint:`Look at the last line of the output: <code>stop_sequence | 'END'</code>. The value is the text inside the quotes.`,
-   check:String.raw`short, stopped = ns.get("short"), ns.get("stopped")
-need(short is not None and stopped is not None, "Press Insert into main.py to add the code where {{# TODO 4}} is. It creates {{short}} and {{stopped}}.")
-need(isinstance(short, anthropic.types.Message) and isinstance(stopped, anthropic.types.Message), "{{short}} and {{stopped}} should be Messages from {{client.messages.create(...)}}.")
-def req_of(m):
-    return next((e["request"] for e in LOG if e["response"].get("id") == m.id), {})
-need(short.stop_reason == "max_tokens", "{{short.stop_reason}} is %r. The reply finished before the limit. Ask for a small limit, such as {{max_tokens=20}}." % short.stop_reason)
-need(short.usage.output_tokens <= req_of(short).get("max_tokens", 0), "A reply cut at the limit should use no more than max_tokens output tokens.")
-need(stopped.stop_reason == "stop_sequence", "{{stopped.stop_reason}} is %r. Pass {{stop_sequences=[\"END\"]}} so Claude stops when it writes END." % stopped.stop_reason)
-need(stopped.stop_sequence == "END", "{{stopped.stop_sequence}} is %r. It should be {{END}}." % stopped.stop_sequence)
-need(ANSWER.strip().strip("'\"") == stopped.stop_sequence, "Look at the last line of the output. The value is the text inside the quotes.")
-ok("{{short}} ended with {{max_tokens}} after %d output tokens. {{stopped}} ended with {{stop_sequence}}, and the sequence that fired was {{%s}}." % (short.usage.output_tokens, stopped.stop_sequence))` },
+ { title: "Handle a reply that hits max_tokens", minutes: 4, stage: "modify", mode: "open_edit", todo: TODO(5), starter: STARTER[5], solution: SOL(5),
+   ctx: `<p>Now you change code instead of typing it. When a reply hits <code>max_tokens</code>, it is cut off mid-sentence and <code>stop_reason</code> is <code>"max_tokens"</code>. Code that ignores this shows half an answer. Check <code>stop_reason</code>, and when the reply was cut off, send the request again with a higher limit.</p><p><code>claude-opus-5-5</code> thinks first, and thinking tokens count toward <code>max_tokens</code>. So a small limit such as 20 leaves room for only a few words, or for no text at all. In real code use 1024 or more. Claude 4.6 and later models do not let you prefill the start of Claude's reply, so a higher limit is the simple fix.</p>`,
+   requirements: [
+     `Lower <code>max_tokens</code> on the <code>short</code> request so the reply is cut off: <code>short.stop_reason</code> is <code>"max_tokens"</code>.`,
+     `<code>ask(prompt, max_tokens)</code> sends <code>prompt</code> as one user message with that <code>max_tokens</code> and returns the <code>Message</code>.`,
+     `When that reply stops with <code>"max_tokens"</code>, <code>ask</code> sends the same prompt again with <code>max_tokens</code> of at least 1024 and returns the new, complete reply.`,
+     `When the first reply is complete, <code>ask</code> returns it and sends no second request.`],
+   steps: [`${openWhere(5)} The starter code runs, but it never sees a cut-off reply and <code>ask</code> does not handle one.`,
+     `Change the code until it meets the requirements above. Then run it:${typeCmd(RUN)}The <strong>short</strong> line should end with <code>max_tokens</code> and the <strong>full</strong> line with <code>end_turn</code>.`,
+     `Press <strong>Check</strong>. The check calls your <code>ask</code> with its own prompts and limits, and ticks each requirement it sees met.`],
+   hint: `Inside <code>ask</code>, after the first call, test <code>if reply.stop_reason == "max_tokens":</code> and make a second call with <code>max_tokens=1024</code>. Assign it to <code>reply</code> so the function returns the new reply.`,
+   test: {
+     alt: [WITH(5, String.raw`# Task 5, another way
+short = client.messages.create(model=MODEL, max_tokens=16, messages=[{"role": "user", "content": "Explain what Amazon S3 is."}])
+print(short.stop_reason)
 
- { n:5, title:"Handle every stop_reason", ws:"editor", todo: TODOS[5],
-   ctx:`<p>Your code should read <code>stop_reason</code> on every reply. These are the values:</p><ul><li><code>end_turn</code>: Claude finished. Use the reply.</li><li><code>stop_sequence</code>: one of your stop sequences fired.</li><li><code>max_tokens</code>: the reply was cut. Raise the limit or ask Claude to continue.</li><li><code>tool_use</code>: Claude wants you to run a tool and send the result back.</li><li><code>pause_turn</code>: a server tool such as web search reached its loop limit. Send the reply back as it is to let Claude continue.</li><li><code>refusal</code>: a safety classifier declined. It is a normal 200 reply, not an error. Read <code>stop_details</code>.</li></ul><p>There is also <code>model_context_window_exceeded</code>. The reply filled the context window, so treat it like <code>max_tokens</code>.</p>`,
-   actions:[`Add the handler and a loop that tries it on six replies. Press <strong>Insert into main.py</strong>.${snipIns(S[5], "# TODO 5")}<ul class="explain"><li><code>match</code> picks a branch by <code>stop_reason</code>. <code>|</code> puts two values in one branch.</li><li><code>handle()</code> only decides what to do next. Real code would then do it.</li><li><code>demo_replies.py</code> is in the file list. <code>get_reply("tool_use")</code> sends a request that makes Claude stop for that reason and returns the real <code>Message</code>.</li></ul>`,
-     `Run it. You see one line for each stop reason:${tcmd(RUN)}Open the <strong>Requests</strong> tab to read what each request looked like.`,
-     `Answer below and press <strong>Check</strong>.`],
-   question:{type:"radio", legend:"A reply has stop_reason pause_turn. What do you do?", options:[["answer","Show it to the user as the final answer"],["resend","Send the reply back as an assistant turn so Claude can continue"],["retry","Send the same request again on another model"]]},
-   hint:`Each branch returns a short word. The check calls <code>handle()</code> with a reply for every stop reason, so do not skip <code>pause_turn</code> or <code>refusal</code>. The last branch, <code>case _:</code>, catches any new value.`,
-   check:String.raw`need("handle" in ns and callable(ns["handle"]), "Define {{handle(message)}}. Press Insert into main.py to add the code where {{# TODO 5}} is.")
-handle = ns["handle"]
-expect = {"end_turn": "done", "stop_sequence": "done", "max_tokens": "truncated", "model_context_window_exceeded": "truncated", "tool_use": "run_tools", "pause_turn": "continue", "refusal": "refused"}
-for reason, action in expect.items():
-    got = handle(mk(reason))
-    need(got == action, "{{handle()}} returned %r for the stop reason {{%s}}. It should return {{%s}}." % (got, reason, action))
-need(handle(mk_unknown()) == "unknown", "{{handle()}} should return {{unknown}} for a stop reason it does not know. Add {{case _:}} at the end.")
-res = ns.get("results")
-six = ["end_turn", "max_tokens", "stop_sequence", "tool_use", "pause_turn", "refusal"]
-need(isinstance(res, dict) and set(res) == set(six), "{{results}} should have one entry for each of the six stop reasons. Insert the whole block, including the loop.")
-for reason in six:
-    need(res[reason] == expect[reason], "{{results[%r]}} is %r. It should be %r." % (reason, res[reason], expect[reason]))
-seen = {e["response"].get("stop_reason") for e in LOG if e["status"] == 200}
-need(set(six) <= seen, "The six requests should end with the six stop reasons. I only saw: %s." % ", ".join(sorted(s for s in seen if s)))
-need(ANSWER.strip() == "resend", "Not quite. {{pause_turn}} is not a final answer. A server tool loop reached its limit. Send the reply back as an assistant turn, with the same tools, and Claude continues.")
-ok("{{handle()}} returned the right action for all six live replies and for {{model_context_window_exceeded}}. Unknown values fall into {{unknown}}.")` },
 
- { n:6, title:"Read a 400 error", ws:"editor", todo: TODOS[6],
-   ctx:`<p>When a request is wrong, the API returns an HTTP error and the SDK raises an exception. A <code>400</code> has the type <code>invalid_request_error</code>: the problem is in the request itself. In Python the exception is <code>anthropic.BadRequestError</code>. Read <code>status_code</code>, <code>type</code>, <code>api_message</code> and <code>request_id</code> from it.</p><p>A common cause after task 3: the history ends on an <code>assistant</code> turn. Claude 4.6 and later models need the conversation to end with a user message. A missing <code>max_tokens</code> never reaches the API, because the SDK raises a <code>TypeError</code> first.</p><p>A 400 will not work on a retry. The SDK retries only connection errors, timeouts and the statuses 408, 409, 429 and 500 and above.</p>`,
-   actions:[`Make the mistake on purpose and catch it. Press <strong>Insert into main.py</strong>.${snipIns(S[6], "# TODO 6")}<ul class="explain"><li>The request is sent with a history that ends on an <code>assistant</code> turn.</li><li><code>except anthropic.BadRequestError as error</code> catches the 400.</li><li><code>caught = error</code> keeps it. Python deletes <code>error</code> when the block ends.</li></ul>`,
-     `Run it and read the four lines:${tcmd(RUN)}The failed request is the newest one in the <strong>Requests</strong> tab.`,
-     `Answer below and press <strong>Check</strong>.`],
-   question:{type:"radio", legend:"Should you send the same request again after a 400?", options:[["retry","Yes, the SDK fixes it on retry"],["wait","Yes, after waiting a few seconds"],["fix","No, fix the request first"]]},
-   hint:`The code needs a <code>try</code> block around the request, then <code>except anthropic.BadRequestError as error</code>. Keep <code>caught = error</code> inside the <code>except</code> block.`,
-   check:String.raw`c = ns.get("caught")
-need(c is not None, "Nothing was caught. Press Insert into main.py to add the code where {{# TODO 6}} is. The request in it should fail with a 400.")
-need(isinstance(c, anthropic.BadRequestError), "{{caught}} should be an {{anthropic.BadRequestError}}.")
-last = LOG[-1]
-need(last["status"] == 400, "The last request returned status %s, not 400." % last["status"])
-need(c.status_code == 400, "{{caught.status_code}} is %s. It should be 400." % c.status_code)
-need(c.type == "invalid_request_error", "{{caught.type}} is %r. It should be {{invalid_request_error}}." % c.type)
-need(last["request"]["messages"][-1]["role"] == "assistant", "The failing request should end on an {{assistant}} turn. Append Claude's reply and send no new user message.")
-need(c.request_id == last["response"]["request_id"], "{{caught.request_id}} should match the request_id in the Requests tab.")
-need(isinstance(c.api_message, str) and c.api_message, "{{caught.api_message}} is empty.")
-need(ANSWER.strip() == "fix", "Not quite. A 400 means the request is wrong, so the same request fails again. Fix it, then send it.")
-ok("The API returned %s %s. Read the cause in {{api_message}}. Keep {{request_id}} (%s) when you ask for help." % (c.status_code, c.type, c.request_id))` },
+def ask(question, limit):
+    answer = None
+    for budget in (limit, max(limit, 1024)):
+        answer = client.messages.create(
+            model=MODEL,
+            messages=[{"role": "user", "content": question}],
+            max_tokens=budget,
+        )
+        if answer.stop_reason != "max_tokens":
+            break
+    return answer
 
- { n:7, title:"Run it for real", ws:"editor",
-   ctx:`<p>The file you wrote is normal SDK code. On your own machine (Python 3.10 or newer), install the SDK:</p>${cmd("pip install anthropic")}<p>Create an API key (see ${link("https://platform.claude.com/docs/en/get-api-key", "Get your Claude API key")}) and set it as an environment variable. Do not paste it into <code>main.py</code>. The SDK reads <code>ANTHROPIC_API_KEY</code> by itself.</p>${cmd('export ANTHROPIC_API_KEY="your-key"')}${cmd('$env:ANTHROPIC_API_KEY = "your-key"')}<p>The first line is for macOS and Linux. The second is for Windows PowerShell. Then run the file:</p>${cmd("python main.py")}<p>Real calls cost a little money. This file sends a handful of short requests.</p>`,
-   actions:[`Download your file: <button class="btn btn-secondary btn-sm" id="dlBtn" type="button" style="vertical-align:middle;margin-left:4px">${ic("download")}Download main.py</button><p class="exp">The copy leaves out the Task 5 demo loop, because <code>demo_replies.py</code> only exists in this lab.</p>`,
-     `Run the commands above on your machine. The text and token counts will differ, because the real Claude writes the answers.`,
-     `Read more in the docs: ${link("https://platform.claude.com/docs/en/api/messages", "Messages API")}, ${link("https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons", "Stop reasons")}, ${link("https://platform.claude.com/docs/en/api/handle-errors", "Handle errors")} and ${link("https://platform.claude.com/docs/en/about-claude/models/overview", "Models overview")}.`,
-     `Press <strong>Finish lab</strong>.`],
-   hint:`Nothing to fix here. The final check needs your finished <code>main.py</code> with no API key inside it.`,
-   check:String.raw`need(not re.search(r"sk-ant-[A-Za-z0-9_-]{8,}", CODE), "Remove the API key from main.py. Set the environment variable ANTHROPIC_API_KEY instead.")
+
+print(get_text(ask("Explain what Amazon S3 is.", 20)))`)],
+     bad: [OPEN(5),
+       WITH(5, STARTER[5].replace("max_tokens=1024,\n    messages=[{\"role\": \"user\", \"content\": \"Explain", "max_tokens=20,\n    messages=[{\"role\": \"user\", \"content\": \"Explain").replace("    return reply", `    if reply.stop_reason == "max_tokens":
+        client.messages.create(model=MODEL, max_tokens=1024, messages=[{"role": "user", "content": prompt}])
+    return reply`)),
+       WITH(5, STARTER[5].replace("max_tokens=1024,\n    messages=[{\"role\": \"user\", \"content\": \"Explain", "max_tokens=20,\n    messages=[{\"role\": \"user\", \"content\": \"Explain").replace("    return reply", `    if reply.stop_reason == "max_tokens":
+        reply = client.messages.create(model=MODEL, max_tokens=max_tokens, messages=[{"role": "user", "content": prompt}])
+    return reply`))] },
+   check: String.raw`short, ask = ns.get("short"), ns.get("ask")
+S3, LIST, HELLO = "Explain what Amazon S3 is.", "List three AWS storage services, then write END.", "Say hello to a student."
+def probe(prompt, limit):
+    start = len(LOG)
+    try:
+        return ask(prompt, limit), LOG[start:], None
+    except Exception as e:
+        return None, LOG[start:], e
+def user_text(e):
+    ms = e["request"].get("messages") or []
+    return vis_text(ms[-1]["content"]) if ms else ""
+def sent(entries, prompt, limit):
+    return bool(entries) and user_text(entries[0]) == prompt and entries[0]["request"].get("max_tokens") == limit
+def retried(reply, entries, prompt):
+    return (len(entries) == 2 and user_text(entries[1]) == prompt and (entries[1]["request"].get("max_tokens") or 0) >= 1024
+            and isinstance(reply, Message) and reply.id == entries[1]["response"].get("id") and reply.stop_reason == "end_turn")
+c0 = isinstance(short, Message) and short.stop_reason == "max_tokens"
+c1 = c2 = c3 = False
+err, la = None, []
+if callable(ask):
+    a, la, ea = probe(S3, 20)
+    b, lb, eb = probe(LIST, 10)
+    c, lc, ec = probe(HELLO, 1024)
+    err = ea or eb or ec
+    c1 = sent(la, S3, 20) and sent(lc, HELLO, 1024) and isinstance(a, Message)
+    c2 = retried(a, la, S3) and retried(b, lb, LIST)
+    c3 = len(lc) == 1 and isinstance(c, Message) and c.id == lc[0]["response"].get("id")
+mark(0, c0); mark(1, c1); mark(2, c2); mark(3, c3)
+need(isinstance(short, Message), "There is no {{short}} reply. Keep the {{short = client.messages.create(...)}} call under the {{# TODO 5}} comment.")
+need(c0, "{{short.stop_reason}} is %r. Lower {{max_tokens}} on that request, for example to 20, so the reply is cut off." % short.stop_reason)
+need(callable(ask), "Keep the function {{ask(prompt, max_tokens)}}.")
+need(err is None, "{{ask}} stopped with an error: {{%s}}" % (fmt_err(err) if err else ""))
+need(c1, "{{ask(prompt, max_tokens)}} should send the prompt as one user message with that {{max_tokens}}, and return the Message.")
+if len(la) == 1:
+    need(False, "{{ask}} sent only one request for a reply that was cut off. When {{reply.stop_reason == \"max_tokens\"}}, send the request again with {{max_tokens=1024}}.")
+if len(la) == 2 and (la[1]["request"].get("max_tokens") or 0) < 1024:
+    need(False, "The second request used {{max_tokens=%s}}. Use 1024 or more, so the reply has room to finish." % la[1]["request"].get("max_tokens"))
+need(len(la) == 2, "For one cut-off reply, {{ask}} should send exactly two requests. It sent %d." % len(la))
+need(c2, "{{ask}} sent the second request but did not return its reply. Return the new, complete reply, not the first one.")
+need(c3, "When the first reply is complete, {{ask}} should return it and send no second request.")
+ok("{{short}} was cut off with {{max_tokens}}. {{ask}} saw the cut, sent the prompt again with a higher limit and returned the complete reply, and it sent one request when the first reply was complete.")` },
+
+ { title: "Write one chat turn", minutes: 4, stage: ["modify", "make"], mode: "open_edit", todo: TODO(6), starter: STARTER[6], solution: SOL(6),
+   ctx: `<p>In task 4 you grew the history by hand. Now put that in a function you can call again and again. One turn of a chat is always the same four steps: add the user's text to the history, send the whole history with your system prompt, add Claude's reply to the history, and return the reply text.</p><p>The function changes the list it gets. That is the point: the caller keeps one <code>history</code> list, and every call makes it two turns longer.</p>`,
+   requirements: [
+     `<code>chat_turn(history, user_text)</code> appends <code>user_text</code> to <code>history</code> as a <code>user</code> turn.`,
+     `It sends the whole <code>history</code> with a system prompt, <code>model=MODEL</code> and <code>max_tokens</code> of at least 1024.`,
+     `It appends Claude's reply to <code>history</code> as an <code>assistant</code> turn.`,
+     `It returns the reply text, read with <code>get_text</code> (never <code>content[0].text</code>).`],
+   steps: [`${openWhere(6)} The starter has the function with an empty body (<code>...</code>), and three lines that call it.`,
+     `Write the body of <code>chat_turn</code>. Then run it:${typeCmd(RUN)}The second turn should explain S3 to a 10-year-old, and the chat should have 4 turns.`,
+     `Press <strong>Check</strong>. The check calls <code>chat_turn</code> twice on a fresh list and reads the requests in the simulator log.`],
+   hint: `Four lines do it: <code>history.append(...)</code> with the role <code>user</code>, <code>reply = client.messages.create(..., system=SYSTEM, messages=history)</code>, <code>history.append(...)</code> with the role <code>assistant</code> and <code>reply.content</code>, then <code>return get_text(reply)</code>.`,
+   test: {
+     alt: [WITH(6, String.raw`# Task 6, another way
+TUTOR = "You are a patient AWS tutor. Keep answers short."
+
+
+def chat_turn(convo, text):
+    convo += [{"role": "user", "content": [{"type": "text", "text": text}]}]
+    resp = client.messages.create(messages=convo, system=TUTOR, max_tokens=2048, model="claude-opus-5-5")
+    answer = get_text(resp)
+    convo.append({"role": "assistant", "content": answer})
+    return answer`)],
+     bad: [OPEN(6),
+       WITH(6, String.raw`def chat_turn(history, user_text):
+    history.append({"role": "user", "content": user_text})
+    reply = client.messages.create(model=MODEL, max_tokens=1024, system=SYSTEM, messages=history)
+    return get_text(reply)`),
+       WITH(6, String.raw`def chat_turn(history, user_text):
+    history.append({"role": "user", "content": user_text})
+    reply = client.messages.create(model=MODEL, max_tokens=1024, messages=history)
+    history.append({"role": "assistant", "content": reply.content})
+    return get_text(reply)`),
+       WITH(6, String.raw`def chat_turn(history, user_text):
+    history.append({"role": "user", "content": user_text})
+    reply = client.messages.create(model=MODEL, max_tokens=1024, system=SYSTEM, messages=history)
+    history.append({"role": "assistant", "content": reply.content})
+    return reply.content[0].text`)] },
+   check: String.raw`f = ns.get("chat_turn")
+Q1, Q2 = "In one sentence, what is an Amazon S3 bucket?", "Now explain it to a 10-year-old."
+hist, r1, r2, err, new = [], None, None, None, []
+if callable(f):
+    start = len(LOG)
+    try:
+        r1 = f(hist, Q1)
+        r2 = f(hist, Q2)
+    except Exception as e:
+        err = e
+    new = LOG[start:]
+reqs = [e["request"] for e in new]
+roles = [m.get("role") if isinstance(m, dict) else None for m in hist]
+def has_system(r):
+    s = r.get("system")
+    return bool((isinstance(s, str) and s.strip()) or (isinstance(s, list) and any(isinstance(b, dict) and b.get("text", "").strip() for b in s)))
+def good(r):
+    return has_system(r) and r.get("model") == "claude-opus-5-5" and (r.get("max_tokens") or 0) >= 1024
+c0 = bool(reqs) and bool(hist) and roles[0] == "user" and vis_text(hist[0].get("content")) == Q1 and vis_text(reqs[0]["messages"][-1]["content"]) == Q1
+c1 = (len(new) == 2 and all(e["status"] == 200 for e in new) and all(good(r) for r in reqs)
+      and len(reqs[0]["messages"]) == 1 and [m["role"] for m in reqs[1]["messages"]] == ["user", "assistant", "user"])
+c2 = (len(new) == 2 and roles == ["user", "assistant", "user", "assistant"]
+      and vis_text(hist[1].get("content")) == vis_text(new[0]["response"]) and vis_text(hist[3].get("content")) == vis_text(new[1]["response"]))
+c3 = len(new) == 2 and isinstance(r1, str) and r1 == vis_text(new[0]["response"]) and r2 == vis_text(new[1]["response"])
+mark(0, c0); mark(1, c1); mark(2, c2); mark(3, c3)
+need(callable(f), "Define {{chat_turn(history, user_text)}} under the {{# TODO 6}} comment.")
+if err is not None:
+    tip = " A thinking block has no {{.text}}. Return {{get_text(reply)}}." if isinstance(err, AttributeError) and "text" in str(err) else ""
+    need(False, "{{chat_turn}} stopped with an error: {{%s}}.%s" % (fmt_err(err), tip))
+need(new, "{{chat_turn}} sent no request. Call {{client.messages.create(...)}} inside it.")
+need(c0, "Append the user's text to {{history}} as a {{user}} turn before you call the API.")
+need(all(has_system(r) for r in reqs), "The request has no system prompt. Pass {{system=SYSTEM}} (or your own prompt) on every call.")
+need(all(good(r) for r in reqs), "Use {{model=MODEL}} and {{max_tokens}} of at least 1024 in the request.")
+need(c1, "The second call should send the whole history: user, assistant, user. It sent: %s. Pass {{messages=history}}." % ", ".join(m["role"] for m in reqs[-1]["messages"]))
+need(c2, "After the call, append Claude's reply to {{history}} as an {{assistant}} turn, with {{reply.content}} as the content.")
+need(c3, "{{chat_turn}} should return the reply text. Use {{get_text(reply)}}.")
+ok("{{chat_turn}} grew the history from 0 to 4 turns, sent your system prompt each time, and returned only the text. The second answer fit the first because Claude saw it.")` },
+
+ { title: "Build a chat loop in the terminal", minutes: 5, stage: "make", mode: "open_edit", final: true, todo: TODO(7), solution: SOL(7),
+   ctx: `<p>Put it together: a chat you can talk to in the terminal. Read a line, stop if it is <code>quit</code>, otherwise send it with the whole history and print Claude's answer. Then read the next line. This time there is no starter code. You write all of it.</p><div class="note"><strong>How input() works in this lab.</strong> The lab terminal cannot type into a running program. So in the lab, <code>input()</code> reads the scripted lines in the read-only tab <code>cli_inputs.txt</code>, one line per call, and prints each one after your prompt as if you typed it. When the lines run out it raises <code>EOFError</code>, like real Python at the end of input. On your machine you type the lines yourself. The check feeds your loop its own lines.</div>`,
+   requirements: [
+     `Read each line from the user with <code>input()</code>, in a loop.`,
+     `Typing <code>quit</code> ends the loop. <code>quit</code> is not sent to Claude.`,
+     `Keep one history list, empty at the start, so each request sends the whole chat so far (<code>chat_turn</code> from task 6 does this).`,
+     `Every request uses the same system prompt, <code>model=MODEL</code> and <code>max_tokens</code> of at least 1024.`,
+     `Print each reply's text, read with <code>get_text</code>. Do not print the blocks.`],
+   steps: [`${openWhere(7)} Open <code>cli_inputs.txt</code> to see the lines your loop will read.`,
+     `Write the loop. Then run it:${typeCmd(RUN)}You should see two questions, two answers, and the loop stop at <code>quit</code>.`,
+     `Press <strong>Finish lab</strong>. The check runs your file with its own lines, reads every request, and ticks each requirement it sees met.`],
+   hint: `Use <code>while True:</code>. Inside it, <code>user_text = input("You: ")</code>, then <code>if user_text == "quit": break</code>, then <code>print(chat_turn(history, user_text))</code>. Make <code>history = []</code> before the loop, not inside it.`,
+   test: {
+     alt: [WITH(7, String.raw`# Task 7, another way
+def main():
+    convo = []
+    line = input("> ")
+    while line.strip().lower() not in ("quit", "exit"):
+        convo.append({"role": "user", "content": line})
+        reply = client.messages.create(model=MODEL, max_tokens=2048, system="You are a concise AWS tutor.", messages=convo)
+        convo.append({"role": "assistant", "content": reply.content})
+        print("Claude:", get_text(reply))
+        line = input("> ")
+
+
+main()`),
+       WITH(7, String.raw`import sys
+history = []
+while True:
+    said = input("You: ")
+    if said == "quit":
+        sys.exit()
+    print(chat_turn(history, said))`)],
+     bad: [OPEN(7),
+       WITH(7, String.raw`history = []
+while True:
+    user_text = input("You: ")
+    print(chat_turn(history, user_text))
+    if user_text == "quit":
+        break`),
+       WITH(7, String.raw`while True:
+    user_text = input("You: ")
+    if user_text == "quit":
+        break
+    print(chat_turn([], user_text))`),
+       WITH(7, String.raw`history = []
+while True:
+    user_text = input("You: ")
+    if user_text == "quit":
+        break
+    history.append({"role": "user", "content": user_text})
+    reply = client.messages.create(model=MODEL, max_tokens=1024, system=SYSTEM, messages=history)
+    history.append({"role": "assistant", "content": reply.content})
+    print(reply.content)`),
+       WITH(7, String.raw`history = []
+for _ in range(2):
+    print(chat_turn(history, input("You: ")))`)] },
+   check: String.raw`L1, L2, AFTER = "Lab check one: what is an Amazon S3 bucket?", "Lab check two: now explain it to a 10-year-old.", "Lab check: a line after quit"
+C = ["Lab check: say hello to a student.", "Lab check: what is an Amazon S3 bucket?", "Lab check: list three AWS storage services.", "quit"]
+outA, logA, errA, readsA = cli_run([L1, L2, "quit", AFTER])
+outC, logC, errC, readsC = cli_run(C)
+def last_user(e):
+    for m in reversed((e.get("request") or {}).get("messages") or []):
+        if m.get("role") == "user":
+            return vis_text(m.get("content")).strip()
+    return ""
+cliA = [e for e in logA if last_user(e) in (L1, L2, "quit", AFTER)]
+cliC = [e for e in logC if last_user(e) in C]
+okA = [e for e in cliA if e["status"] == 200]
+eof = isinstance(errA, EOFError) or isinstance(errC, EOFError)
+sent_quit = any(last_user(e) in ("quit", AFTER) for e in logA)
+def roles(e):
+    return [m.get("role") for m in e["request"].get("messages") or []]
+def sys_of(e):
+    s = e["request"].get("system")
+    return s if isinstance(s, str) else json.dumps(s) if s else ""
+c0 = readsA >= 1 and len(cliA) >= 1
+c1 = not eof and not sent_quit and readsA == 3 and readsC == 4
+c2 = (len(cliA) == 2 and roles(cliA[1]) == ["user", "assistant", "user"] and vis_text(cliA[1]["request"]["messages"][0]["content"]).strip() == L1
+      and vis_text(cliA[1]["request"]["messages"][1]["content"]) == vis_text(cliA[0]["response"])
+      and len(cliC) == 3 and roles(cliC[2]) == ["user", "assistant"] * 2 + ["user"])
+both = cliA + cliC
+c3 = (bool(both) and all(e["status"] == 200 for e in both) and all(sys_of(e).strip() for e in both)
+      and len({sys_of(e) for e in cliA}) == 1 and len({sys_of(e) for e in cliC}) == 1
+      and all(e["request"].get("model") == "claude-opus-5-5" and (e["request"].get("max_tokens") or 0) >= 1024 for e in both))
+c4 = (bool(okA) and all(vis_text(e["response"]) in outA for e in okA) and "ThinkingBlock(" not in outA and "TextBlock(" not in outA)
+mark(0, c0); mark(1, c1); mark(2, c2); mark(3, c3); mark(4, c4)
+if errA is not None and not isinstance(errA, EOFError):
+    need(False, "With the check's lines your code stops with an error: {{%s}}." % fmt_err(errA))
+need(c0, "Read the user's line with {{input()}} inside a loop, and send it to Claude. In the lab, input() reads the lines of {{cli_inputs.txt}}.")
+need(not sent_quit, "Your code sent {{quit}} to Claude. Check the line first, and {{break}} before you call the API.")
+need(not eof, "input() ran out of lines, so your loop did not stop at {{quit}}. When the line is {{quit}}, leave the loop with {{break}}.")
+need(c1, "Typing {{quit}} should end the loop. With 3 questions and then quit, your loop read %d line(s). It should read 4." % readsC)
+need(len(cliA) == 2 and len(cliC) == 3, "Each line before {{quit}} should send one request. For 2 lines your loop sent %d, for 3 lines it sent %d." % (len(cliA), len(cliC)))
+need(c2, "Each request should send the whole chat so far: user, assistant, user, and so on. Make one history list before the loop and keep adding to it ({{chat_turn}} from task 6 does this).")
+need(c3, "Every request in the loop should use the same non-empty system prompt, {{model=MODEL}} and {{max_tokens}} of at least 1024.")
+need(c4, "Print each reply's text, read with {{get_text}}. Do not print {{reply.content}}: it holds blocks such as the thinking block.")
+need(not re.search(r"sk-ant-[A-Za-z0-9_-]{8,}", CODE), "Remove the API key from main.py. Set the environment variable ANTHROPIC_API_KEY instead.")
 keys = [n for n in ast.walk(ast.parse(CODE)) if isinstance(n, ast.keyword) and n.arg == "api_key"]
 need(not keys, "Remove {{api_key=...}} from the code. The SDK reads {{ANTHROPIC_API_KEY}} by itself, and a key in code can leak.")
-for name in ("response", "follow_up", "short", "stopped", "results", "caught"):
-    need(name in ns, "The finished file should still create {{%s}}. Go back to the task that adds it." % name)
-need(callable(ns.get("get_text")) and callable(ns.get("handle")), "The finished file should still define {{get_text}} and {{handle}}.")
-ok("Your main.py is complete and has no key in it. With a real key the same code calls the real API.")` }
+ok("Your chat loop sent one request per line, each with the whole history and the same system prompt, printed only the text and stopped at {{quit}}. On your machine you type the lines yourself.")` }
 ];
-const TOTAL = STEPS.length;
 
-
-
-/* ======================= state ======================= */
-const state = {current: 1, passed: new Set(), code: {}, answers: {}, hint: new Set(), solOK: new Set(), msg: {},
-  busy: false, ready: false, checking: false, ws: "editor", m: "task", finished: false,
-  elapsedBase: 0, runStart: Date.now(), timerOn: true, err: null, res: null, boot: {step: 0}, fatal: false};
-let rt = null, P = {};
-const isNarrow = () => matchMedia("(max-width:1023px)").matches;
-
-
-/* ======================= editor (CodeMirror 6, files) ======================= */
-const FB = $("#fallback"), HOST = $("#editorHost");
-let cmv = null, tabEscape = false;
-let activeFile = "main.py", openTabs = ["main.py"];
-let mainText = "", mainRO = false;
-let DEMO_SRC = "";
-const FILE_META = {"main.py": {ro: false}, "demo_replies.py": {ro: true}, "README.md": {ro: true}};
-const readOnlyText = {
-  "demo_replies.py": () => DEMO_SRC || "# demo_replies.py is loading...\n",
-  "README.md": () => "# Claude Messages API lab\n\nYour code lives in main.py. Run it with:\n\n    python main.py\n\nExam domain: Applications and Integration (20%).\n\n## Honesty note\n\nAnswers come from a built-in Claude simulator, so no API key is needed.\nThe same code runs against the real API with a key.\n\n## Runtime\n\nThe real anthropic SDK " + ANTHROPIC_VERSION + " runs in this tab on Pyodide " + PYODIDE_VERSION + ".\nThe simulator replaces the network. It gets the exact JSON the SDK builds\nand answers in the shape of the real Messages API.\nEvery request and reply shows in the Requests tab.\n\n## Terminal commands\n\n    python main.py   run your file\n    ls, cat <file>   look at the files\n    clear            clear the screen\n    help             list every command\n"
-};
-const docFor = f => f === "main.py" ? mainText : readOnlyText[f]();
-const roFor = f => f === "main.py" ? mainRO : true;
-
-/* ---- error marker in the editor (gutter mark, line tint, message under the line) + status bar ---- */
-let ERR = null;
-function errKit(S, W) {
-  if (ERR) return ERR;
-  const fx = S.StateEffect.define();
-  class ErrMsg extends W.WidgetType {
-    constructor(m) { super(); this.m = m; }
-    eq(o) { return o.m === this.m; }
-    toDOM() { const d = document.createElement("div"); d.className = "cm-errmsg"; d.setAttribute("role", "alert"); d.textContent = this.m; return d; }
-  }
-  class Mark extends W.GutterMarker {
-    toDOM() { const s = document.createElement("span"); s.className = "cm-errmark"; s.textContent = "!"; s.title = "Error on this line"; return s; }
-  }
-  const mark = new Mark();
-  const build = (doc, e) => {
-    if (!e || e.line < 1 || e.line > doc.lines) return {pos: -1, deco: W.Decoration.none};
-    const ln = doc.line(e.line);
-    return {pos: ln.from, deco: W.Decoration.set([
-      W.Decoration.line({class: "cm-errline"}).range(ln.from),
-      W.Decoration.widget({widget: new ErrMsg(e.msg), block: true, side: 1}).range(ln.to)], true)};
-  };
-  const field = S.StateField.define({
-    create: st => build(st.doc, activeFile === "main.py" ? state.err : null),
-    update(v, tr) {
-      for (const e of tr.effects) if (e.is(fx)) return build(tr.state.doc, e.value);
-      return tr.docChanged ? build(tr.state.doc, null) : v;
-    },
-    provide: f => W.EditorView.decorations.from(f, v => v.deco)
-  });
-  const gutter = W.gutter({class: "cm-errgutter", lineMarker: (view, line) => view.state.field(field).pos === line.from ? mark : null, initialSpacer: () => mark});
-  return (ERR = {fx, field, gutter});
-}
-/* green highlight on lines the "Insert into main.py" button just added. Any later edit clears it. */
-let INS = null;
-function insKit(S, W) {
-  if (INS) return INS;
-  const fx = S.StateEffect.define();
-  const build = (doc, r) => {
-    if (!r) return W.Decoration.none;
-    const d = [];
-    for (let i = doc.lineAt(r.from).number; i <= doc.lineAt(r.to).number; i++) d.push(W.Decoration.line({class: "cm-insline"}).range(doc.line(i).from));
-    return W.Decoration.set(d);
-  };
-  const field = S.StateField.define({
-    create: () => W.Decoration.none,
-    update(v, tr) { for (const e of tr.effects) if (e.is(fx)) return build(tr.state.doc, e.value); return tr.docChanged ? W.Decoration.none : v; },
-    provide: f => W.EditorView.decorations.from(f)
-  });
-  return (INS = {fx, field});
-}
-/* Put a code snippet into main.py: over the TODO line (marker), else above the main block, else at the end. Returns "ok", "dup" or "ro". */
-function insertSnippet(text, marker) {
-  if (mainRO) return "ro";
-  if (activeFile !== "main.py") showFile("main.py");
-  const doc = editorValue(), at = doc.indexOf(text);
-  let a, b, ins, from;
-  if (at >= 0) { a = b = at; ins = ""; from = at; }
-  else {
-    const mk = marker ? new RegExp("^" + marker + ".*$", "m").exec(doc) : null;
-    if (mk) { a = mk.index; b = a + mk[0].length; ins = text; from = a; }
-    else { a = doc.replace(/\s*$/, "").length; b = doc.length; ins = "\n\n\n" + text + "\n"; from = a + 3; }
-  }
-  const to = from + text.length;
-  if (cmv) { const {W} = window.__cm; cmv.dispatch({changes: {from: a, to: b, insert: ins}, selection: {anchor: from}, effects: [INS.fx.of({from, to}), W.EditorView.scrollIntoView(from, {y: "center"})]}); }
-  else { FB.value = doc.slice(0, a) + ins + doc.slice(b); mainText = FB.value; onCodeChange(); FB.setSelectionRange(from, to); }
-  if (isNarrow()) setM("editor"); else showWs("editor");
-  return at >= 0 ? "dup" : "ok";
-}
-function markErr(line, msg) {
-  state.err = {line, msg};
-  if (cmv && ERR && activeFile === "main.py") cmv.dispatch({effects: ERR.fx.of(state.err)});
-  updateStatusbar();
-}
-function markErrFrom(text) {
-  const m = /^([\s\S]*?)\s*\(main\.py, line (\d+)\)/.exec(text || "");
-  if (m) markErr(+m[2], m[1]);
-}
-function clearErr() {
-  if (!state.err) return;
-  state.err = null;
-  if (cmv && ERR && cmv.state.field(ERR.field).pos >= 0) cmv.dispatch({effects: ERR.fx.of(null)});
-  updateStatusbar();
-}
-function goLine(n) {
-  if (isNarrow()) setM("editor"); else showWs("editor");
-  if (activeFile !== "main.py") showFile("main.py");
-  if (cmv) { const d = cmv.state.doc, l = d.line(Math.min(Math.max(n, 1), d.lines)); cmv.dispatch({selection: {anchor: l.from}, scrollIntoView: true}); cmv.focus(); }
-  else { FB.focus(); }
-}
-function setPos(st) {
-  const h = st.selection.main.head, l = st.doc.lineAt(h);
-  $("#sbPos").textContent = `Ln ${l.number}, Col ${h - l.from + 1}`;
-}
-function setPosFallback() {
-  const v = FB.value.slice(0, FB.selectionStart), ln = v.split("\n");
-  $("#sbPos").textContent = `Ln ${ln.length}, Col ${ln[ln.length - 1].length + 1}`;
-}
-function updateStatusbar() {
-  $("#sbFile").textContent = activeFile + (roFor(activeFile) ? " (read-only)" : "");
-  const e = $("#sbErr"), has = state.err && activeFile === "main.py";
-  e.hidden = !has; if (has) e.textContent = `1 error, line ${state.err.line}`;
-  if (cmv) setPos(cmv.state); else setPosFallback();
-}
-$("#sbErr").addEventListener("click", () => { if (state.err) goLine(state.err.line); });
-
-function makeState(text, ro, f) {
-  const {S, W, L, C, P: PY, H} = window.__cm, t = H.tags, ek = errKit(S, W), ik = insKit(S, W);
-  const hl = L.HighlightStyle.define([
-    {tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.operatorKeyword, t.moduleKeyword], color: "#ffb454"},
-    {tag: [t.string, t.special(t.string)], color: "#85e3b8"},
-    {tag: [t.number], color: "#9fd0ff"},
-    {tag: [t.bool, t.null, t.atom], color: "#ffb454"},
-    {tag: [t.comment], color: "#93a9c0", fontStyle: "italic"},
-    {tag: [t.meta], color: "#ffcf8a"},
-    {tag: [t.function(t.variableName), t.definition(t.variableName), t.className], color: "#8ec5ff"},
-    {tag: [t.self, t.standard(t.variableName)], color: "#d2b4ff"},
-    {tag: [t.propertyName], color: "#bcd7f2"},
-    {tag: [t.operator, t.punctuation], color: "#c5d3e2"},
-    {tag: t.heading, color: "#ffcf8a", fontWeight: "700"}
-  ]);
-  const theme = W.EditorView.theme({
-    "&": {color: "#e6edf5", backgroundColor: "#0f2237", height: "100%", fontSize: "14px"},
-    ".cm-scroller": {fontFamily: '"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace', lineHeight: "1.65", overflow: "auto"},
-    ".cm-content": {caretColor: "#f09a3e", padding: "12px 0"},
-    ".cm-cursor,.cm-dropCursor": {borderLeftColor: "#f09a3e", borderLeftWidth: "2px"},
-    "&.cm-focused": {outline: "none"},
-    ".cm-gutters": {backgroundColor: "#0f2237", color: "#7f97b0", border: "none", paddingLeft: "8px"},
-    ".cm-activeLine": {backgroundColor: "rgb(255 255 255 / .04)"},
-    ".cm-activeLineGutter": {backgroundColor: "transparent", color: "#cfe0f1"},
-    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground": {backgroundColor: "#27496f"},
-    ".cm-matchingBracket": {backgroundColor: "rgb(240 154 62 / .25)", outline: "none"}
-  }, {dark: true});
-  const keys = W.keymap.of([
-    {key: "Escape", run: () => { tabEscape = true; return true; }},
-    {key: "Tab", run: v => { if (tabEscape) { tabEscape = false; return false; } return C.indentMore(v); }},
-    {key: "Shift-Tab", run: v => { if (tabEscape) { tabEscape = false; return false; } return C.indentLess(v); }},
-    ...C.defaultKeymap, ...C.historyKeymap]);
-  return S.EditorState.create({doc: text, extensions: [
-    ek.gutter, ek.field, ik.field, W.EditorView.lineWrapping, W.lineNumbers(), W.highlightActiveLineGutter(), W.highlightActiveLine(), W.drawSelection(), C.history(),
-    L.indentOnInput(), L.bracketMatching(), L.indentUnit.of("    "), S.EditorState.tabSize.of(4),
-    f === "README.md" ? [] : PY.python(), L.syntaxHighlighting(hl), theme, keys,
-    S.EditorState.readOnly.of(!!ro),
-    W.EditorView.contentAttributes.of({"aria-label": `${f}${ro ? ", read-only" : ""}. Press Escape then Tab to leave the editor.`}),
-    W.EditorView.domEventHandlers({keydown: e => { if (e.key !== "Escape" && e.key !== "Tab") tabEscape = false; }, blur: () => { tabEscape = false; }}),
-    W.EditorView.updateListener.of(u => { if (u.docChanged && f === "main.py") { mainText = u.state.doc.toString(); onCodeChange(); } if (u.selectionSet || u.docChanged) setPos(u.state); })
-  ]});
-}
-function mountCM() {
-  const {W} = window.__cm;
-  cmv = new W.EditorView({parent: HOST, state: makeState(docFor(activeFile), roFor(activeFile), activeFile)});
-  FB.hidden = true;
-}
-if (window.__cm) mountCM(); else window.addEventListener("cm-ready", mountCM, {once: true});
-FB.addEventListener("input", () => { if (activeFile === "main.py") { mainText = FB.value; onCodeChange(); } setPosFallback(); });
-FB.addEventListener("keyup", () => setPosFallback()); FB.addEventListener("click", () => setPosFallback());
-
-function loadIntoEditor() {
-  const text = docFor(activeFile), ro = roFor(activeFile);
-  if (cmv) cmv.setState(makeState(text, ro, activeFile)); else { FB.value = text; FB.readOnly = ro; }
-  updateStatusbar();
-}
-const currentEditorText = () => cmv ? cmv.state.doc.toString() : FB.value;
-function editorValue() { if (activeFile === "main.py") mainText = currentEditorText(); return mainText; }
-function setEditor(v, ro) {
-  mainText = v; mainRO = !!ro; state.err = null;
-  if (activeFile !== "main.py") showFile("main.py"); else { loadIntoEditor(); renderEditorTabs(); }
-  onCodeChange();
-}
-function showFile(f) {
-  if (activeFile === "main.py") mainText = currentEditorText();
-  activeFile = f; if (!openTabs.includes(f)) openTabs.push(f);
-  loadIntoEditor(); renderEditorTabs(); renderFiles();
-}
-function renderFiles() {
-  $("#fileList").innerHTML = Object.keys(FILE_META).map(f => `<li><button class="fbtn" type="button" data-file="${f}" title="${f}" aria-current="${f === activeFile}">${ic("file")}${f}${FILE_META[f].ro ? `<span class="ro" title="Read-only">${ic("lock")}<span class="sr-only">read-only</span></span>` : ""}</button></li>`).join("");
-}
-function renderEditorTabs() {
-  $("#etabs").innerHTML = openTabs.map(f => `<button class="etab" role="tab" type="button" data-file="${f}" aria-selected="${f === activeFile}" tabindex="${f === activeFile ? 0 : -1}">${f}${FILE_META[f].ro ? '<span class="tagro">read-only</span>' : ""}</button>`).join("");
-  $("#eactions").innerHTML = `<button class="btn btn-dark btn-sm" id="resetBtn" type="button" data-tip="Reset main.py for this task" data-tip-down data-tip-right>${ic("reset")}Reset</button>` +
-    `<button class="btn btn-dark btn-sm" id="runBtn" type="button" aria-keyshortcuts="Control+Shift+Enter" data-tip="Same as: python main.py  ${MOD}+Shift+Enter" data-tip-down data-tip-right>${ic("play")}<span id="runLbl">Run</span></button>`;
-  updateUi();
-}
-function insertTodo(code, todo) {
-  if (!todo) return code;
-  return code.replace(/\s*$/, "\n\n\n") + todo + "\n";
-}
-function initialCode(n) {
-  const s = STEPS[n - 1];
-  const prev = state.code[n - 1];
-  const base = n === 1 ? START : (state.passed.has(n - 1) && prev != null) ? prev : SOLS[n - 1];
-  return insertTodo(base, s.todo);
-}
-
-
-/* ======================= runtime chip, banner, timer ======================= */
-function setRuntime(kind, text, tip) {
-  $("#chipDot").className = "dot " + kind; $("#chipTxt").textContent = text; $("#chip").title = tip || "";
-}
-function setBanner(kind, text, retry) {
-  const rt = $("#rt"); rt.dataset.kind = kind; rt.dataset.show = kind === "ready" ? "false" : "true";
-  $("#rtTxt").textContent = text; $("#rtRetry").hidden = !retry;
-}
-const pad = n => String(n).padStart(2, "0");
-function tickTimer() {
-  const ms = state.elapsedBase + (state.timerOn ? Date.now() - state.runStart : 0), s = Math.floor(ms / 1000);
-  $("#timerTxt").textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
-}
-function pauseTimer() { if (state.timerOn) { state.elapsedBase += Date.now() - state.runStart; state.timerOn = false; tickTimer(); } }
-function resumeTimer() { if (!state.timerOn) { state.runStart = Date.now(); state.timerOn = true; } }
-setInterval(tickTimer, 1000);
-
-
-/* ======================= top bar ======================= */
-function maxUnlocked() { return Math.min(TOTAL, Math.max(0, ...state.passed) + 1); }
-function renderTopbar() {
-  $("#taskLabel").textContent = `Task ${state.current} of ${TOTAL}`;
-  const pct = Math.round(state.passed.size / TOTAL * 100);
-  $("#progTxt").textContent = pct + "%"; $("#progFill").style.width = pct + "%"; $("#progBar").setAttribute("aria-valuenow", pct);
-  $("#taskList").innerHTML = STEPS.map(s => {
-    const done = state.passed.has(s.n), locked = s.n > maxUnlocked();
-    return `<li><button type="button" data-n="${s.n}" data-done="${done}" ${s.n === state.current ? 'aria-current="step"' : ""} ${locked ? 'aria-disabled="true"' : ""}>
-      <span class="n" aria-hidden="true">${done ? ic("check") : s.n}</span><span>${esc(s.title)}</span><span class="st">${done ? "Done" : locked ? ic("lock") + '<span class="sr-only">Locked</span>' : s.n === state.current ? "Current" : ""}</span></button></li>`;
-  }).join("");
-}
-function setPop(btn, pop, open) {
-  pop.dataset.open = open; btn.setAttribute("aria-expanded", open);
-  if (open) { const f = pop.querySelector("[aria-current=step],button:not([aria-disabled=true])"); if (f) setTimeout(() => f.focus(), 0); }
-}
-function closePops(except) { $$(".taskmenu").forEach(m => { const b = m.querySelector("button"), p = m.querySelector(".pop"); if (m !== except && p.dataset.open === "true") setPop(b, p, false); }); }
-$$(".taskmenu").forEach(m => {
-  const b = m.querySelector("button"), p = m.querySelector(".pop");
-  b.addEventListener("click", () => { closePops(m); setPop(b, p, p.dataset.open !== "true"); });
-  m.addEventListener("keydown", e => { if (e.key === "Escape" && p.dataset.open === "true") { setPop(b, p, false); b.focus(); } });
-});
-document.addEventListener("click", e => { if (!e.target.closest(".taskmenu")) closePops(); });
-$("#taskList").addEventListener("click", e => {
-  const b = e.target.closest("button[data-n]"); if (!b || b.getAttribute("aria-disabled") === "true") return;
-  setPop($("#taskBtn"), $("#taskPop"), false); gotoStep(+b.dataset.n, {focus: true});
-});
-$("#taskList").addEventListener("keydown", e => {
-  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return; e.preventDefault();
-  const items = $$("#taskList button"), i = items.indexOf(document.activeElement);
-  items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
-});
-
-
-/* ======================= task panel ======================= */
-const REDUCED = matchMedia("(prefers-reduced-motion:reduce)").matches;
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-/* {{text}} in a message is shown as code */
-const fmtMsg = m => esc(m).replace(/\{\{(.+?)\}\}/g, "<code>$1</code>");
-function questionHtml(s) {
-  const q = s.question, v = state.answers[s.n] || "";
-  const note = "";
-  if (q.type === "radio") return `<fieldset class="q"><legend>${esc(q.legend)}</legend>${q.options.map(([val, label]) =>
-    `<label class="opt"><input type="radio" name="q${s.n}" value="${val}" ${v === val ? "checked" : ""}><span>${esc(label)}</span></label>`).join("")}${note}</fieldset>`;
-  return `<div class="q"><label class="ql" for="q${s.n}">${esc(q.legend)}</label><input class="txt" type="text" id="q${s.n}" autocomplete="off" spellcheck="false" placeholder="${esc(q.placeholder || "")}" value="${esc(v)}">${note}</div>`;
-}
-function renderTask(still) {
-  const s = STEPS[state.current - 1], done = state.passed.has(s.n), hint = state.hint.has(s.n);
-  const el = $("#taskScroll"), top = el.scrollTop;
-  el.innerHTML = `<article class="task-body${still ? " still" : ""}" aria-labelledby="exTitle">
-    <p class="eyebrow"><span>Task ${s.n} of ${TOTAL}</span>${done ? `<span class="pill-done">${ic("check")}Completed</span>` : ""}</p>
-    <h1 id="exTitle" tabindex="-1">${esc(s.title)}</h1>
-    <div class="ctx">${s.ctx}</div>${s.diagram ? DIAGRAM : ""}
-    <section class="instr" data-done="${done}" aria-labelledby="instrH"><h2 id="instrH">${ic("list")}Instructions</h2>
-      <ol>${s.actions.map(a => `<li><div>${a}</div></li>`).join("")}</ol>${s.question ? questionHtml(s) : ""}</section>
-    <div class="result" id="result" data-state="" hidden>
-      <div class="result-row"><span class="result-ico" id="resIco"></span>
-        <div class="result-text"><strong id="resTitle"></strong><span class="rm" id="resMsg"></span><div class="result-acts" id="resActs"></div></div>
-        <button class="x" id="resClose" type="button" aria-label="Dismiss message">${ic("x")}</button></div>
-    </div>
-    <div class="help">
-      <button class="btn btn-ghost" id="hintBtn" type="button" aria-expanded="${hint}" aria-controls="hintBox">${ic("bulb")}<span>${hint ? "Hide hint" : "Take hint"}</span></button>
-      ${s.n === TOTAL ? "" : `<button class="btn btn-ghost" id="solBtn" type="button">${ic("code")}Show solution</button>`}
-    </div>
-    <div class="hintbox" id="hintBox" data-open="${hint}" ${hint ? "" : "inert"}><div><div class="in">${ic("bulb")}<div>${s.hint}</div></div></div></div>
-    <div class="confirm" id="solConfirm" hidden role="group" aria-label="Confirm showing the solution">
-      <p>This replaces the code in <code>main.py</code> with the solution to this task and the tasks before it.</p>
-      <div class="row"><button class="btn btn-secondary btn-sm" id="solYes" type="button">Show solution</button><button class="btn btn-ghost btn-sm" id="solNo" type="button">Keep my code</button></div></div>
-    ${s.bonus ? `<details class="bonus"><summary>Bonus (not checked): add a prompt</summary><div class="bonus-body">${s.bonus}</div></details>` : ""}
-  </article>`;
-  el.scrollTop = top;
-  moreRO.observe(el.firstElementChild);
-  paintResult(false);
-  updateFoot(); renderTopbar(); updateUi(); updateMore();
-}
-/* "More below" cue when the task text is taller than the panel */
-function updateMore() {
-  const el = $("#taskScroll"), cue = $("#moreCue");
-  cue.hidden = !(el.offsetParent !== null && el.scrollHeight - el.scrollTop - el.clientHeight > 64);
-}
-const moreRO = new ResizeObserver(updateMore); moreRO.observe($("#taskScroll"));
-$("#taskScroll").addEventListener("scroll", updateMore, {passive: true});
-$("#taskScroll").addEventListener("transitionend", updateMore);
-$("#moreCue").addEventListener("click", () => { const el = $("#taskScroll"); el.scrollBy({top: Math.round(el.clientHeight * .8), behavior: REDUCED ? "auto" : "smooth"}); });
-
-function updateFoot() {
-  const n = state.current, done = state.passed.has(n), chk = $("#checkBtn"), nx = $("#nextBtn");
-  $("#footRow").dataset.done = done;
-  $("#checkLabel").textContent = done ? "Check again" : n === TOTAL ? "Finish lab" : "Check";
-  $("#checkKbd").textContent = MOD + "+Enter";
-  chk.className = "btn btn-check " + (done ? "btn-secondary" : "btn-primary");
-  nx.className = "btn " + (done ? "btn-primary" : "btn-secondary");
-  $("#nextLabel").textContent = done ? (n === TOTAL ? "See summary" : "Next task") : "Next";
-  nx.setAttribute("aria-label", done ? (n === TOTAL ? "See summary" : "Next task") : "Next task");
-  setDis(nx, !done, "Pass this task to continue");
-  setDis($("#prevBtn"), n === 1);
-}
-function setDis(btn, dis, tip) {
-  btn.setAttribute("aria-disabled", dis ? "true" : "false");
-  if (dis && tip) btn.dataset.tip = tip; else delete btn.dataset.tip;
-}
-/* Result of a check: kept in state, painted inline under the question */
-function paintResult(fresh) {
-  const r = $("#result"); if (!r) return;
-  const s = state.res;
-  if (!s) { r.hidden = true; r.dataset.state = ""; r.className = "result"; return; }
-  r.hidden = false; r.dataset.state = s.kind; r.className = "result" + (fresh ? " fresh" : "");
-  $("#resIco").innerHTML = ic(s.kind === "pass" ? "circle-check" : s.kind === "fail" ? "circle-alert" : "info");
-  $("#resTitle").textContent = s.title; $("#resMsg").innerHTML = fmtMsg(s.msg);
-  const step = STEPS[state.current - 1], acts = [];
-  if (s.kind === "fail" && step.hint && !state.hint.has(step.n)) acts.push(`<button class="btn btn-secondary btn-sm" type="button" data-act="hint">${ic("bulb")}Take hint</button>`);
-  if (s.kind === "fail" && s.line) acts.push(`<button class="btn btn-secondary btn-sm" type="button" data-act="goto" data-line="${s.line}">${ic("code")}Show line ${s.line}</button>`);
-  $("#resActs").innerHTML = acts.join(""); $("#resActs").hidden = !acts.length;
-}
-let toastT = null;
-function toast(kind, text) {
-  if (!isNarrow() || state.m === "task") return;
-  const t = $("#toast"); t.dataset.k = kind; $("#toastTxt").textContent = text; t.hidden = false;
-  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 8000);
-}
-function setResult(kind, title, msg) {
-  const line = (/main\.py, line (\d+)/.exec(msg) || [])[1];
-  state.res = {kind, title, msg, line: line ? +line : null};
-  if (kind === "fail" && line && /\{\{\w*Error: /.test(msg)) markErrFrom((/\{\{(.+?)\}\}/.exec(msg) || [])[1]);
-  paintResult(true);
-  $("#liveMsg").textContent = title + ". " + msg.replace(/\{\{|\}\}/g, "");
-  toast(kind, kind === "pass" ? "Task complete" : kind === "fail" ? "Not yet" : title);
-  // keep the result AND the hint links in view, never scroll the answer away
-  requestAnimationFrame(() => {
-    const r = $("#result"), h = $(".help"), box = $("#taskScroll"); if (!r || r.hidden) return;
-    const behavior = REDUCED ? "auto" : "smooth";
-    (h || r).scrollIntoView({block: "nearest", behavior});
-    setTimeout(() => { if (r.getBoundingClientRect().top < box.getBoundingClientRect().top) r.scrollIntoView({block: "start", behavior}); }, REDUCED ? 0 : 350);
-  });
-}
-function clearResult() { state.res = null; paintResult(false); updateMore(); }
-function setHint(open) {
-  const n = state.current; open ? state.hint.add(n) : state.hint.delete(n);
-  $("#hintBox").dataset.open = open; $("#hintBox").toggleAttribute("inert", !open);
-  $("#hintBtn").setAttribute("aria-expanded", open); $("#hintBtn span").textContent = open ? "Hide hint" : "Take hint";
-  paintResult(false);
-  if (open) setTimeout(() => $("#hintBox").scrollIntoView({block: "nearest", behavior: REDUCED ? "auto" : "smooth"}), 120);
-}
-
-function gotoStep(n, opts = {}) {
-  if (STEPS[state.current - 1] && state.current !== n) state.code[state.current] = editorValue();
-  const changed = state.current !== n;
-  state.current = n;
-  if (state.code[n] == null) state.code[n] = initialCode(n);
-  if (changed) { state.res = null; $("#taskScroll").scrollTop = 0; }
-  renderTask();
-  setEditor(state.code[n], STEPS[n - 1].readonly);
-  hideFinish();
-  if (changed || opts.focus) { showWs(STEPS[n - 1].ws); if (isNarrow() && changed) setM("task"); }
-  if (opts.focus) $("#exTitle").focus({preventScroll: true});
-}
-function currentAnswer(n) {
-  const q = STEPS[n - 1].question; if (!q) return "";
-  if (q.type === "radio") { const r = document.querySelector(`input[name=q${n}]:checked`); return r ? r.value : ""; }
-  const i = $(`#q${n}`); return i ? i.value : "";
-}
-async function runCheck(n) {
-  n = n || state.current;
-  const step = STEPS[n - 1];
-  if (state.busy || !state.ready) return;
-  const code = editorValue(); state.code[n] = code;
-  state.answers[n] = currentAnswer(n);
-  if (n === TOTAL) {
-    const missing = STEPS.slice(0, TOTAL - 1).map(s => s.n).filter(k => !state.passed.has(k));
-    if (missing.length) { setResult("fail", "Not yet", `Finish task ${missing[0]} first. Tasks not done yet: ${missing.join(", ")}.`); return; }
-  }
-  if (step.question && !state.answers[n].trim()) { setResult("fail", "Not yet", "Answer the question above, then check again."); return; }
-  setBusy(true); state.checking = true;
-  try {
-    await sleep(30);
-    const r = JSON.parse(P.check(step.check, code, state.answers[n]));
-    if (r.ok) {
-      state.passed.add(n); state.code[n] = code; state.msg[n] = r.msg;
-      setResult("pass", n === TOTAL ? "Lab complete" : "Task complete", r.msg);
-      renderTask(true);
-      if (n === TOTAL) showFinish(false);
-    } else setResult("fail", "Not yet", r.hint);
-  } catch (e) { setResult("fail", "Not yet", "The check could not run: " + e); }
-  finally { state.checking = false; setBusy(false); }
-}
-function showSolution(n) {
-  state.solOK.add(n);
-  const q = STEPS[n - 1].question;
-  state.code[n] = SOLS[n]; setEditor(SOLS[n], false);
-  if (q) {
-    let ans = {4: "END", 5: "resend", 6: "fix"}[n];
-    if (!ans) { state.checking = true; try { ans = P.expected(SOLS[n]); } finally { state.checking = false; } }
-    state.answers[n] = ans;
-    if (q.type === "radio") { const r = document.querySelector(`input[name=q${n}][value="${ans}"]`); if (r) r.checked = true; }
-    else { const i = $(`#q${n}`); if (i) i.value = ans; }
-  }
-  setResult("info", "Solution loaded", "Read the code in main.py. The answer is filled in. Then press Check.");
-  showWs("editor");
-  updateUi();
-}
-/* Why Check is not available right now ("" when it is) */
-function checkBlock() {
-  const n = state.current, s = STEPS[n - 1];
-  if (state.busy) return "Checking your work";
-  if (!state.ready) return "Check turns on when the lab has finished loading";
-  if (s.question && !currentAnswer(n).trim()) return s.question.type === "radio" ? "Pick an answer to turn on Check" : "Type your answer to turn on Check";
-  return "";
-}
-
-function updateUi() {
-  const ready = state.ready;
-  const run = $("#runBtn"), reset = $("#resetBtn");
-  const canEdit = ready && !state.busy;
-  if (run) run.setAttribute("aria-disabled", canEdit ? "false" : "true");
-  if (reset) reset.setAttribute("aria-disabled", canEdit ? "false" : "true");
-  $$(".run-term").forEach(b => b.setAttribute("aria-disabled", ready && !state.busy && !T.busy ? "false" : "true"));
-  const why = checkBlock(), chk = $("#checkBtn");
-  chk.setAttribute("aria-disabled", why ? "true" : "false");
-  if (why) chk.dataset.tip = why; else delete chk.dataset.tip;
-  $("#checkWhy").textContent = why;
-  $("#tin").placeholder = ready ? "" : "Waiting for the runtime...";
-}
-function onCodeChange() { if (state.err) clearErr(); updateUi(); }
-function setBusy(b) { state.busy = b; updateUi(); }
-
-
-/* ======================= terminal ======================= */
-const T = {hist: [], hi: 0, busy: false};
-const PS1 = '<span class="ps1"><span>learner@lab</span>:<b>~/claude-lab</b>$</span> ';
-function tWrite(text, cls) {
-  const out = $("#tout");
-  for (const line of String(text).replace(/\s+$/, "").split("\n")) {
-    const d = document.createElement("span"); d.className = "ln " + (cls || "");
-    const m = cls === "err" && /^(.*File "main\.py", line )(\d+)(.*)$/.exec(line);
-    if (m) { const b = document.createElement("button"); b.type = "button"; b.className = "tlink"; b.dataset.line = m[2]; b.textContent = m[2]; d.append(m[1], b, m[3]); }
-    else d.textContent = line || " ";
-    out.appendChild(d);
-  }
-  const b = $("#termBody"); b.scrollTop = b.scrollHeight;
-}
-function tEcho(line) { const d = document.createElement("span"); d.className = "ln cmdline"; d.innerHTML = PS1 + esc(line); $("#tout").appendChild(d); }
-const FILES_LS = () => Object.keys(FILE_META);
-const HELP = `Commands:
-  python main.py     run your file
-  ls, cat <file>     look at the files
-  pwd, echo          look around
-  pip install ...    install a package (anthropic is ready)
-  clear              clear the screen
-  help               show this list
-Tab completes file names. Up and Down repeat old commands.`;
-
-/* Trace text from Python: mark the last line of main.py in the editor */
-function markErrFromTrace(text) {
-  const lines = String(text).split("\n").filter(l => l.trim());
-  let line = null;
-  for (const l of lines) { const m = /File "main\.py", line (\d+)/.exec(l); if (m) line = +m[1]; }
-  if (line) markErr(line, lines[lines.length - 1].trim().slice(0, 300));
-}
-async function runMain() {
-  if (!state.ready || state.busy) return;
-  setBusy(true);
-  try {
-    clearErr(); rqClear(); RQ.run++;
-    const code = editorValue(); state.code[state.current] = code;
-    await sleep(30);
-    const r = rt.runUserCode(code, "main.py");
-    if (r.stdout) tWrite(r.stdout);
-    if (r.stderr) { tWrite(r.stderr, "err"); markErrFromTrace(r.stderr); }
-  } catch (e) { tWrite(String(e), "err"); }
-  finally { setBusy(false); }
-}
-async function execLine(line) {
-  const parts = line.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return;
-  const [c, ...a] = parts;
-  if (!state.ready && !["help", "clear", "ls", "pwd", "echo", "cat"].includes(c)) { tWrite("The runtime is still loading. Try again in a moment.", "err"); return; }
-  switch (c) {
-    case "help": tWrite(HELP); return;
-    case "clear": $("#tout").innerHTML = ""; return;
-    case "ls": tWrite(FILES_LS().join("  ")); return;
-    case "pwd": tWrite("/home/learner/claude-lab"); return;
-    case "whoami": tWrite("learner"); return;
-    case "echo": tWrite(a.join(" ")); return;
-    case "cat": {
-      if (!a[0]) { tWrite("cat: missing file name", "err"); return; }
-      if (!FILE_META[a[0]]) { tWrite(`cat: ${a[0]}: No such file or directory`, "err"); return; }
-      tWrite(a[0] === "main.py" ? editorValue() : docFor(a[0])); return;
-    }
-    case "pip": case "pip3": tWrite(a[0] === "install" ? `Requirement already satisfied: anthropic==${ANTHROPIC_VERSION}` : "Usage: pip install <package>"); return;
-    case "exit": tWrite("This is a lab shell. Use End lab in the top bar when you are done.", "dim"); return;
-    case "python": case "python3": {
-      if (!a[0]) { tWrite("The Python prompt is not available in this lab. Try: python main.py", "dim"); return; }
-      if (!FILE_META[a[0]]) { tWrite(`python: can't open file '${a[0]}': [Errno 2] No such file or directory`, "err"); return; }
-      if (a[0] !== "main.py") { tWrite(`${a[0]} is part of the lab. Run main.py instead.`, "dim"); return; }
-      return runMain();
-    }
-    default: tWrite(`bash: ${c}: command not found. Type help to see what this lab supports.`, "err");
-  }
-}
-async function runCommand(line, opts = {}) {
-  if (T.busy) return;
-  T.busy = true;
-  try {
-    tEcho(line); if (line.trim()) { T.hist.push(line); T.hi = T.hist.length; }
-    await execLine(line);
-  } finally { T.busy = false; updateUi(); const b = $("#termBody"); b.scrollTop = b.scrollHeight; if (opts.focus !== false && !isNarrow()) $("#tin").focus({preventScroll: true}); }
-}
-async function runFromButton() {
-  if (!state.ready || state.busy || T.busy) return;
-  if (isNarrow()) setM("terminal");
-  await runCommand(RUN, {focus: false});
-}
-const tin = $("#tin");
-tin.addEventListener("keydown", async e => {
-  if (e.ctrlKey && e.key.toLowerCase() === "c") { e.preventDefault(); tWrite("^C", "dim"); tin.value = ""; return; }
-  if (e.ctrlKey && e.key.toLowerCase() === "l") { e.preventDefault(); $("#tout").innerHTML = ""; return; }
-  if (e.key === "Enter") { e.preventDefault(); const v = tin.value; tin.value = ""; await runCommand(v); }
-  else if (e.key === "ArrowUp") { e.preventDefault(); if (T.hi > 0) tin.value = T.hist[--T.hi]; }
-  else if (e.key === "ArrowDown") { e.preventDefault(); tin.value = T.hi < T.hist.length - 1 ? T.hist[++T.hi] : (T.hi = T.hist.length, ""); }
-  else if (e.key === "Tab") {
-    const v = tin.value, m = /(\S*)$/.exec(v), pre = m ? m[1] : "";
-    if (!v.trim()) return;
-    const hits = FILES_LS().filter(f => f.startsWith(pre));
-    if (v.includes(" ") && hits.length) { e.preventDefault(); if (hits.length === 1) tin.value = v.slice(0, v.length - pre.length) + hits[0] + " "; else { tEcho(v); tWrite(hits.join("  ")); } }
+const HONESTY = "Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.";
+createLab({
+  id: "messages-api", rootPath: "../", title: "Your first Claude Messages API call", mainFile: "main.py", folder: "claude-lab", cwd: "~/claude-lab",
+  start: START, tasks, honesty: HONESTY, honestyShort: "Simulated Claude, no API key",
+  files: { "demo_replies.py": { url: "./demo_replies.py" }, "cli_inputs.txt": { url: "./cli_inputs.txt" } },
+  readme: `# Claude Messages API lab\n\nYour code lives in main.py. Run it in the terminal with:\n\n    python main.py\n\nExam domain: Applications and Integration (20%).\n\n## Honesty note\n\n${HONESTY}\n\n## Runtime\n\nThe real anthropic SDK runs in this tab on Pyodide.\nThe simulator replaces the network. It gets the exact JSON the SDK builds\nand answers in the shape of the real Messages API.\nEvery request and reply shows in the Requests tab.\n\n## input() in this lab\n\nThe lab terminal cannot type into a running program. In the lab,\ninput() reads the lines of cli_inputs.txt, one per call, and prints\neach one after the prompt. On your own machine you type them.\n\n## Terminal commands\n\n    python main.py   run your file\n    ls, cat <file>   look at the files\n    clear            clear the screen\n    help             list every command\n`,
+  inspector: { title: "Requests" },
+  words: ["anthropic", "messages", "create", "response", "content", "stop_reason", "max_tokens", "input_tokens", "output_tokens", "usage", "follow_up", "get_reply", "get_text", "chat_turn", "history", "user_text", "input", "quit", "break"],
+  setup: async (rt, { fetchText }) => {
+    await rt.runPythonAsync(await fetchText("./scenarios.py"));
+    await rt.runPythonAsync(await fetchText("./lab_check.py"));
+  },
+  finish: {
+    completeTitle: "You made, read and handled Claude API calls",
+    completeLead: "Your code uses the real Anthropic SDK. Here is what you built and how to run it on your own machine.",
+    built: [
+      'A request with <code>model</code>, <code>max_tokens</code>, <code>system</code> and <code>messages</code>',
+      'A <code>get_text</code> helper that reads text blocks and skips the rest, and the <code>stop_reason</code>',
+      'A look at <code>usage</code>, stop reasons and block types across four replies',
+      'A follow-up request with the full history: user, assistant, user',
+      'An <code>ask</code> function that sees a <code>max_tokens</code> cut and asks again with a higher limit',
+      'A <code>chat_turn</code> function that grows the history and sends your system prompt',
+      'A chat loop in the terminal that stops at <code>quit</code>'],
+    local: ["pip install anthropic", 'export ANTHROPIC_API_KEY="your-key"', '$env:ANTHROPIC_API_KEY = "your-key"', "python main.py"],
+    localNote: "Use Python 3.10 or newer. The first key command is for macOS and Linux, the second for Windows PowerShell. Never put the key in the code. The downloaded main.py leaves out the task 3 demo loop, because demo_replies.py only exists in this lab. On your machine the chat loop waits for you to type, and real calls cost a little money.",
+    links: [["https://platform.claude.com/docs/en/get-api-key", "Get your Claude API key", "Create a key, then set ANTHROPIC_API_KEY."],
+      ["https://platform.claude.com/docs/en/api/messages", "Messages API reference", "Every request parameter and the shape of a reply."],
+      ["https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons", "Stop reasons", "What to do for each stop_reason value."],
+      ["https://platform.claude.com/docs/en/build-with-claude/working-with-messages", "Working with messages", "Multi-turn conversations and the messages list."],
+      ["https://platform.claude.com/docs/en/about-claude/models/overview", "Models overview", "Current model IDs, prices and limits."]],
+    forRealApi
   }
 });
-$("#termBody").addEventListener("click", e => { if (!getSelection().toString() && !e.target.closest("button")) tin.focus(); });
-$("#clearBtn").addEventListener("click", () => { $("#tout").innerHTML = ""; });
-
-
-/* ======================= requests (simulator traffic) ======================= */
-const RQ = {n: 0, unseen: 0, run: 0, newest: null};
-const HTTP = {200: "OK", 400: "Bad Request", 401: "Unauthorized", 404: "Not Found", 429: "Too Many Requests", 500: "Server Error", 529: "Overloaded"};
-const RQ_EMPTY = '<div class="empty"><strong>No requests yet</strong>Run your file with <code>python main.py</code>. Every call to <code>client.messages.create</code> shows up here, newest first, with the JSON the SDK sent and the JSON that came back.</div>';
-function rqClear() { RQ.n = 0; RQ.newest = null; RQ.unseen = 0; $("#rqBody").innerHTML = RQ_EMPTY; $("#rqCount").textContent = "0 requests"; updateBadges(); }
-function updateBadges() {
-  const b = $("#rqBadge"); b.hidden = !RQ.unseen; b.textContent = RQ.unseen > 99 ? "99+" : RQ.unseen;
-  $("#mbadge").hidden = !RQ.unseen;
-}
-function onSimEntry(e) {
-  if (state.checking) return;
-  const req = e.request || {}, res = e.response || {}, ok = e.status < 400;
-  if (!$("#rqList")) $("#rqBody").innerHTML = '<ul class="rqs" id="rqList"></ul>';
-  const list = $("#rqList");
-  RQ.n++;
-  let sub;
-  if (ok) {
-    const u = res.usage || {};
-    sub = `${esc(req.model || "")} &middot; stop_reason: <b>${esc(res.stop_reason)}</b> &middot; ${u.input_tokens} tokens in, ${u.output_tokens} out`;
-  } else sub = `${esc((res.error && res.error.type) || "error")}: ${esc(((res.error && res.error.message) || "").slice(0, 110))}`;
-  const li = document.createElement("li");
-  li.className = "rq " + (ok ? "ok" : "err");
-  li.innerHTML = `<details><summary><span class="st">${ic(ok ? "circle-check" : "circle-alert")}${e.status} ${HTTP[e.status] || (ok ? "OK" : "Error")}</span><span class="method">POST ${esc(e.path)}</span><span class="sub">#${RQ.n} &middot; ${sub}</span></summary>
-    <div class="rqsec"><div class="rqlab">Request body</div><pre>${esc(JSON.stringify(req, null, 2))}</pre></div>
-    <div class="rqsec"><div class="rqlab">Response body (${e.status})</div><pre>${esc(JSON.stringify(res, null, 2))}</pre></div></details>`;
-  if (RQ.newest) RQ.newest.open = false;
-  RQ.newest = $("details", li); RQ.newest.open = true;
-  list.prepend(li);
-  $("#rqCount").textContent = RQ.n + " request" + (RQ.n === 1 ? "" : "s");
-  const viewing = state.ws === "requests" && (!isNarrow() || state.m === "requests");
-  if (!viewing) { RQ.unseen++; updateBadges(); }
-}
-$("#rqClear").addEventListener("click", rqClear);
-$("#rqToggle").addEventListener("click", e => { const open = e.currentTarget.textContent === "Expand all"; $$("#rqList details").forEach(d => d.open = open); e.currentTarget.textContent = open ? "Collapse all" : "Expand all"; });
-
-
-/* ======================= workspace and mobile tabs ======================= */
-function showWs(ws) {
-  state.ws = ws;
-  $$("#wsTabs .ws-tab").forEach(b => { const on = b.dataset.ws === ws; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
-  $$(".panel").forEach(p => p.dataset.active = p.id === "panel-" + ws);
-  if (ws === "requests") RQ.unseen = 0;
-  if (isNarrow()) { if (ws === "editor" && state.m !== "terminal" && state.m !== "editor") state.m = "editor"; if (ws !== "editor") state.m = "requests"; syncM(); }
-  updateBadges();
-}
-function syncM() {
-  $("#main").dataset.m = state.m;
-  $$("#mtabs .mtab").forEach(b => { const on = b.dataset.m === state.m; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
-}
-function setM(m) {
-  state.m = m; syncM(); if (m === "task") $("#toast").hidden = true;
-  if (m === "editor" || m === "terminal") { state.ws = "editor"; $$(".panel").forEach(p => p.dataset.active = p.id === "panel-editor"); $$("#wsTabs .ws-tab").forEach(b => b.setAttribute("aria-selected", b.dataset.ws === "editor")); }
-  if (m === "requests") showWs("requests");
-}
-$("#wsTabs").addEventListener("click", e => { const b = e.target.closest(".ws-tab"); if (b) showWs(b.dataset.ws); });
-$("#mtabs").addEventListener("click", e => { const b = e.target.closest(".mtab"); if (b) setM(b.dataset.m); });
-function roving(container, sel, activate) {
-  container.addEventListener("keydown", e => {
-    const keys = ["ArrowRight", "ArrowLeft", "Home", "End", "ArrowDown", "ArrowUp"];
-    if (!keys.includes(e.key) || !e.target.matches(sel)) return;
-    const items = $$(sel, container); if (!items.length) return;
-    let i = items.indexOf(e.target);
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") i = (i + 1) % items.length;
-    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") i = (i - 1 + items.length) % items.length;
-    else if (e.key === "Home") i = 0; else i = items.length - 1;
-    e.preventDefault(); items[i].focus(); activate(items[i]);
-  });
-}
-roving($("#wsTabs"), ".ws-tab", b => showWs(b.dataset.ws));
-roving($("#mtabs"), ".mtab", b => setM(b.dataset.m));
-roving($("#etabs"), ".etab", b => showFile(b.dataset.file));
-$("#etabs").addEventListener("click", e => { const b = e.target.closest(".etab"); if (b) showFile(b.dataset.file); });
-$("#eactions").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b || b.getAttribute("aria-disabled") === "true") return;
-  if (b.id === "runBtn") return runFromButton();
-  const n = state.current; if (!state.ready || state.busy) return; state.code[n] = initialCode(n); setEditor(state.code[n], false);
-});
-$("#fileList").addEventListener("click", e => { const b = e.target.closest("[data-file]"); if (b) showFile(b.dataset.file); });
-
-
-/* ======================= buttons and keyboard ======================= */
-$("#taskScroll").addEventListener("click", e => {
-  const act = e.target.closest("[data-act]");
-  if (e.target.closest("#hintBtn")) setHint(!state.hint.has(state.current));
-  else if (act && act.dataset.act === "hint") setHint(true);
-  else if (act && act.dataset.act === "goto") goLine(+act.dataset.line);
-  else if (e.target.closest("#resClose")) clearResult();
-  else if (e.target.closest("#solBtn")) {
-    const n = state.current;
-    if (state.solOK.has(n)) return showSolution(n);
-    const c = $("#solConfirm"); c.hidden = false; $("#solYes").focus(); c.scrollIntoView({block: "nearest"});
-  }
-  else if (e.target.closest("#solYes")) { $("#solConfirm").hidden = true; showSolution(state.current); $("#solBtn").focus(); }
-  else if (e.target.closest("#solNo")) { $("#solConfirm").hidden = true; $("#solBtn").focus(); }
-  else if (e.target.closest("#dlBtn")) downloadMain();
-});
-/* a changed answer makes the old "Not yet" message stale */
-function answerChanged(n, v) {
-  state.answers[n] = v;
-  if (state.res && state.res.kind !== "pass") { state.res = null; paintResult(false); }
-  updateUi();
-}
-$("#taskScroll").addEventListener("input", e => { if (e.target.id && /^q\d$/.test(e.target.id)) answerChanged(+e.target.id.slice(1), e.target.value); });
-$("#taskScroll").addEventListener("change", e => { if (e.target.name && /^q\d$/.test(e.target.name)) answerChanged(+e.target.name.slice(1), e.target.value); });
-$("#taskScroll").addEventListener("keydown", e => {
-  if (e.key === "Escape" && !$("#solConfirm").hidden) { $("#solConfirm").hidden = true; $("#solBtn").focus(); }
-  if (e.key === "Enter" && e.target.classList.contains("txt")) { e.preventDefault(); runCheck(); }
-});
-/* "Run in terminal": type the command into the lab terminal and run it */
-async function runInTerminal(line) {
-  if (!state.ready || state.busy || T.busy) return;
-  if (isNarrow()) setM("terminal"); else showWs("editor");
-  if (!REDUCED && !isNarrow()) { for (const ch of line) { tin.value += ch; await sleep(10); } await sleep(140); tin.value = ""; }
-  await runCommand(line, {focus: false});
-}
-document.addEventListener("click", e => {
-  const rb = e.target.closest(".run-term");
-  if (rb && rb.getAttribute("aria-disabled") !== "true") runInTerminal(rb.dataset.run);
-  const tl = e.target.closest(".tlink");
-  if (tl) goLine(+tl.dataset.line);
-});
-$("#toastGo").addEventListener("click", () => { $("#toast").hidden = true; setM("task"); setTimeout(() => { const r = $("#result"); if (r && !r.hidden) r.scrollIntoView({block: "nearest"}); }, 60); });
-document.addEventListener("click", e => {
-  const ib = e.target.closest(".ins");
-  if (ib) {
-    const r = insertSnippet(ib.dataset.ins, ib.dataset.marker), lb = ib.lastChild;
-    lb.textContent = r === "dup" ? "Already in main.py" : r === "ro" ? "Editor is read-only" : "Inserted";
-    setTimeout(() => lb.textContent = "Insert into main.py", 2000);
-    return;
-  }
-  const cp = e.target.closest(".copy"); if (!cp) return;
-  const t = cp.dataset.copy, label = cp.lastChild;
-  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { label.textContent = "Copied"; setTimeout(() => label.textContent = "Copy", 1500); }, () => { label.textContent = "Select and copy"; });
-});
-function downloadMain() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([forRealApi(editorValue())], {type: "text/x-python"})); a.download = "main.py"; a.click(); URL.revokeObjectURL(a.href); }
-function guard(btn, fn) { btn.addEventListener("click", () => { if (btn.getAttribute("aria-disabled") === "true") return; fn(); }); }
-$("#checkBtn").addEventListener("click", () => runCheck());
-guard($("#prevBtn"), () => gotoStep(state.current - 1, {focus: true}));
-guard($("#nextBtn"), () => { if (state.current === TOTAL) showFinish(false); else gotoStep(state.current + 1, {focus: true}); });
-$("#endCancel").addEventListener("click", () => { setPop($("#endBtn"), $("#endPop"), false); $("#endBtn").focus(); });
-$("#endConfirm").addEventListener("click", () => { setPop($("#endBtn"), $("#endPop"), false); showFinish(true); });
-document.addEventListener("keydown", e => {
-  const mod = e.ctrlKey || e.metaKey;
-  if (mod && e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (e.shiftKey) runFromButton(); else runCheck(); }
-  else if (mod && e.key === "`") { e.preventDefault(); if (isNarrow()) setM("terminal"); else showWs("editor"); setTimeout(() => $("#tin").focus(), 0); }
-}, true);
-
-
-/* ======================= finish / end screen ======================= */
-function hideFinish() { if (!state.finished) return; state.finished = false; $("#finish").hidden = true; if (state.passed.size < TOTAL) resumeTimer(); }
-function showFinish(ended) {
-  state.finished = true; pauseTimer();
-  const done = state.passed.size, complete = done === TOTAL, code = forRealApi(editorValue());
-  const item = (ok, t) => `<li data-done="${ok}">${ic(ok ? "circle-check" : "circle-alert")}<span>${t}</span></li>`;
-  $("#finish").innerHTML = `<div class="fin">
-    <p class="eyebrow">${complete ? "Lab complete" : "Lab ended"}</p>
-    <h1 id="finTitle" tabindex="-1">${complete ? "You made, read and handled real Claude API calls" : `You finished ${done} of ${TOTAL} tasks`}</h1>
-    <p class="lead">${complete ? "Your code uses the real Anthropic SDK. Here is what you built and how to run it on your own machine." : "You can go back and finish the rest, or take what you have so far."}</p>
-    <div class="note" style="max-width:60ch;margin:0 0 24px"><strong>Remember:</strong> answers in this lab come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.</div>
-    <div class="stats"><div><b class="tnum">${$("#timerTxt").textContent}</b>Lab time</div><div><b>${done} of ${TOTAL}</b>Tasks completed</div><div><b>${code.split("\n").length} lines</b>in main.py</div></div>
-    <div class="fin-grid">
-      <div>
-        <section><h2>What you built</h2><ul class="built">
-          ${item(state.passed.has(1), 'A request with <code>model</code>, <code>max_tokens</code>, <code>system</code> and <code>messages</code>')}
-          ${item(state.passed.has(2), 'A <code>get_text</code> helper that reads text blocks and skips the rest, and the token counts in <code>usage</code>')}
-          ${item(state.passed.has(3), 'A follow-up request with the full history: user, assistant, user')}
-          ${item(state.passed.has(4), 'Replies that end with <code>max_tokens</code> and <code>stop_sequence</code>')}
-          ${item(state.passed.has(5), 'A <code>handle()</code> function for every <code>stop_reason</code>')}
-          ${item(state.passed.has(6), 'A caught <code>BadRequestError</code> with status, type, message and request ID')}
-        </ul></section>
-        <section><h2>Run it on your machine</h2>${cmd("pip install anthropic")}${cmd('export ANTHROPIC_API_KEY="your-key"')}${cmd('$env:ANTHROPIC_API_KEY = "your-key"')}${cmd("python main.py")}
-          <p style="font-size:14px;color:var(--ink-2);margin-top:8px">The first key command is for macOS and Linux, the second for Windows PowerShell. Never put the key in the code.</p></section>
-      </div>
-      <div>
-        <section><div class="codeblock"><header><span>main.py</span><span class="sp"></span><button class="btn btn-ghost btn-sm copy" type="button" data-copy="${esc(code)}">${ic("copy")}Copy</button></header><pre><code style="background:none;padding:0;font-size:inherit">${esc(code)}</code></pre></div></section>
-        <section><h2>What to learn next</h2><ul class="next-links">
-          <li><a href="https://platform.claude.com/docs/en/api/messages" target="_blank" rel="noopener"><div>Messages API reference<span>Every request parameter and the shape of a reply.</span></div>${ic("ext")}</a></li>
-          <li><a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons" target="_blank" rel="noopener"><div>Stop reasons and fallback<span>What to do for each stop_reason value.</span></div>${ic("ext")}</a></li>
-          <li><a href="https://platform.claude.com/docs/en/api/handle-errors" target="_blank" rel="noopener"><div>Handle errors<span>SDK exceptions, status codes and request IDs.</span></div>${ic("ext")}</a></li>
-          <li><a href="https://platform.claude.com/docs/en/about-claude/models/overview" target="_blank" rel="noopener"><div>Models overview<span>Current model IDs, prices and limits.</span></div>${ic("ext")}</a></li></ul></section>
-      </div>
-    </div>
-    <div class="actions"><button class="btn btn-primary" id="finDl" type="button">${ic("download")}Download main.py</button><button class="btn btn-secondary" id="finBack" type="button">${complete ? "Review the tasks" : "Back to the lab"}</button><button class="btn btn-ghost" id="finRestart" type="button">${ic("reset")}Restart lab</button></div></div>`;
-  $("#finish").hidden = false; $("#finTitle").focus({preventScroll: true});
-  $("#finDl").onclick = downloadMain; $("#finBack").onclick = () => { hideFinish(); $("#exTitle").focus({preventScroll: true}); }; $("#finRestart").onclick = () => location.reload();
-}
-
-
-/* ======================= boot ======================= */
-async function boot() {
-  rt = await bootPyodide({
-    onProgress: p => {
-      state.boot.step = p.step;
-      setBanner("busy", p.text);
-      const f = $("#rtFill"); f.style.transitionDuration = "250ms"; f.style.width = p.percent + "%"; $("#rtBar").setAttribute("aria-valuenow", p.percent);
-      setRuntime("busy", `Setting up ${Math.min(p.step, p.steps)}/${p.steps}`, p.text);
-      if (p.stage !== "ready") { const last = $("#tout").lastChild; if (!last || last.dataset.boot !== p.text) { const d = document.createElement("span"); d.className = "ln dim"; d.dataset.boot = p.text; d.textContent = "lab> " + p.text; $("#tout").appendChild(d); } }
-    },
-    onStdout: () => {}, onStderr: () => {},
-  });
-  const get = async f => { const r = await fetch(f); if (!r.ok) throw new Error(`Could not load ${f} (HTTP ${r.status})`); return r.text(); };
-  DEMO_SRC = await get("./demo_replies.py");
-  rt.writeFile("demo_replies.py", DEMO_SRC);
-  await rt.runPythonAsync(await get("./scenarios.py"));
-  await rt.runPythonAsync($("#py-lab").textContent);
-  rt.onSimLog(onSimEntry);
-  const g = n => rt.pyodide.globals.get(n);
-  P = {check: g("lab_check"), expected: g("lab_expected")};
-  state.ready = true; state.boot.step = 0;
-  $("#rtBar").setAttribute("aria-valuenow", 100);
-  $("#sbSdk").textContent = "anthropic " + ANTHROPIC_VERSION;
-  setRuntime("ready", `Ready: anthropic ${ANTHROPIC_VERSION}`, `The real anthropic SDK ${ANTHROPIC_VERSION} on Pyodide ${PYODIDE_VERSION} (Python 3.13), running in this browser tab.`);
-  setBanner("ready", "Ready");
-  tWrite(`lab> Ready. The real anthropic SDK ${ANTHROPIC_VERSION} runs in this tab on Pyodide ${PYODIDE_VERSION}.`, "good");
-  tWrite("lab> Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.", "dim");
-  tWrite("Type help to see the commands.", "dim");
-  if (state.current === 5 || activeFile === "demo_replies.py") loadIntoEditor();
-  updateUi();
-}
-$("#rtRetry").addEventListener("click", () => location.reload());
-state.code[1] = initialCode(1); mainText = state.code[1]; mainRO = false;
-renderFiles(); renderEditorTabs(); loadIntoEditor(); renderTask(); rqClear(); showWs("editor"); setM("task"); tickTimer(); updateUi();
-tWrite("lab> Starting the lab...", "dim");
-boot().catch(err => {
-  console.error(err); state.fatal = true; updateUi();
-  setRuntime("error", "Runtime failed to start", String(err && err.message || err));
-  setBanner("error", String(err && err.message || err) + " Check your connection to cdn.jsdelivr.net and pypi.org, then reload.", true);
-  tWrite("lab> The runtime could not start: " + String(err && err.message || err).slice(-300), "err");
-});
-
-/* hooks so the headless tests can drive the page */
-window.__lab = { markErr, clearErr, goLine, runInTerminal, checkBlock, updateMore, state, STEPS, SOLS, START, S, forRealApi, gotoStep, runCheck, runMain, runCommand, setEditor, editorValue, showWs, setM, showFile, showFinish, RQ, rt: () => rt };
-
 </script>
 </body>
 </html>

@@ -1,0 +1,84 @@
+=== desktop 1440x900 ===
+PASS onboarding tour shows on the first visit
+PASS tour has 3 steps: Read the task here | Type the code in the editor | Run your server in the terminal
+PASS tour closes after the last step
+first visit: Python ready after 74.3 s
+PASS runtime chip says: "Ready: fastmcp 4.2.9"
+PASS no Insert or Run in terminal buttons anywhere on the page
+PASS paste into the editor is blocked and the file is unchanged
+PASS paste into the terminal is blocked
+PASS help lists fastmcp run, fastmcp inspect, python server.py and Ctrl+C
+--- task 1
+PASS task 1 wrong answer fails with a hint: Not quite. The client sends requests. The server is the program that offers tools and runs your code.
+PASS task 1 passes: Right. You will write the server. The client in the Inspector will call it.
+PASS task 1 view: no horizontal scroll (scrollWidth 1440)
+--- task 2
+PASS Go to the TODO line puts the cursor on a fresh empty line under "# TODO 2: create the server and your first tool" (cursor line 27, marker line 26)
+PASS the TODO line is intact after typing (appears once)
+PASS a typo in server.py shows a traceback with the line number and exits with code 1
+PASS the editor marks the error line (status bar shows the error)
+PASS check explains the typo: Your code stops with an error, so I cannot check it yet: SyntaxError: invalid syntax (server.py, line 32). Compare the line with the code in the task.
+PASS Reset task puts server.py back to the start of task 2
+PASS Go to the TODO line puts the cursor on a fresh empty line under "# TODO 2: create the server and your first tool" (cursor line 27, marker line 26)
+PASS the TODO line is intact after typing (appears once)
+PASS without @mcp.tool the server starts with no tools
+PASS missing decorator fails with a useful hint: No tool named get_exam_info is registered (tools found: none). Put @mcp.tool on the line above def get_exam_info.
+PASS Go to the TODO line puts the cursor on a fresh empty line under "# TODO 2: create the server and your first tool" (cursor line 27, marker line 26)
+PASS the TODO line is intact after typing (appears once)
+PASS typed task 2: 6 of 6 lines ticked
+PASS fastmcp run server.py lists the tools after task 2: Tools: get_exam_info
+PASS task 2 passes: Your server Study Helper has the tool get_exam_info(code: str). SAA-C03 returned 65 questions and 130 minutes.
+PASS task 2 view: no horizontal scroll (scrollWidth 1440)
+PASS tour does not show again after a reload
+PASS reload restores the task (2) and passed tasks (1,2)
+PASS reload restores the typed file contents
+PASS the pass message of the finished task is still shown
+repeat visit: Python ready after 63.8 s (first visit 74.3 s)
+PASS after a reload no server is running (Python state does not survive)
+--- task 3
+PASS task 3 with nothing done fails: The server is not running. In the terminal, run: fastmcp run server.py
+PASS fastmcp run server.py starts the server and says how to stop it
+PASS the Inspector shows Connected to Study Helper
+PASS Messages: the first row is Client to Server, server/discover
+PASS expanding the first message shows its JSON
+PASS Ctrl+C stops the server and the Inspector says Not connected
+PASS task 3 without the main block fails: The server is not running. In the terminal, run: fastmcp run server.py
+PASS Go to the TODO line puts the cursor on a fresh empty line under "# TODO 3: add the main block" (cursor line 38, marker line 37)
+PASS the TODO line is intact after typing (appears once)
+PASS the main block is still below the TODO line
+PASS typed task 3: 2 of 2 lines ticked
+PASS python server.py starts the server once the main block exists
+PASS fastmcp inspect server.py prints the server summary (name, 1 tool, versions)
+PASS fastmcp run server.py lists the tools after task 3: Tools: get_exam_info
+PASS task 3 passes: The client sent server/discover first, then tools/list. The server answered with its capabilities and tools.
+PASS task 3 view: no horizontal scroll (scrollWidth 1440)
+--- task 4
+PASS task 4 wrong minutes fails: I did not see a tools/call for get_exam_info with code CLF-C02. In the Inspector, select the tool, type CLF-C02 in the c
+PASS Inspector tool call result: Success CONTENT[0].TEXT AND STRUCTUREDCONTENT { "name": "AWS Certified Cloud Practitioner", "questions": 65, "
+PASS task 4 passes: The server answered tools/call with AWS Certified Cloud Practitioner (90 minutes).
+PASS task 4 view: no horizontal scroll (scrollWidth 1440)
+--- task 5
+PASS Go to the TODO line puts the cursor on a fresh empty line under "# TODO 5: add a second tool" (cursor line 41, marker line 40, main block line 44)
+PASS the cursor is above the main block, not inside it
+PASS the TODO line is intact after typing (appears once)
+PASS the main block is still below the TODO line
+PASS task 5 missing type hints fails: The parameter today has no string type in the schema. Add a type hint: today: str
+PASS Go to the TODO line puts the cursor on a fresh empty line under "# TODO 5: add a second tool" (cursor line 41, marker line 40, main block line 44)
+PASS the cursor is above the main block, not inside it
+PASS the TODO line is intact after typing (appears once)
+PASS the main block is still below the TODO line
+PASS task 5 off-by-one logic fails: From 2026-03-01 to 2026-03-31 the answer should be 30. The tool returned 31.
+PASS Go to the TODO line puts the cursor on a fresh empty line under "# TODO 5: add a second tool" (cursor line 41, marker line 40, main block line 44)
+PASS the cursor is above the main block, not inside it
+PASS the TODO line is intact after typing (appears once)
+PASS the main block is still below the TODO line
+PASS typed task 5: 6 of 6 lines ticked
+PASS the Inspector warns that the server runs old code: "Your file changed since the server started. The server still runs the old code. Press Ctrl"
+CRASH TimeoutError: Waiting failed: 20000ms exceeded
+    at new WaitTask (C:\Users\james\AppData\Local\Temp\tdlabs\port-mcp\node_modules\puppeteer-core\lib\cjs\puppeteer\common\WaitTask.js:48:34)
+    at IsolatedWorld.waitForFunction (C:\Users\james\AppData\Local\Temp\tdlabs\port-mcp\node_modules\puppeteer-core\lib\cjs\puppeteer\api\Realm.js:25:26)
+    at CdpFrame.waitForFunction (C:\Users\james\AppData\Local\Temp\tdlabs\port-mcp\node_modules\puppeteer-core\lib\cjs\puppeteer\api\Frame.js:571:43)
+    at CdpFrame.<anonymous> (C:\Users\james\AppData\Local\Temp\tdlabs\port-mcp\node_modules\puppeteer-core\lib\cjs\puppeteer\util\decorators.js:109:27)
+    at CdpPage.waitForFunction (C:\Users\james\AppData\Local\Temp\tdlabs\port-mcp\node_modules\puppeteer-core\lib\cjs\puppeteer\api\Page.js:1434:37)
+    at Object.ctrlC (C:\Users\james\AppData\Local\Temp\tdlabs\port-mcp\lib.js:71:14)
+    at async C:\Users\james\AppData\Local\Temp\tdlabs\port-mcp\e2e.js:190:9

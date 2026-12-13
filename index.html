@@ -2,91 +2,117 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tutorials Dojo hands-on labs for CCDV-F | Proposal demo</title>
-<meta name="description" content="Proposal demo: guided hands-on labs for the Claude Certified Developer Foundations (CCDV-F) exam. They run fully in your browser, with no account and no API key.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Hands-on labs for the Claude Certified Developer exam | Tutorials Dojo</title>
+<meta name="description" content="Type real code. Runs in your browser. Guided hands-on labs for the Claude Certified Developer, Foundations (CCDV-F) exam, with no account and no API key.">
+<meta property="og:title" content="Hands-on labs for the Claude Certified Developer exam | Tutorials Dojo">
+<meta property="og:description" content="Type real code. Runs in your browser. No account, no API key.">
+<meta property="og:image" content="https://td-mainsite-cdn.tutorialsdojo.com/wp-content/uploads/2024/10/tutorialsdojo-logo-blue.png">
+<link rel="icon" type="image/png" sizes="32x32" href="shared/brand/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="shared/brand/icon-192.png">
+<link rel="apple-touch-icon" href="shared/brand/apple-touch-icon.png">
+<link rel="preload" href="shared/brand/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="shared/lab-ui/tokens.css">
 <style>
-/* Same tokens as the labs (mcp-server/index.html). */
-:root{
-  --navy:#122b46; --navy-2:#1b3a5c;
-  --orange:#f09a3e; --orange-hover:#f6ab5c; --orange-50:#fff6ea;
-  --blue:#0063cc; --blue-50:#eaf3ff; --focus:#0063cc;
-  --ink:#1c2733; --ink-2:#4a596a; --line:#e3e8ee; --line-2:#cdd6e0; --bg:#f2f5f9; --white:#fff;
-  --ok:#0b7a52; --ok-bg:#e7f7ef; --ok-ink:#064d34;
-  --r-sm:8px; --r-md:12px;
-  --shadow:0 1px 2px rgb(18 43 70 / .06),0 4px 12px rgb(18 43 70 / .08);
-  --ease:cubic-bezier(.23,1,.32,1);
-  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-}
-*{box-sizing:border-box}
-html,body{margin:0}
-body{font:400 16px/1.6 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;min-height:100vh;display:flex;flex-direction:column}
-h1,h2,h3,p,ul{margin:0}
-code{font-family:var(--mono);font-size:.9em;font-variant-ligatures:none}
-a{color:var(--blue)}
-[hidden]{display:none!important}
-:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
-.topbar :focus-visible{--focus:#8cc2ff}
-.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--font-ui); font-size: var(--fs-md); line-height: 1.6; color: var(--ink-700); background: var(--bg); -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column; }
+h1, h2, h3, p, ul { margin: 0; } ul { padding: 0; list-style: none; }
+code { font-family: var(--font-mono); font-size: .88em; padding: 1px 6px; border-radius: 5px; background: var(--sunken); border: 1px solid var(--line); color: var(--ink-900); }
+a { color: var(--td-blue-600); text-underline-offset: 2px; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--td-blue-600); outline-offset: 2px; border-radius: 4px; }
+.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.skip { position: absolute; left: 8px; top: -60px; background: var(--ink-900); color: #fff; padding: 8px 12px; border-radius: 8px; z-index: 10; }
+.skip:focus { top: 8px; }
 
-.topbar{display:flex;align-items:center;gap:12px;height:52px;padding:0 16px;background:var(--navy);color:#fff}
-.mark{width:28px;height:28px;border-radius:7px;background:var(--orange);color:var(--navy);font:700 13px var(--sans);display:grid;place-items:center;flex:none;letter-spacing:-.02em}
-.brand-t{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.brand-t small{font-weight:400;color:#b9c9db;margin-left:8px;font-size:13px}
+.topbar { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 0 clamp(16px, 4vw, 40px); background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar img { height: 36px; width: auto; display: block; }
+.topbar .tag { margin-left: auto; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-500); }
 
-main{flex:1;width:100%;max-width:1120px;margin:0 auto;padding:40px 24px 56px}
-.hero{max-width:760px}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--navy);background:var(--orange-50);border:1px solid #f6d9b3;border-radius:99px;padding:3px 12px}
-h1{font-size:34px;line-height:1.2;color:var(--navy);font-weight:700;letter-spacing:-.01em;margin:16px 0 12px}
-.lead{font-size:17px;color:var(--ink-2)}
-.facts{list-style:none;padding:0;margin:20px 0 0;display:flex;flex-wrap:wrap;gap:8px 20px}
-.facts li{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--navy)}
-.facts .i{color:var(--ok)}
+main { flex: 1; width: 100%; max-width: 1160px; margin: 0 auto; padding: clamp(32px, 6vw, 72px) clamp(16px, 4vw, 40px) 56px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(24px, 5vw, 64px); align-items: center; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--td-orange-700); }
+.eyebrow::before { content: ""; width: 24px; height: 3px; border-radius: 2px; background: var(--td-orange); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-2xl); line-height: 1.1; letter-spacing: -.01em; color: var(--ink-900); margin: 16px 0 16px; text-wrap: balance; }
+.lead { font-size: 18px; color: var(--ink-500); max-width: 52ch; }
+.facts { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.facts li { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--ink-700); }
+.facts .i { color: var(--ok); stroke-width: 2.4; }
 
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:32px}
-.card{display:flex;flex-direction:column;gap:12px;background:var(--white);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow);padding:20px;min-width:0;transition:border-color 150ms,box-shadow 150ms}
-.card[data-status=ready]{border-color:var(--line-2)}
-@media (hover:hover){.card[data-status=ready]:hover{border-color:var(--orange);box-shadow:0 1px 2px rgb(18 43 70 / .06),0 8px 20px rgb(18 43 70 / .12)}}
-.card-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.num{width:28px;height:28px;border-radius:50%;background:var(--bg);color:var(--navy);font-weight:700;font-size:13px;display:grid;place-items:center;flex:none}
-.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
-.pill.ready{background:var(--ok-bg);color:var(--ok-ink)}
-.pill.ready::before{content:"\2713";font-weight:700}
-.pill.soon{background:var(--bg);color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line-2)}
-.domain{font-size:13px;font-weight:600;color:var(--ink-2)}
-.domain b{color:var(--navy)}
-.card h2{font-size:20px;line-height:1.3;color:var(--navy);font-weight:700}
-.desc{color:var(--ink-2);font-size:15px}
-.meta{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:500;color:var(--ink-2)}
-.meta li{display:inline-flex;align-items:center;gap:6px}
-.card-foot{margin-top:auto;padding-top:8px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:var(--r-sm);border:1px solid transparent;font:600 14px/1 var(--sans);text-decoration:none;white-space:nowrap;transition:transform 120ms var(--ease),background-color 150ms}
-.btn:active{transform:scale(.96)}
-.btn-primary{background:var(--orange);color:var(--navy)}
-@media (hover:hover){.btn-primary:hover{background:var(--orange-hover)}}
-.btn-off{background:var(--bg);color:#5f6e7f;box-shadow:inset 0 0 0 1px var(--line-2);cursor:not-allowed}
-.card[data-status=soon] .only-ready,.card[data-status=ready] .only-soon{display:none}
+/* the idea, shown: type a line, get a tick */
+.demo { border-radius: var(--r-lg); background: var(--dk-1); color: var(--dk-ink); box-shadow: var(--shadow-2); overflow: hidden; border: 1px solid #2a3447; }
+.demo header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--dk-0); font-family: var(--font-mono); font-size: 12.5px; color: var(--dk-ink-2); }
+.demo header i { width: 10px; height: 10px; border-radius: 50%; background: var(--dk-2); }
+.demo header span { margin-left: 8px; }
+.demo pre { margin: 0; padding: 14px 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.85; overflow-x: auto; }
+.demo .ln { display: grid; grid-template-columns: 34px 1fr; padding-right: 16px; white-space: pre; }
+.demo .ln .t { display: grid; place-items: center; color: var(--dk-green); }
+.demo .ln .t .i { width: 14px; height: 14px; stroke-width: 2.6; }
+.demo .ln.now { background: linear-gradient(90deg, rgb(240 154 62 / .2), transparent 80%); box-shadow: inset 3px 0 0 var(--td-orange); }
+.demo .ln.now .t { color: var(--td-orange); }
+.demo .k { color: #ffb454; } .demo .s { color: #8fd9a8; } .demo .c { color: #93a9c0; font-style: italic; } .demo .f { color: #8ec5ff; }
+.demo .caret { display: inline-block; width: 8px; height: 1.1em; background: var(--td-orange); vertical-align: text-bottom; animation: blink 1.1s steps(1) infinite; }
+.demo footer { padding: 10px 14px; background: var(--dk-0); font-size: 12.5px; color: var(--dk-ink-2); display: flex; gap: 8px; align-items: center; }
+@keyframes blink { 50% { opacity: 0; } }
 
-.note{margin-top:32px;background:var(--blue-50);border:1px solid #cfe3fb;border-radius:var(--r-md);padding:16px 20px;color:var(--navy);font-size:14px}
-.note strong{font-weight:600}
-footer{padding:20px 24px 32px;text-align:center;font-size:13px;color:var(--ink-2);max-width:760px;margin:0 auto}
+.sec-h { margin: clamp(40px, 6vw, 72px) 0 20px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.sec-h h2 { font-family: var(--font-display); font-size: 24px; color: var(--ink-900); }
+.sec-h p { color: var(--ink-500); font-size: 15px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.card { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-1); padding: 24px; min-width: 0; transition: border-color 150ms ease, box-shadow 200ms ease, transform 200ms var(--ease-out); position: relative; }
+@media (hover: hover) and (pointer: fine) { .card[data-status="ready"]:hover { border-color: var(--td-blue); box-shadow: var(--shadow-2); transform: translateY(-2px); } }
+.card-top { display: flex; align-items: center; gap: 12px; }
+.num { width: 30px; height: 30px; border-radius: 50%; background: var(--ink-700); color: #fff; font-weight: 800; font-size: 13px; display: grid; place-items: center; flex: none; }
+.domain { font-size: 13px; font-weight: 700; color: var(--ink-500); }
+.domain b { color: var(--ink-900); }
+.weight { margin-left: auto; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--td-orange-50); color: var(--td-orange-700); border: 1px solid var(--td-orange-100); white-space: nowrap; }
+.pill { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--sunken); color: var(--ink-500); }
+.card h3 { font-family: var(--font-display); font-size: 21px; line-height: 1.25; color: var(--ink-900); text-wrap: balance; }
+.desc { color: var(--ink-500); font-size: 15px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; font-weight: 600; color: var(--ink-500); }
+.meta li { display: inline-flex; align-items: center; gap: 6px; }
+.card-foot { margin-top: auto; padding-top: 8px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+/* the whole card opens the lab; the button stays the visible target and the focus stop */
+.card[data-status="ready"] .only-ready::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-lg); }
+.card[data-status="ready"]:has(.only-ready:focus-visible) { border-color: var(--td-blue-600); }
+/* saved progress from the lab itself (localStorage), so a returning learner sees where they are */
+.prog { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--ink-500); min-width: 0; }
+.prog .bar { width: 96px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; flex: none; }
+.prog .bar i { display: block; height: 100%; background: var(--td-orange); transform-origin: left; transform: scaleX(var(--p, 0)); }
+.card[data-progress="done"] .prog { color: var(--ok); }
+.card[data-progress="done"] .prog .bar i { background: var(--ok); }
+.done-pill { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); font-size: 12px; font-weight: 800; white-space: nowrap; }
+.done-pill .i { width: 13px; height: 13px; stroke-width: 2.6; }
+.btn-secondary { background: var(--surface); color: var(--ink-700); border-color: var(--line-strong); box-shadow: var(--shadow-1); }
+@media (hover: hover) and (pointer: fine) { .btn-secondary:hover { background: var(--sunken); color: var(--ink-700); } }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: var(--r-md); border: 1px solid transparent; font: 700 14px/1 var(--font-ui); text-decoration: none; white-space: nowrap; transition: transform 120ms var(--ease-out), background-color 150ms ease; }
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--td-blue-600); color: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / .18) inset, var(--shadow-1); }
+@media (hover: hover) and (pointer: fine) { .btn-primary:hover { background: var(--td-blue-700); color: #fff; } }
+.btn-off { background: var(--sunken); color: var(--ink-500); cursor: not-allowed; }
+.card[data-status="soon"] .only-ready, .card[data-status="ready"] .only-soon { display: none; }
 
-@media (max-width:900px){
-  .grid{grid-template-columns:minmax(0,1fr)}
-}
-@media (max-width:600px){
-  main{padding:28px 16px 40px}
-  h1{font-size:26px}
-  .lead{font-size:16px}
-  .brand-t small{display:none}
-  .card{padding:16px}
-  .btn{width:100%}
-}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.need { margin-top: 32px; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: start; padding: 18px 22px; border-radius: var(--r-lg); background: var(--td-blue-50); border: 1px solid var(--td-blue-100); font-size: 14.5px; color: var(--ink-700); }
+.need h2 { grid-row: span 2; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--td-blue-700); padding-top: 2px; }
+.note { margin-top: 12px; font-size: 14.5px; color: var(--ink-500); max-width: 78ch; }
+footer.site { padding: 28px clamp(16px, 4vw, 40px) 40px; border-top: 1px solid var(--line); background: var(--surface); }
+footer.site div { max-width: 1080px; margin: 0 auto; display: flex; gap: 16px; align-items: flex-start; font-size: 13px; color: var(--ink-500); }
+footer.site img { width: 34px; height: 34px; border-radius: 50%; flex: none; }
+
+.demo .ln.typed .t { color: var(--dk-green); }
+.demo footer { transition: color 200ms ease; }
+.demo footer[data-done="true"] { color: var(--dk-green); }
+/* one gentle entrance on first paint: hero, then the cards in turn */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.hero > *, .grid > .card { animation: rise 420ms var(--ease-out) both; }
+.hero > .demo { animation-delay: 80ms; }
+.grid > .card:nth-child(1) { animation-delay: 120ms; } .grid > .card:nth-child(2) { animation-delay: 170ms; }
+.grid > .card:nth-child(3) { animation-delay: 220ms; } .grid > .card:nth-child(4) { animation-delay: 270ms; }
+@media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); } .grid { grid-template-columns: minmax(0, 1fr); } .need { grid-template-columns: 1fr; } .need h2 { grid-row: auto; } }
+@media (max-width: 600px) { .topbar .tag { display: none; } .card { padding: 20px; } .card-foot .btn { width: 100%; } .lead { font-size: 16px; } .card-top { flex-wrap: wrap; } .weight { margin-left: 42px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-delay: 0s !important; } .demo .caret { animation: none; } }
 </style>
 </head>
 <body>
@@ -96,32 +122,40 @@ footer{padding:20px 24px 32px;text-align:center;font-size:13px;color:var(--ink-2
   <symbol id="i-level" viewBox="0 0 24 24"><path d="M4 20v-6"/><path d="M10 20V10"/><path d="M16 20V4" opacity=".35"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4"/><path d="M4 4h13l-2.5 4.5L17 13H4"/></symbol>
 </svg>
+<a class="skip" href="#labs">Skip to the labs</a>
 
 <header class="topbar">
-  <span class="mark" aria-hidden="true">TD</span>
-  <span class="brand-t">Tutorials Dojo <small>Hands-on labs, proposal demo</small></span>
+  <img src="shared/brand/td-logo-blue.png" alt="Tutorials Dojo" width="108" height="36">
+  <span class="tag">Hands-on labs</span>
 </header>
 
 <main>
   <section class="hero" aria-labelledby="h1">
-    <span class="eyebrow">Claude Certified Developer, Foundations (CCDV-F)</span>
-    <h1 id="h1">Tutorials Dojo hands-on labs for CCDV-F</h1>
-    <p class="lead">Learn by doing. Each lab is a guided, one-task-at-a-time workspace with an editor, a terminal and automatic checks. It is a proposal demo of how a Tutorials Dojo cloud lab could work for the Claude exam.</p>
-    <ul class="facts">
-      <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Runs fully in your browser</li>
-      <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>No account</li>
-      <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>No API key</li>
-    </ul>
+    <div>
+      <span class="eyebrow">Claude Certified Developer, Foundations (CCDV-F)</span>
+      <h1 id="h1">Type real code. Runs in your browser.</h1>
+      <p class="lead">Guided labs for the Claude exam. You read one task at a time, type the code yourself, run it in a terminal and get checked on what your code really did. It is a proposal demo of how Tutorials Dojo cloud labs could work for this exam.</p>
+      <ul class="facts">
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Nothing to install</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>No account</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>No API key</li>
+      </ul>
+    </div>
+    <div class="demo" aria-hidden="true">
+      <header><i></i><i></i><i></i><span>main.py</span></header>
+<pre><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span><span class="k">import</span> anthropic</span></span><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span>client = anthropic.<span class="f">Anthropic</span>()</span></span><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span>response = client.messages.<span class="f">create</span>(</span></span><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span>    model=<span class="s">"claude-opus-5-5"</span>,</span></span><span class="ln now" id="demoLine"><span class="t"><svg class="i"><use href="#i-flag" id="demoIcon"/></svg></span><span><span id="demoTxt">    max_tokens=<span class="s">1024</span>,</span><span class="caret"></span></span></span></pre>
+      <footer id="demoFoot"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span id="demoMsg">4 of 5 lines typed. Paste is off, on purpose.</span></footer>
+    </div>
   </section>
 
+  <div class="sec-h" id="labs"><h2>Pick a lab</h2><p>About 20 minutes each. Start anywhere.</p></div>
   <section class="grid" aria-label="Labs">
     <!-- Lab workers: change only the data-status attribute of your own card, from "soon" to "ready". -->
     <article class="card" data-lab="messages-api" data-status="ready">
-      <div class="card-top"><span class="num" aria-hidden="true">1</span>
-        <span class="pill ready only-ready">Ready</span><span class="pill soon only-soon">Coming soon</span></div>
-      <p class="domain"><b>Applications and Integration</b> · 20% of the exam</p>
-      <h2>Your first Claude Messages API call</h2>
+      <div class="card-top"><span class="num" aria-hidden="true">1</span><p class="domain"><b>Applications and Integration</b></p><span class="weight">20% of the exam</span></div>
+      <h3>Your first Claude Messages API call</h3>
       <p class="desc">Send a request, read the response, keep a multi-turn conversation going, and see every <code>stop_reason</code>.</p>
       <ul class="meta">
         <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>20 min</li>
@@ -135,10 +169,8 @@ footer{padding:20px 24px 32px;text-align:center;font-size:13px;color:var(--ink-2
     </article>
 
     <article class="card" data-lab="agent-loop" data-status="ready">
-      <div class="card-top"><span class="num" aria-hidden="true">2</span>
-        <span class="pill ready only-ready">Ready</span><span class="pill soon only-soon">Coming soon</span></div>
-      <p class="domain"><b>Agents and Workflows</b> · 17% of the exam</p>
-      <h2>Build an agent loop by hand</h2>
+      <div class="card-top"><span class="num" aria-hidden="true">2</span><p class="domain"><b>Agents and Workflows</b></p><span class="weight">17% of the exam</span></div>
+      <h3>Build an agent loop by hand</h3>
       <p class="desc">Run the <code>tool_use</code> and <code>tool_result</code> loop yourself, add a turn limit and a stop condition, and fix an agent that never stops.</p>
       <ul class="meta">
         <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>20 min</li>
@@ -152,10 +184,8 @@ footer{padding:20px 24px 32px;text-align:center;font-size:13px;color:var(--ink-2
     </article>
 
     <article class="card" data-lab="structured-output" data-status="ready">
-      <div class="card-top"><span class="num" aria-hidden="true">3</span>
-        <span class="pill ready only-ready">Ready</span><span class="pill soon only-soon">Coming soon</span></div>
-      <p class="domain"><b>Prompt and Context Engineering</b> · 15% of the exam</p>
-      <h2>Structured output you can trust</h2>
+      <div class="card-top"><span class="num" aria-hidden="true">3</span><p class="domain"><b>Prompt and Context Engineering</b></p><span class="weight">15% of the exam</span></div>
+      <h3>Structured output you can trust</h3>
       <p class="desc">Get JSON that matches a schema, parse it defensively, and answer from a document with citations.</p>
       <ul class="meta">
         <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>20 min</li>
@@ -169,10 +199,8 @@ footer{padding:20px 24px 32px;text-align:center;font-size:13px;color:var(--ink-2
     </article>
 
     <article class="card" data-lab="mcp-server" data-status="ready">
-      <div class="card-top"><span class="num" aria-hidden="true">4</span>
-        <span class="pill ready only-ready">Ready</span><span class="pill soon only-soon">Coming soon</span></div>
-      <p class="domain"><b>Tools and MCP</b> · 10% of the exam</p>
-      <h2>Build Your First MCP Server with Python</h2>
+      <div class="card-top"><span class="num" aria-hidden="true">4</span><p class="domain"><b>Tools and MCP</b></p><span class="weight">10% of the exam</span></div>
+      <h3>Build your first MCP server with Python</h3>
       <p class="desc">Write a real FastMCP server, run it, call its tools and resources in an MCP Inspector, and read the JSON-RPC messages.</p>
       <ul class="meta">
         <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>25 min</li>
@@ -180,15 +208,54 @@ footer{padding:20px 24px 32px;text-align:center;font-size:13px;color:var(--ink-2
         <li><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Python</li>
       </ul>
       <div class="card-foot">
-        <a class="btn btn-primary only-ready" href="mcp-server/" aria-label="Open lab: Build Your First MCP Server with Python">Open lab<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a>
+        <a class="btn btn-primary only-ready" href="mcp-server/" aria-label="Open lab: Build your first MCP server with Python">Open lab<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a>
         <span class="btn btn-off only-soon" role="note">Coming soon</span>
       </div>
     </article>
   </section>
 
-  <p class="note"><strong>How the labs work.</strong> Python runs in your browser tab, so there is nothing to install and nothing to pay for. The Claude labs use the real <code>anthropic</code> Python package. Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.</p>
+  <div class="need"><h2>What you need</h2><p>About 12 MB on first visit (about 17 MB for the MCP lab), under a minute to load, then it works offline. Chrome, Edge or Firefox 112+, Safari 16.4+.</p></div>
+  <p class="note"><strong>How the labs work.</strong> Python runs in your browser tab. The Claude labs use the real <code>anthropic</code> Python package. Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.</p>
 </main>
 
-<footer>Proposal demo, not an official Tutorials Dojo or Anthropic product. Exam weights are for the exam guide effective 7 December 2026 and should be checked against Anthropic's official guide before publishing.</footer>
+<script>
+/* Saved progress: each lab stores tdlab:<id>:v2 in this browser. Show it on the card and change the button to Continue or Review. */
+for (const card of document.querySelectorAll('.card[data-status="ready"]')) {
+  let s = null; try { s = JSON.parse(localStorage.getItem("tdlab:" + card.dataset.lab + ":v2") || "null"); } catch (e) { s = null; }
+  if (!s) continue;
+  const done = (s.passed || []).length, total = s.total || 0, complete = total > 0 && done >= total;
+  const btn = card.querySelector(".only-ready"), title = card.querySelector("h3").textContent;
+  card.dataset.progress = complete ? "done" : "started";
+  btn.firstChild.textContent = complete ? "Review lab" : "Continue lab";
+  btn.setAttribute("aria-label", (complete ? "Review lab: " : "Continue lab: ") + title + (total ? `, ${done} of ${total} tasks done` : ""));
+  if (complete) { btn.classList.replace("btn-primary", "btn-secondary"); card.querySelector(".weight").insertAdjacentHTML("beforebegin", '<span class="done-pill"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Done</span>'); card.querySelector(".weight").style.marginLeft = "0"; card.querySelector(".done-pill").style.marginLeft = "auto"; }
+  const p = document.createElement("p"); p.className = "prog"; p.setAttribute("aria-hidden", "true");
+  p.innerHTML = total ? `<span class="bar"><i style="--p:${done / total}"></i></span>${complete ? "All " + total + " tasks done" : done + " of " + total + " tasks done"}` : "In progress";
+  card.querySelector(".card-foot").appendChild(p);
+}
+
+/* The hero demo types its last line, ticks it, then starts again. Explains the idea in two seconds. Off for reduced motion. */
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const line = document.getElementById("demoLine"), txt = document.getElementById("demoTxt"), icon = document.getElementById("demoIcon"), foot = document.getElementById("demoFoot"), msg = document.getElementById("demoMsg");
+  const parts = [["    max_tokens=", ""], ["1024", "s"], [",", ""]], full = parts.map(p => p[0]).join("");
+  const html = k => { let out = "", n = 0; for (const [t, c] of parts) { const s = t.slice(0, Math.max(0, k - n)); n += t.length; if (s) out += c ? `<span class="${c}">${s}</span>` : s; } return out; };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function loop() {
+    for (;;) {
+      line.classList.add("now"); line.classList.remove("typed"); icon.setAttribute("href", "#i-flag");
+      foot.dataset.done = "false"; msg.textContent = "4 of 5 lines typed. Paste is off, on purpose.";
+      for (let k = 4; k <= full.length; k++) { txt.innerHTML = html(k); await wait(k < 6 ? 40 : 70 + Math.random() * 70); while (document.hidden) await wait(500); }
+      await wait(260);
+      line.classList.remove("now"); line.classList.add("typed"); icon.setAttribute("href", "#i-check");
+      foot.dataset.done = "true"; msg.textContent = "5 of 5 lines typed. Now run it.";
+      await wait(2600);
+    }
+  }
+  txt.innerHTML = html(4); setTimeout(loop, 900);
+})();
+</script>
+
+<footer class="site"><div><img src="shared/brand/icon-192.png" alt="" width="34" height="34"><p>Proposal demo, not an official Tutorials Dojo or Anthropic product. Exam weights are for the exam guide effective 7 December 2026 and should be checked against Anthropic's official guide before publishing.</p></div></footer>
 </body>
 </html>

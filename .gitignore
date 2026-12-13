@@ -1,5 +1,6 @@
 # Old versions and outdated screenshots stay local
 index_v*.html
+*/index_old.html
 screenshots/*.png
 screenshots/*.txt
 screenshots/v2/
