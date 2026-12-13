@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude simulator smoke test</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; max-width: 880px; color: #122b46; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  pre { background: #0f1b2b; color: #e6edf5; padding: 12px; border-radius: 8px; overflow: auto; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+  #status { margin: 12px 0; font-weight: 600; }
+  #bar { height: 6px; background: #e3e8ee; border-radius: 3px; overflow: hidden; } #bar i { display: block; height: 100%; width: 0; background: #f09a3e; transition: width .25s; }
+</style>
+</head>
+<body>
+<h1>Claude simulator smoke test</h1>
+<p>Boots Pyodide with <code>shared/pyodide-boot.js</code>, runs the code below with the real <code>anthropic</code> SDK, and prints the response.</p>
+<div id="bar"><i id="fill"></i></div>
+<div id="status" role="status">Starting...</div>
+<h2>Code</h2>
+<pre id="code">import anthropic
+
+client = anthropic.Anthropic()
+message = client.messages.create(
+    model="claude-opus-5-5",
+    max_tokens=100,
+    messages=[{"role": "user", "content": "Hello, Claude"}],
+)
+print(message.content[0].text)
+print(message.stop_reason, message.usage.input_tokens, message.usage.output_tokens)
+print(message.model_dump_json(indent=2, exclude_none=True))</pre>
+<h2>Output</h2>
+<pre id="out">(waiting)</pre>
+<h2>Requests seen by the simulator</h2>
+<pre id="log">(none yet)</pre>
+<script type="module">
+import { bootPyodide } from "./pyodide-boot.js";
+const $ = id => document.getElementById(id);
+window.__smoke = { done: false, ok: false };
+try {
+  const rt = await bootPyodide({ onProgress: p => { $("status").textContent = p.text; $("fill").style.width = p.percent + "%"; } });
+  const entries = [];
+  rt.onSimLog(e => { entries.push(e); $("log").textContent = entries.map(x => `#${x.n} ${x.method} ${x.path} -> ${x.status}\n` + JSON.stringify({ request: x.request, response: x.response }, null, 2)).join("\n\n"); });
+  const r = rt.runUserCode($("code").textContent, "main.py");
+  $("out").textContent = r.stdout + (r.stderr ? "\n[stderr]\n" + r.stderr : "");
+  $("status").textContent = r.ok ? `Done. anthropic ${rt.version.anthropic} on Pyodide ${rt.version.pyodide}.` : "The code failed.";
+  window.__smoke = { done: true, ok: r.ok && entries.length === 1 && entries[0].status === 200, stdout: r.stdout, stderr: r.stderr, entries: entries.length };
+} catch (e) {
+  $("status").textContent = "Failed: " + e.message; $("out").textContent = String(e.stack || e);
+  window.__smoke = { done: true, ok: false, error: String(e.message || e) };
+}
+</script>
+</body>
+</html>

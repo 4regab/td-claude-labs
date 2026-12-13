@@ -1,0 +1,43 @@
+{
+ "done": true,
+ "ok": true,
+ "stdout": "Simulated reply: You said \"Hello, Claude\".\nend_turn 4 11\n{\n  \"id\": \"msg_01kK40ST3O6A6fRjir3uOCQE\",\n  \"content\": [\n    {\n      \"text\": \"Simulated reply: You said \\\"Hello, Claude\\\".\",\n      \"type\": \"text\"\n    }\n  ],\n  \"model\": \"claude-opus-5-5\",\n  \"role\": \"assistant\",\n  \"stop_reason\": \"end_turn\",\n  \"type\": \"message\",\n  \"usage\": {\n    \"cache_creation\": {\n      \"ephemeral_1h_input_tokens\": 0,\n      \"ephemeral_5m_input_tokens\": 0\n    },\n    \"cache_creation_input_tokens\": 0,\n    \"cache_read_input_tokens\": 0,\n    \"inference_geo\": \"global\",\n    \"input_tokens\": 4,\n    \"output_tokens\": 11,\n    \"server_tool_use\": {\n      \"web_fetch_requests\": 0,\n      \"web_search_requests\": 0\n    },\n    \"service_tier\": \"standard\"\n  }\n}\n",
+ "stderr": "",
+ "entries": 1
+}
+errors: [
+  'console: Failed to load resource: the server responded with a status of 404 (File not found)'
+]
+OUT:
+Simulated reply: You said "Hello, Claude".
+end_turn 4 11
+{
+  "id": "msg_01kK40ST3O6A6fRjir3uOCQE",
+  "content": [
+    {
+      "text": "Simulated reply: You said \"Hello, Claude\".",
+      "type": "text"
+    }
+  ],
+  "model": "claude-opus-5-5",
+  "role": "assistant",
+  "stop_reason": "end_turn",
+  "type": "message",
+  "usage": {
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": "global",
+    "input_tokens": 4,
+    "output_tokens": 11,
+    "server_tool_use": {
+      "web_fetch_requests": 0,
+      "web_search_requests": 0
+    },
+    "service_tier": "standard"
+  }
+}
+

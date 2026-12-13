@@ -1,67 +1,48 @@
-# Guided MCP lab demo (proposal)
+# Tutorials Dojo hands-on labs for CCDV-F (proposal demo)
 
-A proposal demo of a guided, in-browser hands-on lab: **Build Your First MCP Server with Python (FastMCP)**. It is built like a cloud lab (KodeKloud and PlayCloud style): one task at a time on the left, and on the right a cloud-IDE workspace with a file explorer, a CodeMirror editor, a real terminal, an MCP Inspector window and a Messages log.
+Guided, in-browser labs for the Claude Certified Developer, Foundations (CCDV-F) exam. Each lab is a cloud-lab style workspace: one task at a time on the left, and on the right an editor, a terminal and automatic checks. Everything runs in the browser tab. No account, no API key.
+
+Live: https://4regab.github.io/tdmcplabdemo/
+
+| Lab | Folder | Exam domain (weight from 7 Dec 2026) | Status |
+|---|---|---|---|
+| Your first Claude Messages API call | `messages-api/` | Applications and Integration, 20% | built by a lab worker (card status in `index.html`) |
+| Build an agent loop by hand | `agent-loop/` | Agents and Workflows, 17% | same |
+| Structured output you can trust | `structured-output/` | Prompt and Context Engineering, 15% | same |
+| Build Your First MCP Server with Python | `mcp-server/` | Tools and MCP, 10% | ready |
 
 ## Run it
-- Open `index.html` in Chrome. It works from `file://`, so no web server is needed.
-- If your browser blocks `file://`, run `./serve.ps1` and open http://localhost:8000.
-- Needs internet on first load (Pyodide from cdn.jsdelivr.net, `fastmcp` from PyPI, CodeMirror 6 from esm.sh, Inter and JetBrains Mono from Google Fonts). Loading takes about 25 seconds. The task text is readable straight away.
+Serve the repo root over http and open the landing page. The new labs use an ES module, which browsers do not load from `file://`.
 
-## Files
-- `index.html`: the whole lab (inline CSS and JS, plus the Python runtime code). This is version 2.
-- `index_v1.html`: the first version (accordion layout), kept as a backup.
-- `index_v3.html`: the lab before the task 6 rewrite (backup).
-- `lab.py`: the finished `server.py` a learner ends up with: 2 tools, the `exam://codes` resource from task 6 and the optional bonus prompt. The same resource and prompt code was run on the real `fastmcp 4.2.9` in the browser runtime (the test reads the resource and renders the prompt).
+```
+python -m http.server 8000
+```
+Then open http://localhost:8000/. (`mcp-server/index.html` also works from `file://`. `serve.ps1` does the same as the command above.) The first load needs the internet (Pyodide from cdn.jsdelivr.net, packages from PyPI, CodeMirror from esm.sh, fonts from Google Fonts) and takes 15 to 30 seconds. The task text is readable straight away.
 
-## Task 6 (beginner version)
-Task 6 is now "Add a resource". It shows the full code to paste. The **Insert into server.py** button replaces the `# TODO 6` comment above the main block with the code and highlights the new lines (pressing it again does not add it twice). The learner restarts the server, reads `exam://codes` in the Inspector and answers how many codes it lists (3). The check passes when the `exam://codes` resource exists, returns non-empty text and the answer is right. The prompt is an optional "Bonus (not checked)" box with its own Insert button. Tasks 2 and 5 now also show the exact three lines (`@mcp.tool`, the `def` line, the docstring) to put in place of the old `def` line.
-- `serve.ps1`: one-line local web server.
-- `screenshots/`: v1 captures. `screenshots/v2/`: v2 captures at 1440x900, 1280x800 and 390x844, `check-proof.txt` (all 35 pass and fail cases of the step checks, run on the v2 UI) and `keyboard-test.txt` (keyboard and UI test run).
+## What is in the repo
+- `index.html`: the landing page. One card per lab. A card's `data-status` attribute (`soon` or `ready`) switches its badge and link.
+- `LABS.md`: the contract for building a lab. It starts with the simulator API.
+- `mcp-server/`: the finished MCP lab (real `fastmcp` on Pyodide). Its own README explains it.
+- `shared/claude_sim/`: a Claude Messages API simulator for the Claude labs (see below).
+- `shared/pyodide-boot.js`: the loader every Claude lab uses (Pyodide 0.29.3, progress, `anthropic` install, simulator, a runner for the learner's file).
+- `shared/sim-smoke.html`: a small page that boots all of that and prints one simulated response. `shared/sim-smoke-proof.txt` is the headless run.
+- `screenshots/landing/`: landing page captures at 1440x900, 1280x800 and 390x844.
+- Local only (git-ignored): `index_v1.html`, `index_v3.html`, `screenshots/v2/` and old captures.
 
-## Layout (v2)
-- **Top bar:** TD mark, lab title, lab timer, "Task 2 of 7" (opens a task list; later tasks stay locked until the one before passes), progress, runtime status, End lab (asks first, then shows a summary).
-- **Left, task panel (about 32%):** one task at a time. Short context, an Instructions card with a numbered checklist, a question when the task has one, Take hint (inline), Show solution (asks once per task, then loads the solution into `server.py`), and a footer with the **Check** button (primary), the pass or fail message, Previous and Next.
-- **Right, workspace:** tabs for **Editor and terminal**, **MCP Inspector** and **Messages**. The editor view has an explorer (`server.py`, plus `lab.py` and `README.md` which are read-only), CodeMirror 6 with Python highlighting, and an integrated terminal under it (drag the bar between them, or use the arrow keys on it).
-- **Terminal commands:** `fastmcp run server.py` starts the server (Ctrl+C or the Stop button stops it). `fastmcp inspect server.py` prints real `inspect_fastmcp` data in the CLI layout. Also `fastmcp version`, `python server.py` (starts the server only if the file has a main block), `ls`, `cat`, `pwd`, `echo`, `clear` and `help`. Tab completes file names and Up/Down browse the history. The small **Run** button above the editor types `fastmcp run server.py` for you.
-- **Inspector:** a Tools, Resources and Prompts switch, a dropdown, a form built from the JSON Schema, a result card and the input schema. **Messages:** the JSON-RPC log, with a badge for new messages.
-- **Below 1024px:** one column with tabs Task, Editor, Terminal and Inspector (Messages sits inside Inspector). The Check button and the result stay at the bottom on every tab.
-- **Keys:** Ctrl+Enter (Cmd on Mac) = Check. Ctrl+Shift+Enter = run the server. Ctrl+` = focus the terminal. In the editor press Esc, then Tab to leave it.
+## The Claude simulator (honest version)
+The Claude labs use the **real `anthropic` Python SDK 2.20.0**, installed with micropip in Pyodide 0.29.3 (Python 3.13). The SDK's HTTP client gets a mock transport (`httpx2.MockTransport`, the SDK 2.x HTTP library) that answers with JSON in the shape of the real Messages API. So learners write normal code, `client = anthropic.Anthropic()` then `client.messages.create(...)`, and read real response objects. The same file runs against the real API with a key, because `claude_sim.install()` is only called inside the browser.
 
-## Runtime (honest version)
-This is the **real `fastmcp` package**, not a stand-in. It runs in Pyodide 0.29.3 (Python 3.13) and is installed with `micropip.install("fastmcp==4.2.9")`. Newer Pyodide 314.x failed: its `cryptography` build crashes on import, so the page pins 0.29.3.
+- Requests are checked like the real API (missing `max_tokens`, bad roles, `tool_result` without `tool_use`, unknown model, and so on) and errors have the real JSON shape and HTTP status.
+- The default answer is a deterministic echo. Each lab registers its own behaviour with `claude_sim.register(name, handler)` in its `scenarios.py`.
+- Token counts are approximate: one token per 4 characters.
+- Every request and response is logged and sent to the page, for the labs' "Requests" tab.
+- Not simulated: streaming, batches, files, caching effects. Two known differences from the real API are listed in `LABS.md`.
+- Tests: `shared/claude_sim/tests/` (43 tests, run in CPython and in Pyodide; output saved in `pyodide-test-output.txt`). Run `python shared/claude_sim/tests/run_tests.py` after `pip install anthropic==2.20.0`.
 
-Three small workarounds, none visible in the learner's code (the first is shown in the read-only `lab.py` tab):
-1. `watchfiles` has no browser build, so a mock package is registered (FastMCP uses it only for a dev file watcher).
-2. `fcntl` (Unix only, used by stdio) gets an empty module.
-3. Browsers have no threads, so `fastmcp.utilities.async_utils.run_sync_in_threadpool` is replaced with an inline call. Sync tools run on the main thread.
+## Versions and facts (checked while building)
+- Model IDs and stop reasons from the Claude API docs (platform.claude.com/docs): `end_turn`, `max_tokens`, `stop_sequence`, `tool_use`, `pause_turn`, `refusal`, `model_context_window_exceeded`. Current models: `claude-fable-5-2`, `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`.
+- Exam weights are from the CCDV-F guide effective 7 December 2026, as reported by a third-party summary of the two official guides (the July 2026 v1.0 weights differ, for example Applications and Integration was 33.1%). Check Anthropic's official guide before publishing.
+- Newer Pyodide 314.x failed with `cryptography` in the MCP lab, so every lab pins Pyodide 0.29.3.
 
-The terminal is a small command interpreter written for this page, not a real shell. `fastmcp run` and `python server.py` do not open stdio (a browser tab has no pipes). They start FastMCP's own in-memory client against your server, and the Inspector and the Messages log use that connection. An HTTP transport option is explained in the terminal but not run.
-
-Step checks are real Python: the page runs the learner's file, connects a client, lists tools, resources and prompts, calls them and asserts on the results (`lab_check` in `index.html`). Some steps also read the log or parse the file with `ast`. In v2 only the wording of some hints changed (they now say to run `fastmcp run server.py` in the terminal, and to use the Messages tab). The check logic is the same.
-
-## Versions and syntax used (checked against gofastmcp.com and modelcontextprotocol.io)
-- FastMCP 4.2.9 (PyPI latest, needs Python 3.11 or newer), MCP SDK 2.3.0.
-- `@mcp.tool`, `@mcp.resource("uri")` and `@mcp.prompt` work **without parentheses** (`@mcp.tool(...)` is only for options).
-- Current MCP protocol version is `2026-07-28`. It has no `initialize` handshake. The client sends `server/discover` first (the lab text says this). Versions up to `2025-11-25` used `initialize`.
-- Commands in task 7: `pip install fastmcp`, `fastmcp run server.py`, the HTTP option `--transport http --port 8000`, `fastmcp install claude-desktop server.py` (needs `uv`), and `npx @modelcontextprotocol/inspector fastmcp run server.py`.
-- Next step link: Amazon Bedrock AgentCore Gateway docs.
-
-## Exam data (sample data in the lab)
-From the aws.amazon.com/certification pages, read while building this demo: SAA-C03 65 questions, 130 min; CLF-C02 65 questions, 90 min; AIF-C01 65 questions, 90 min. The exam codes were not printed on every page, so the data is labelled sample data in the code. Re-check before publishing.
-
-## Brand (what was matched)
-Read from the live CSS of tutorialsdojo.com and portal.tutorialsdojo.com:
-- Orange `#f09a3e` (main site primary color) is used for fills and borders only (Check button, checklist numbers, progress, TD mark), always with navy text on top.
-- Navy `#122b46` for the top bar and headings. Blue `#0063cc` for links and focus rings. Green and red are darkened for text contrast.
-- Fonts: Inter for the interface and JetBrains Mono for code (the brief asked for these two, so the Roboto look of v1 is gone).
-- The "TD" mark and wordmark are placeholders, not the official logo.
-- I could not open the logged-in PlayCloud lab itself, so the layout follows the idea of a cloud lab (task panel, IDE, terminal), not its exact UI.
-
-## Accessibility
-Real buttons, labels on every input, visible focus rings, `role="progressbar"`, `role="timer"`, live regions for check results, roving-focus tabs with arrow keys (workspace tabs, mobile tabs, editor tabs, Inspector switch), locked tasks marked `aria-disabled`, reduced-motion support. In the editor press Esc then Tab to leave it.
-
-## Known gaps
-- No saved progress: a reload starts over.
-- The terminal knows only the commands listed above.
-- CodeMirror and fonts load from the internet. If CodeMirror fails, a plain text area takes over.
-- Not tested on Safari or Firefox, and not on a real phone (only Chrome with a 390px viewport).
+## Brand
+Colors and fonts follow tutorialsdojo.com (navy `#122b46`, orange `#f09a3e`, Inter and JetBrains Mono). The "TD" mark is a placeholder, not the official logo.
