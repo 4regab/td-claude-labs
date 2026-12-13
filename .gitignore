@@ -1,0 +1,6 @@
+# Old versions and outdated screenshots stay local
+index_v*.html
+screenshots/*.png
+screenshots/*.txt
+screenshots/v2/
+__pycache__/

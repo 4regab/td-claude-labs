@@ -1,0 +1,51 @@
+PASS  CodeMirror 6 editor mounted
+Tab order: #taskBtn > #endBtn > INPUT > #hintBtn > #solBtn > #checkBtn > #prevBtn > #nextBtn > #ws-editor > fbtn > fbtn > fbtn > etab > #resetBtn > #runBtn > server.py, read-only. Press Escape then Tab to leave the editor. > #gutter > #clearBtn > #tin > BODY > #taskBtn > #endBtn > INPUT > #hintBtn > #solBtn > #checkBtn
+PASS  Tab order: top bar, then task panel
+PASS  Tab order: task panel before workspace
+PASS  Workspace tab reachable by Tab
+PASS  Ctrl+Enter runs Check :: fail: Not yet Answer the question above, then check again.
+PASS  Radio arrows + Ctrl+Enter passes task 1 :: pass: Task complete Right. You will write the server. The client in the Inspector will call it.
+PASS  Next button (Enter) goes to task 2
+PASS  Ctrl+Shift+Enter starts the server (from inside the editor)
+PASS  Run echoes the command in the terminal
+PASS  Ctrl+Enter did not insert blank lines in the editor
+PASS  Ctrl+C in the terminal stops the server
+PASS  Terminal prints 'Server stopped.'
+PASS  terminal: help
+PASS  terminal: ls
+PASS  terminal: cat README.md
+PASS  terminal: fastmcp inspect server.py (real inspect_fastmcp data)
+PASS  terminal: unknown command
+PASS  terminal: python server.py without main block exits quietly
+PASS  terminal: python server.py with main block starts the server
+PASS  Stop button stops the server
+PASS  terminal: http transport explained
+PASS  terminal: Tab completes file names
+PASS  terminal: Up arrow recalls history
+PASS  terminal: clear
+PASS  Workspace tabs: ArrowRight -> MCP Inspector
+PASS  Workspace tabs: End -> Messages
+PASS  Workspace tabs: ArrowRight wraps to Editor
+PASS  Workspace tabs: Home
+PASS  Workspace tabs: ArrowLeft wraps to Messages
+PASS  Inspector segmented control: ArrowRight -> Resources
+PASS  Inspector lists resources
+PASS  Editor: Escape then Tab leaves the editor :: #gutter
+PASS  Editor: auto-indent after a colon :: "def f():\n    x"
+PASS  Take hint reveals the hint inline
+PASS  Show solution asks first
+PASS  Escape cancels the confirmation
+PASS  Show solution loads the solution into the editor
+PASS  Second time: no confirmation (asks once)
+PASS  Task menu: locked tasks are aria-disabled :: [false,false,true,true,true,true,true]
+PASS  Task menu closes on Escape
+PASS  End lab shows the summary
+PASS  Timer stops on the summary screen
+PASS  Mobile tabs: ArrowRight -> Editor
+PASS  Mobile tabs: -> Terminal
+PASS  Mobile tabs: End -> Inspector
+PASS  Mobile: Check button visible and >= 44px tall on the Inspector tab
+PASS  Mobile: no horizontal page scroll
+PASS  No console or page errors
+
+KEYBOARD/UI SUMMARY: 0 failed

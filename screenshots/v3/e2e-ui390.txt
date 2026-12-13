@@ -1,0 +1,18 @@
+OK   task6 title is 'Add a resource' :: Add a resource
+OK   task6 has 4 numbered steps, 2 insert buttons, bonus collapsed, no 'Challenge' :: {"title":"Add a resource","steps":4,"insBtns":2,"bonusOpen":false,"hasChallenge":false,"question":"How many exam codes does the resource list?"}
+OK   insert: snippet is in server.py
+OK   insert: TODO 6 comment replaced
+OK   insert: resource sits above the main block
+OK   insert: nothing else changed
+OK   insert: 4 lines highlighted :: highlighted lines: 4
+OK   insert: button says Inserted :: Inserted
+OK   insert twice: no duplicate
+OK   inspector lists exam://codes under Resources :: ["exam://codes"]
+OK   inspector Read resource shows 'SAA-C03, CLF-C02, AIF-C01'
+OK   task6 passes via the real UI (insert + run + inspector + answer 3) :: The resource {{exam://codes}} works. Reading it returned: SAA-C03, CLF-C02, AIF-C01
+OK   task6 wrong answer via UI fails with a hint :: Open the Inspector, switch to Resources, read {{exam://codes}} and count the codes in the text. How many are there?
+OK   bonus insert: prompt goes above main, resource kept
+OK   task6 still passes with the bonus prompt added
+OK   show solution loads the resource and answer 3
+OK   no console or page errors
+SUMMARY (ui390 390x844): 0 unexpected

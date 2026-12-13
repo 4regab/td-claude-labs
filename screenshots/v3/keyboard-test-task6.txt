@@ -1,0 +1,26 @@
+PASS  CodeMirror 6 editor mounted
+PASS  Ctrl+Enter runs Check (task 1, no answer fails)
+PASS  Radio arrows + Ctrl+Enter passes task 1
+PASS  Insert button is focusable
+PASS  Enter on Insert puts the resource into server.py
+PASS  Space on Insert again does not duplicate
+PASS  Insert button has an accessible name
+PASS  Tab order: Copy > Insert > Copy/Run > ... answer field reached :: ins > copy > run-term > q6
+PASS  Ctrl+Shift+Enter starts the server (from inside the editor)
+PASS  Bonus prompt renders on real fastmcp :: {"ok":true,"result":{"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"Study Helper","version":"4.2.9"}},"description":"A study plan request for one exam.","messages":[{"role":"user","content":{"type":"text","text":"Make a 2-week study plan for the SAA-C03 exam."}}],"resultType":"complete"}}
+PASS  Resource read returns the three codes :: {"ok":true,"result":[{"uri":"exam://codes","mimeType":"text/plain","text":"SAA-C03, CLF-C02, AIF-C01"}]}
+PASS  Stop button / stopServer stops the server
+PASS  terminal: help
+PASS  terminal: cat server.py shows the resource
+PASS  Take hint reveals the hint inline (task 6)
+PASS  Show solution asks first
+PASS  Escape cancels the confirmation
+PASS  Show solution loads the resource and answer 3
+PASS  Reset brings back the TODO 6 comment
+PASS  Bonus box opens with Enter
+PASS  Mobile: no horizontal page scroll on task 6 :: 390/390
+PASS  Mobile: Insert button inside the code block
+PASS  Mobile: Insert button >= 36px tall
+PASS  Mobile: Check button >= 44px tall
+PASS  No console or page errors
+KEYBOARD/UI SUMMARY: 0 failed
