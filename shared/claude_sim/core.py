@@ -14,7 +14,9 @@ config = SimpleNamespace(
     latency_ms=0,            # simulated delay per request (async clients use asyncio.sleep, sync use time.sleep)
     strict_alternation=True,  # True: two user (or two assistant) turns in a row give a 400. The real API merges them.
     default_model=MODELS[1],  # claude-opus-5-5, used when a handler gives no model
-    thinking=True,            # Claude 5 models always think. True: every reply gets a thinking block first (display "omitted", so its text is empty)
+    thinking=True,            # Thinking is on by default on Claude 5 models (always on for Opus 5.5). True: every reply gets one thinking block
+                              # first (display "omitted", so its text is empty). The real API can also skip thinking on easy prompts,
+                              # so read blocks by type, never by position.
     thinking_tokens=8,        # hidden thinking tokens that every thinking reply costs. They count in usage.output_tokens and toward max_tokens
 )
 THINKING_SIGNATURE = "c2ltdWxhdGVkLXNpZ25hdHVyZS1ub3QtYS1yZWFsLW9uZQ=="  # fake, like the rest of the simulator
@@ -229,7 +231,7 @@ def _error_body(error_type, message):
     return {"type": "error", "error": {"type": error_type, "message": message}, "request_id": _new_id("req", 24)}
 
 
-def _usage(input_tokens, output_tokens):
+def _usage(input_tokens, output_tokens, thinking_tokens=0):
     return {
         "cache_creation": {"ephemeral_1h_input_tokens": 0, "ephemeral_5m_input_tokens": 0},
         "cache_creation_input_tokens": 0,
@@ -237,8 +239,10 @@ def _usage(input_tokens, output_tokens):
         "inference_geo": "global",
         "input_tokens": input_tokens,
         "output_tokens": output_tokens,
+        "output_tokens_details": {"thinking_tokens": thinking_tokens},
         "server_tool_use": {"web_fetch_requests": 0, "web_search_requests": 0},
         "service_tier": "standard",
+        "speed": "standard",
     }
 
 
@@ -274,10 +278,16 @@ def finalize(resp, req):
                 r["stop_reason"], r["stop_sequence"] = "stop_sequence", seq
                 r["content"] = r["content"][: r["content"].index(b) + 1]
                 break
+    if req.get("max_tokens") == 0:
+        # max_tokens 0 only writes the prompt cache: content [], stop_reason max_tokens, no output tokens (prompt caching guide)
+        r["content"], r["stop_reason"], r["stop_sequence"] = [], "max_tokens", None
+        r["usage"] = {**_usage(count_input_tokens(req), 0), **(r.get("usage") or {}), "output_tokens": 0}
+        return r
     think_cost = 0
-    if (config.thinking and re.match(r"claude-[a-z]+-5(-|$)", r["model"]) and r["stop_reason"] not in ("refusal", "pause_turn")
-            and (req.get("thinking") or {}).get("type") != "disabled"):
-        # Claude 5 models think first. With display "omitted" the thinking text is empty, but the tokens are still counted.
+    forced = (req.get("tool_choice") or {}).get("type") in ("any", "tool")  # a forced tool call skips thinking (define-tools page)
+    if (not forced and config.thinking and re.match(r"claude-[a-z]+-5(-|$)", r["model"]) and r["stop_reason"] not in ("refusal", "pause_turn")
+            and (req.get("thinking") or {}).get("type") not in ("disabled", "between_tools")):
+        # Claude 5 models think by default. With display "omitted" the thinking text is empty, but the tokens are still counted.
         if not any(b.get("type") == "thinking" for b in r["content"]):
             r["content"].insert(0, {"type": "thinking", "thinking": "", "signature": THINKING_SIGNATURE})
         if all(not b.get("thinking") for b in r["content"] if b.get("type") == "thinking"):
@@ -302,7 +312,7 @@ def finalize(resp, req):
     out = count_output_tokens(r["content"]) + think_cost
     if r["stop_reason"] == "max_tokens":
         out = req.get("max_tokens", out)
-    usage = _usage(count_input_tokens(req), out)
+    usage = _usage(count_input_tokens(req), out, min(think_cost, out))
     usage.update(r.get("usage") or {})
     r["usage"] = usage
     return r

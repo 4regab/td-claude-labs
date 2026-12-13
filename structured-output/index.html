@@ -44,7 +44,7 @@ def get_text(resp):
     return next((b.text for b in resp.content if b.type == "text"), "")
 `;
 
-/* S[n]: the code each task adds (the reference solution). STARTER[n]: what an open_edit task puts under its TODO line. */
+/* S[n]: the code each task adds (the reference solution). STARTER[n]: test-only, a half-done file under the TODO line (a "bad" test file). */
 const S = {}, STARTER = {};
 S[1] = String.raw`# Task 1: ask in plain words
 def ask_plain(ticket_text):
@@ -236,7 +236,7 @@ const EMAIL = String.raw`EMAIL = (
     "Please refund me."
 )`;
 STARTER[6] = EMAIL;
-S[6] = String.raw`# Task 6: your own schema
+S[6] = String.raw`# Task 6: a schema for order reports
 ${EMAIL}
 ORDER_SCHEMA = {
     "type": "object",
@@ -265,7 +265,7 @@ def extract_order(email_text):
 
 
 if __name__ == "__main__":
-    print("\n== Task 6: your own schema ==")
+    print("\n== Task 6: order report ==")
     print(extract_order(EMAIL))`;
 
 const SHIPPING = String.raw`SHIPPING = (
@@ -313,14 +313,14 @@ if __name__ == "__main__":
         print(f'{c["claim"]!r} <- {c["cited_text"]!r} ({c["start"]} to {c["end"]})')`;
 
 const TITLES = ["", "ask in plain words", "let the API enforce a schema", "the same schema as a strict tool", "read the citation spans",
-  "make the parser defensive", "write your own schema", "keep only grounded claims"];
+  "make the parser defensive", "a schema for order reports", "keep only grounded claims"];
 const TODO = n => `# TODO ${n}: ${TITLES[n]}`;
 const SOL = n => { let s = START; for (let k = 1; k <= n; k++) s += "\n\n" + S[k] + "\n"; return s; };
 /* test files: the file after task n-1 plus a block for task n, or plus the untouched starter under the TODO line */
 const WITH = (n, block) => SOL(n - 1) + "\n\n" + block + "\n";
 const UNTOUCHED = n => SOL(n - 1).replace(/\s*$/, "") + "\n\n\n" + TODO(n) + "\n" + STARTER[n] + "\n";
 const RUN = "python main.py";
-const where = n => `Click <strong>Go to the TODO line</strong> (or find the orange flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
+const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the orange flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
 const mainNote = `<p class="type-hint">The last part, <code>if __name__ == "__main__":</code>, runs only when you type <code>python main.py</code>. Your earlier tasks keep their own parts, so you will see the output of every task so far. Each part starts with a heading line.</p>`;
 const DOCS = {
   structured: "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
@@ -331,7 +331,7 @@ const DOCS = {
 };
 const HONESTY = "Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.";
 
-/* ---------- test-only files for the open_edit tasks (never shown) ---------- */
+/* ---------- test-only files for tasks 5 to 7 (never shown): other correct code and near misses ---------- */
 const T5_ALT = String.raw`# Task 5: a parser that never crashes
 import re as _re
 
@@ -451,14 +451,14 @@ const T7_NO_CITATIONS = S[7].replace(`        "citations": {"enabled": True},\n`
 
 const tasks = [
  { title: "Ask for JSON in plain words", minutes: 4, stage: ["predict", "run"], mode: "guided_type", todo: TODO(1), solution: SOL(1), answer: "1",
-   ctx: `<p>This lab covers the exam domain <strong>Prompt and Context Engineering (15%)</strong>: grounding and citations, and strict schema validation. You turn a customer message into a ticket your code can trust. A ticket has four fields: <code>category</code>, <code>priority</code>, <code>summary</code> and <code>needs_human</code>.</p><p>The lab moves in five steps: you <strong>predict</strong> what will happen, <strong>run</strong> it, <strong>investigate</strong> the real requests, then <strong>modify</strong> code and <strong>make</strong> your own. In the first tasks you type every line yourself. That is how it sticks.</p><p>The simplest way to get JSON is to ask in plain words: "reply with JSON". You will run it on three tickets and see what comes back.</p><div class="note"><strong>No API key needed.</strong> Answers come from a built-in Claude simulator. The same code runs against the real API with a key. The read-only file <code>scenarios.py</code> shows what the simulator does, and which failures it stages. Python loads in the background. It takes under a minute the first time.</div>`,
+   ctx: `<p>This lab practises structured output, schema validation, defensive parsing and citations, for the exam domain <strong>Prompt and Context Engineering (15%)</strong>. You turn a customer message into a ticket your code can trust. A ticket has four fields: <code>category</code>, <code>priority</code>, <code>summary</code> and <code>needs_human</code>.</p><p>The lab moves in five steps: you <strong>predict</strong> what will happen, <strong>run</strong> it, <strong>investigate</strong> the real requests, then <strong>modify</strong> code and <strong>make</strong> something new with it. In every task you type the code yourself. That is how it sticks.</p><p>The simplest way to get JSON is to ask in plain words: "reply with JSON". You will run it on three tickets and see what comes back.</p><div class="note"><strong>No API key needed.</strong> Answers come from a built-in Claude simulator. The same code runs against the real API with a key. The read-only file <code>scenarios.py</code> shows what the simulator does, and which failures it stages. Python loads in the background. It takes under a minute the first time.</div>`,
    predict: { type: "radio", legend: "You ask for JSON in plain words, once per ticket. What will the three raw replies look like?",
      options: [["clean", "Three clean JSON objects, each with all four fields and the right types"],
                ["mixed", "A mix: JSON wrapped in words or a code fence, and JSON with a field missing or the wrong type"],
                ["prose", "Plain sentences with no JSON in them at all"]],
      answer: "mixed",
      explain: `A prompt is a request, not a guarantee. One reply wraps the JSON in words and a code fence, one has no <code>priority</code>, and one has <code>needs_human</code> as the string <code>"yes"</code>. Only the first breaks <code>json.loads</code>, but none of them is a ticket you can trust.` },
-   steps: [`Look at <code>main.py</code>. The top is set up for you: the client, the model <code>claude-opus-5-5</code>, three sample tickets, a prompt that asks for JSON, and <code>get_text</code>. A reply is a <em>list of content blocks</em>. <code>claude-opus-5-5</code> always thinks first, so <code>content[0]</code> is a <code>thinking</code> block. <code>get_text</code> finds the first block of type <code>text</code>, and returns an empty string if there is none.`,
+   steps: [`Look at <code>main.py</code>. The top is set up for you: the client, the model <code>claude-opus-5-5</code>, three sample tickets, a prompt that asks for JSON, and <code>get_text</code>. A reply is a <em>list of content blocks</em>. Thinking is always on for <code>claude-opus-5-5</code>, so a reply can start with a <code>thinking</code> block, and <code>content[0]</code> may not be text. <code>get_text</code> finds the first block of type <code>text</code>, and returns an empty string if there is none.`,
      `${where(1)}${typeBlock(S[1])}<ul class="explain"><li><code>client.messages.create</code> sends one request to the Messages API.</li><li><code>max_tokens=1024</code> is required. Thinking tokens count toward it, so a small limit can use up the whole budget before any text appears.</li><li><code>messages</code> is the list of turns, each with a <code>role</code> and <code>content</code>.</li><li>The last part runs the function on each ticket and tries <code>json.loads</code> on the reply.</li></ul>${mainNote}`,
      `In the terminal, type this and press Enter. Compare the output with your prediction.${typeCmd(RUN)}`,
      `Read the output, answer below and press <strong>Check</strong>.`],
@@ -474,7 +474,7 @@ for t in ns["TICKETS"]:
     need(isinstance(r, str), "{{ask_plain}} should return the reply text as a string, but it returned a {{%s}}. End with {{return get_text(resp)}}." % type(r).__name__)
     need(len(ents) == 1, "{{ask_plain}} should send exactly one request, but it sent %d." % len(ents))
     req = ents[0]["request"]
-    need(req.get("max_tokens", 0) >= 1024, "Use {{max_tokens=1024}}. Claude Opus 5.5 always thinks, and the thinking tokens count toward {{max_tokens}}. A small limit can stop the reply before any text appears.")
+    need(req.get("max_tokens", 0) >= 1024, "Use {{max_tokens=1024}}. Thinking is always on for Claude Opus 5.5, and thinking tokens count toward {{max_tokens}}. A small limit can stop the reply before any text appears.")
     first = req["messages"][0]["content"]
     need(isinstance(first, str) and t in first, "The prompt must contain the ticket text. Use {{PROMPT + ticket_text}} as the content.")
     need(first.startswith(ns["PROMPT"][:30]), "The prompt must start with {{PROMPT}} so Claude is asked for JSON. Use {{PROMPT + ticket_text}}.")
@@ -487,13 +487,13 @@ need(a == str(fails), "Run {{python main.py}} and count the replies where the ou
 ok("Right: {{json.loads}} rejected %d of 3 replies. The other two are valid JSON, but one has no {{priority}} and one has {{needs_human}} as a string. Valid JSON is not the same as a valid ticket." % fails)` },
 
  { title: "Let the API enforce a schema", minutes: 5, stage: ["predict", "run"], mode: "guided_type", todo: TODO(2), solution: SOL(2), answer: "max_tokens",
-   ctx: `<p>You could parse and repair replies yourself, but the Messages API can do better. It can enforce your schema while Claude writes (constrained decoding: the model can only produce text that fits). Put a JSON schema in <code>output_config.format</code> and the reply text is JSON that matches it. This feature is stable and needs no beta header. The older <code>output_format</code> parameter is deprecated.</p><p>Know the limits: every object needs <code>"additionalProperties": false</code>. Keywords such as <code>minimum</code>, <code>maxLength</code> and <code>oneOf</code> are not supported. Recursive schemas are not supported. The first request with a new schema is slower because the API compiles it.</p><p>Still read <code>stop_reason</code>. If it is <code>max_tokens</code> (cut off) or <code>refusal</code>, the output may not match the schema.</p>`,
+   ctx: `<p>You could parse and repair replies yourself, but the Messages API can do better. It can enforce your schema while Claude writes (constrained decoding: the model can only produce text that fits). Put a JSON schema in <code>output_config.format</code> and the reply text is JSON that matches it. This feature is stable and needs no beta header. The older <code>output_format</code> parameter is deprecated.</p><p>Know the limits: every object needs <code>"additionalProperties": false</code>. Keywords such as <code>minimum</code>, <code>maxLength</code> and <code>oneOf</code> are not supported. Recursive schemas are not supported. The first request with a new schema is slower because the API compiles it.</p><p>Still read <code>stop_reason</code>. If it is <code>max_tokens</code> (cut off) or <code>refusal</code>, the output may not match the schema. One more catch: the API does not guarantee the capitalization of <code>enum</code> words, so <code>"Billing"</code> can come back for <code>"billing"</code>. Compare them without case.</p>`,
    predict: { type: "radio", legend: "Same tickets, but now a JSON schema goes in <code>output_config.format</code>. What will the reply text look like?",
      options: [["fence", "JSON inside a code fence, with a short sentence before it"],
-               ["bare", "Bare JSON: exactly the four fields, the right types and only allowed words"],
+               ["bare", "Bare JSON: exactly the four fields, with the right types"],
                ["dict", "No text at all: <code>content</code> holds a ready Python dict"]],
      answer: "bare",
-     explain: `With a schema the API limits what Claude can write, so the text block holds only JSON that matches it. It is still a string in a <code>text</code> block, so you still call <code>json.loads</code>. The cut-off reply is the exception: with <code>stop_reason</code> <code>max_tokens</code> the JSON stops halfway, so you check <code>stop_reason</code> first.` },
+     explain: `With a schema the API limits what Claude can write, so the text block holds only JSON that matches it. It is still a string in a <code>text</code> block, so you still call <code>json.loads</code>. The cut-off reply is the exception: with <code>stop_reason</code> <code>max_tokens</code> the JSON stops halfway, so you check <code>stop_reason</code> first. The words come from your <code>enum</code> lists, but their capitalization is not guaranteed.` },
    steps: [`${where(2)}${typeBlock(S[2])}<ul class="explain"><li><code>TICKET_SCHEMA</code> is plain JSON Schema as a Python dict. <code>enum</code> limits the allowed words. <code>required</code> lists every field. Python <code>False</code> becomes JSON <code>false</code>.</li><li><code>output_config</code> is the parameter that carries the schema.</li><li>The function checks <code>stop_reason</code> first. Then <code>json.loads</code> is safe, because the text is complete JSON that matches the schema.</li><li>The last call uses <code>max_tokens=10</code> on purpose, so the reply is cut off.</li></ul>`,
      `Run the file and read the lines under <em>Task 2</em>. Was your prediction right?${typeCmd(RUN)}`,
      `Open the <strong>Requests</strong> tab. Find <code>output_config</code> in a request. In the newest response, find the <code>stop_reason</code> and the half-written JSON in the text block.`,
@@ -544,7 +544,7 @@ for t, k in zip(ns["TICKETS"], ["charged twice", "sign in", "crashes"]):
     need(fmt.get("type") == "json_schema", "Inside {{output_config}} the format needs {{\"type\": \"json_schema\"}}.")
     need(fmt.get("schema") == S, "Pass {{TICKET_SCHEMA}} as the {{schema}} of the format.")
     need(not req.get("tools"), "This task uses {{output_config}}, not tools. Tools come in task 3.")
-    need(req.get("max_tokens", 0) >= 1024, "The default {{max_tokens}} should be 1024. Claude Opus 5.5 always thinks, and the thinking tokens count toward {{max_tokens}}.")
+    need(req.get("max_tokens", 0) >= 1024, "The default {{max_tokens}} should be 1024. Thinking is always on for Claude Opus 5.5, and thinking tokens count toward {{max_tokens}}.")
     need(err is None, "{{ask_with_schema}} raised %s: %s" % (type(err).__name__, err))
     need(isinstance(r, dict), "{{ask_with_schema}} should return a dict. Use {{json.loads(get_text(resp))}}.")
     need(r == T[k], "The returned ticket is not what I expected: %r" % (r,))
@@ -558,13 +558,13 @@ need(ANSWER.strip().strip("'" + chr(34) + chr(96)) == reason, "Look at the last 
 ok("The API enforces the schema, and you still check {{stop_reason}}. A cut-off reply has {{stop_reason: %s}} and is not complete JSON." % reason)` },
 
  { title: "Investigate: the same schema as a strict tool", minutes: 5, stage: "investigate", mode: "guided_type", todo: TODO(3), solution: SOL(3), answer: "tool_use",
-   ctx: `<p>Another route is tool use. Define a tool whose <code>input_schema</code> is your schema. When Claude calls it, the reply holds a <code>tool_use</code> block, and its <code>input</code> is already a Python dict, so there is no <code>json.loads</code>.</p><p>Add <code>"strict": True</code> to the tool. Then the input is guaranteed to match the schema. Without it the input usually matches, but a value such as <code>"2"</code> instead of <code>2</code> can slip through. Strict tools share the schema limits of JSON outputs, so <code>additionalProperties</code> must be <code>false</code> there too.</p><p><code>tool_choice</code> has four types: <code>auto</code> (the default when tools are given), <code>any</code> (call one of the tools), <code>tool</code> (call this named tool) and <code>none</code>. With <code>auto</code> Claude decides, so the prompt must say which tool to use, and your code must check that the reply really has a <code>tool_use</code> block.</p>`,
+   ctx: `<p>Another route is tool use. Define a tool whose <code>input_schema</code> is your schema. When Claude calls it, the reply holds a <code>tool_use</code> block, and its <code>input</code> is already a Python dict, so there is no <code>json.loads</code>.</p><p>Add <code>"strict": True</code> to the tool. Then the input is guaranteed to match the schema. Without it the input usually matches, but a value such as <code>"2"</code> instead of <code>2</code> can slip through, or a required field can be left out. Strict tools share the schema limits of JSON outputs, so <code>additionalProperties</code> must be <code>false</code> there too.</p><p><code>tool_choice</code> has four types: <code>auto</code> (the default when tools are given), <code>any</code> (call one of the tools), <code>tool</code> (call this named tool) and <code>none</code>. With <code>auto</code> Claude decides, so say in the prompt which tool to use, and your code must check that the reply really has a <code>tool_use</code> block.</p>`,
    predict: { type: "radio", legend: "The last part forces the tool with <code>tool_choice={\"type\": \"tool\", ...}</code> on <code>claude-opus-5-5</code>. What will happen?",
      options: [["calls", "Claude calls <code>record_ticket</code>, the same as with auto"],
                ["400", "The API rejects the request with a 400 error"],
                ["text", "Claude ignores the tool and answers in words"]],
      answer: "400",
-     explain: `Claude Opus 5.5, Sonnet 5.5 and Fable 5.2 reject <code>tool_choice</code> types <code>any</code> and <code>tool</code> with a 400 error. On these models use <code>auto</code>, a strict tool and a prompt that names the tool. Models such as <code>claude-haiku-5-5</code> still allow forcing.` },
+     explain: `Claude Opus 5.5, Sonnet 5.5, Fable 5.2, Fable 5.1, Mythos 5.2 and Mythos 5.1 reject <code>tool_choice</code> types <code>any</code> and <code>tool</code> with a 400 error. On these models use <code>auto</code>, a strict tool and a prompt that names the tool. Models such as <code>claude-haiku-5-5</code> still allow forcing.` },
    steps: [`${where(3)}${typeBlock(S[3])}<ul class="explain"><li><code>TICKET_TOOL</code> is one tool. Its <code>input_schema</code> reuses <code>TICKET_SCHEMA</code> from task 2, and <code>"strict": True</code> turns on schema checking.</li><li><code>tool_choice={"type": "auto"}</code> lets Claude decide. The prompt ends with "Use the record_ticket tool."</li><li>The data is in <code>block.input</code> of the <code>tool_use</code> block.</li><li>The last part sends the request again with <code>tool_choice</code> of type <code>tool</code>.</li></ul><p class="exp">If you continue the conversation after a tool call, you must send a <code>tool_result</code> back. Here you only wanted the data, so you stop.</p>`,
      `Run the file and read the lines under <em>Task 3</em>. Look at the last line and compare it with your prediction.${typeCmd(RUN)}`,
      `Investigate in the <strong>Requests</strong> tab. Open a task 3 response: its <code>tool_use</code> block has <code>input</code> as a JSON object, not a string, and no text block holds the ticket. Compare it with a task 2 response, where the JSON sits in a <code>text</code> block. The last card is the failed forced request: read its status and error message.`,
@@ -592,7 +592,7 @@ for t, k in zip(ns["TICKETS"], ["charged twice", "sign in", "crashes"]):
     need(tools[0].get("input_schema") == ns["TICKET_SCHEMA"], "The tool's {{input_schema}} should be {{TICKET_SCHEMA}}.")
     need(tools[0].get("strict") is True, "Add {{\"strict\": True}} to the tool so the input is guaranteed to match the schema.")
     need((req.get("tool_choice") or {"type": "auto"}) == {"type": "auto"}, "Use {{tool_choice={\"type\": \"auto\"}}}. I saw: %r. Forced {{any}} and {{tool}} fail on Claude Opus 5.5." % (req.get("tool_choice"),))
-    need(req.get("max_tokens", 0) >= 1024, "Use {{max_tokens=1024}}. Claude Opus 5.5 always thinks, and the thinking tokens count toward {{max_tokens}}.")
+    need(req.get("max_tokens", 0) >= 1024, "Use {{max_tokens=1024}}. Thinking is always on for Claude Opus 5.5, and thinking tokens count toward {{max_tokens}}.")
     need("output_config" not in req, "This task uses a tool. Do not send {{output_config}} as well.")
     need(isinstance(r, dict), "{{ask_with_tool}} should return the dict from {{block.input}}. It returned a {{%s}}." % type(r).__name__)
     need(r == T[k], "The returned ticket is not what I expected: %r" % (r,))
@@ -604,7 +604,7 @@ need(re.search(r"Forced tool: 400", out), "The last part of the task should prin
 need(ANSWER.strip().strip("'" + chr(34) + chr(96)) == reason, "Look at a task 3 response in the Requests tab. What is its {{stop_reason}}?")
 ok("With {{auto}} and a clear prompt Claude called the tool. The reply has {{stop_reason: %s}} and the ticket is the tool's {{input}}, already a dict. {{strict}} guarantees it matches the schema. Forcing the tool fails with a 400 on this model." % reason)` },
 
- { title: "Investigate: read the citation spans", minutes: 5, stage: "investigate", mode: "guided_type", todo: TODO(4), solution: SOL(4), answer: "Most refunds reach your card within 5 business days.",
+ { title: "Investigate: read the citation spans", minutes: 5, stage: "investigate", mode: "guided_type", todo: TODO(4), solution: SOL(4), answer: "5days",
    ctx: `<p>A reliable shape does not make the facts reliable. To tie answers to your own text, send it as a <strong>document block</strong> with <code>citations</code> enabled. The reply is a list of text blocks. A block that makes a cited claim has a <code>citations</code> list.</p><p>For a plain text document each citation is a <code>char_location</code> with <code>cited_text</code>, <code>document_index</code>, <code>document_title</code>, <code>start_char_index</code> and <code>end_char_index</code>.</p><p>Citations and <code>output_config.format</code> cannot be used in the same request. The API returns a 400 error. To get structured data with citations, you build it yourself from the cited blocks, as you will in task 7.</p>`,
    predict: { type: "radio", legend: "The policy has three sentences. What part of it will one citation's <code>start_char_index</code> and <code>end_char_index</code> cover?",
      options: [["word", "Just the key words, such as <code>30 days</code>"],
@@ -630,7 +630,7 @@ if isinstance(err, anthropic.BadRequestError):
     need(False, "The API rejected the request (400): %s" % api_msg(err))
 need(err is None, "{{ask_with_citations}} raised %s: %s" % (type(err).__name__, err))
 req = ents[0]["request"]
-need(req.get("max_tokens", 0) >= 1024, "Use {{max_tokens=1024}}. Claude Opus 5.5 always thinks, and the thinking tokens count toward {{max_tokens}}.")
+need(req.get("max_tokens", 0) >= 1024, "Use {{max_tokens=1024}}. Thinking is always on for Claude Opus 5.5, and thinking tokens count toward {{max_tokens}}.")
 content = req["messages"][0]["content"]
 need(isinstance(content, list), "The user content must be a list of blocks: the document first, then your question.")
 docs = [b for b in content if b.get("type") == "document"]
@@ -651,26 +651,23 @@ bare = [b["text"] for b in resp_blocks if not b.get("citations") and len(b["text
 need(ANSWER == "5days" and any("5 business days" in t for t in bare), "Look again at the text blocks in the newest response (Requests tab). Which claim has {{\"citations\": null}}? The two cited claims each have a {{citations}} list.")
 ok("%d claims carry a {{char_location}} citation, and {{POLICY[start:end]}} gives back each cited sentence. The claim about 5 business days has no citation: nothing in the policy backs it. Task 7 drops claims like that." % len(cited))` },
 
- { title: "Modify: make the parser defensive", minutes: 6, stage: "modify", mode: "open_edit", todo: TODO(5), starter: STARTER[5], solution: SOL(5),
-   ctx: `<p>Not every reply comes from a schema. Old prompts, other models, a cut-off reply or a refusal can all hand your code messy text. A parser that crashes on one bad reply takes down the whole run. Here you make <code>parse_ticket</code> safe: it never raises, and it always gives back a full ticket.</p><p>The idea is <strong>fallbacks</strong>. When a value is missing or wrong, use a safe default instead. The safe defaults are in <code>FALLBACK</code>. <code>needs_human</code> falls back to <code>True</code>, so a ticket you could not read goes to a person.</p><p>You write this one yourself. Paste is on. The check runs your function on more than a dozen bad replies of its own, not on your lines.</p>`,
-   predict: { type: "radio", legend: "The starter's <code>parse_ticket</code> is just <code>json.loads(text)</code>. Run it on the three replies from task 1. What will happen?",
+ { title: "Modify: make the parser defensive", minutes: 5, stage: "modify", mode: "guided_type", todo: TODO(5), solution: SOL(5),
+   ctx: `<p>Not every reply comes from a schema. Old prompts, other models, a cut-off reply or a refusal can all hand your code messy text. A parser that crashes on one bad reply takes down the whole run. Here you make <code>parse_ticket</code> safe: it never raises, and it always gives back a full ticket.</p><p>The idea is <strong>fallbacks</strong>. When a value is missing or wrong, use a safe default instead. The safe defaults are in <code>FALLBACK</code>. <code>needs_human</code> falls back to <code>True</code>, so a ticket you could not read goes to a person.</p>`,
+   predict: { type: "radio", legend: "A parser that is just <code>json.loads(text)</code> gets the three replies from task 1. What would happen?",
      options: [["three", "It prints three tickets"],
                ["crash", "It crashes on the first reply with <code>JSONDecodeError</code>"],
                ["skip", "It prints the good tickets and skips the bad one"]],
      answer: "crash",
-     explain: `The first reply has words and a code fence around the JSON, so <code>json.loads</code> raises and the whole run stops. Even if it loaded, the other two replies would pass a missing field and a wrong type straight into your app. That is what you fix now.` },
-   requirements: [
-     `<code>parse_ticket(text)</code> never raises, whatever text it gets: words, broken JSON, an empty string, a JSON list.`,
-     `It finds the JSON object even when words or a code fence surround it.`,
-     `It always returns a new dict with exactly the four keys <code>category</code>, <code>priority</code>, <code>summary</code> and <code>needs_human</code>. Extra keys are dropped.`,
-     `Good values are kept. A value that is missing, <code>null</code>, the wrong type or not an allowed word gets the value from <code>FALLBACK</code>.`,
-     `Allowed words match without case: <code>"HIGH"</code> becomes <code>"high"</code>.`,
-     `Text with no usable JSON gives a copy of <code>FALLBACK</code>, and <code>FALLBACK</code> itself never changes.`],
-   steps: [`The starter is under the <code>${esc(TODO(5).split(":")[0])}</code> line. Run it first and watch your prediction play out:${typeCmd(RUN)}`,
-     `Change <code>parse_ticket</code> until it meets every requirement above. Keep <code>FALLBACK</code> and <code>ALLOWED</code> as they are. You may add helpers.`,
-     `Run the file again. Under <em>Task 5</em> you should see three full tickets, with fallbacks where a reply was bad.${typeCmd(RUN)}`,
-     `Press <strong>Check</strong>. The checklist shows which requirements pass.`],
-   hint: `One way: start from <code>dict(FALLBACK)</code> (a copy). Cut the text from the first <code>{</code> to the last <code>}</code> and load it inside <code>try</code>. If that fails, or the result is not a dict, return the copy. Then, for each of the four fields, keep the value only if it has the right type (and, for <code>category</code> and <code>priority</code>, its lower case form is in <code>ALLOWED</code>).`,
+     explain: `The first reply has words and a code fence around the JSON, so <code>json.loads</code> raises and the whole run stops. Even if it loaded, the other two replies would pass a missing field and a wrong type straight into your app. The parser you type below handles all three.` },
+   steps: [`${where(5)}${typeBlock(S[5])}<ul class="explain"><li><code>dict(FALLBACK)</code> starts every ticket from a copy, so <code>FALLBACK</code> itself never changes.</li><li>It cuts the text from the first <code>{</code> to the last <code>}</code>, so words and code fences around the JSON do not matter.</li><li><code>json.loads</code> sits inside <code>try</code>. Broken JSON gives back the fallback ticket instead of crashing.</li><li>Each field is kept only if it has the right type and, for <code>category</code> and <code>priority</code>, an allowed word (compared without case). Anything else keeps the fallback value.</li></ul>`,
+     `Run it:${typeCmd(RUN)}Under <em>Task 5</em> you should see three full tickets, with fallbacks where a reply was bad.`,
+     `Answer the question below and press <strong>Check</strong>.`],
+   question: { type: "radio", legend: "What does your parse_ticket return for a reply with no JSON at all, such as \"Sorry, I cannot help with that.\"?", options: [
+     ["fallback", "A copy of FALLBACK, so needs_human is True and a person sees it"],
+     ["none", "None"],
+     ["raise", "It raises JSONDecodeError"]] },
+   answer: "fallback",
+   hint: `Type the code exactly as shown. Look at the line <code>if start == -1 or end &lt; start:</code>: with no braces in the text, the function returns <code>ticket</code> right away.`,
    test: { alt: [WITH(5, T5_ALT)], bad: [UNTOUCHED(5), WITH(5, T5_NO_TYPES), WITH(5, T5_CASE), WITH(5, T5_SHARED)] },
    check: String.raw`p = ns.get("parse_ticket")
 FB = {"category": "other", "priority": "medium", "summary": "", "needs_human": True}
@@ -726,7 +723,7 @@ mark(2, callable(p) and shape_bad is None and first_bad("keys") is None)
 mark(3, callable(p) and first_bad("keep", "fall") is None)
 mark(4, callable(p) and first_bad("case") is None)
 mark(5, callable(p) and first_bad("none") is None and copy_ok and fb_same)
-need(callable(p), "There is no function called {{parse_ticket}}. Keep the starter under the {{# TODO 5}} line and change it.")
+need(callable(p), "There is no function called {{parse_ticket}}. Type the code from the task under the {{# TODO 5}} line.")
 need(raised is None, "{{parse_ticket}} raised {{%s}} for %s. It must never raise: catch the error and return a copy of {{FALLBACK}}." % (type(raised[4]).__name__ if raised else "", raised[0] if raised else ""))
 need(fb_same, "{{FALLBACK}} changed while your parser ran. It is now %r. Start each ticket from a copy: {{dict(FALLBACK)}}." % (fb,))
 r = first_bad("find")
@@ -741,21 +738,17 @@ need(r is None, "For %s, {{parse_ticket}} returned %r. Compare allowed words wit
 r = first_bad("none")
 need(r is None, "For %s, {{parse_ticket}} should return a copy of {{FALLBACK}}, but it returned %r." % (r[0], r[3]) if r else "")
 need(copy_ok, "When I changed a ticket that {{parse_ticket}} returned, the next fallback ticket changed too. Return a new dict each time, for example {{dict(FALLBACK)}}.")
+need(ANSWER.strip() == "fallback", "Not quite. Follow {{parse_ticket}} for text with no braces: it returns {{ticket}}, the copy of {{FALLBACK}}, right away.")
 ok("{{parse_ticket}} survived %d bad replies of mine without raising. It finds the JSON, keeps the good values and falls back to safe defaults for the rest. One bad reply can no longer stop your app." % len(cases))` },
 
- { title: "Make: write your own schema", minutes: 6, stage: "make", mode: "open_edit", todo: TODO(6), starter: STARTER[6], solution: SOL(6),
-   ctx: `<p>Now a new job, with no code to copy. The shop gets emails about broken or late orders. You want an <strong>order report</strong> your code can trust, with the API enforcing the shape, as in task 2.</p><p>The starter gives you one sample <code>EMAIL</code>. The check also sends an email of its own, plus one reply that gets cut off and one that Claude refuses, so your function must be general and careful.</p><p>Remember the schema limits: every object needs <code>"additionalProperties": False</code>, and a schema cannot use <code>minimum</code> or <code>maxLength</code>. An array uses <code>"items"</code> to say what each element is.</p>`,
-   requirements: [
-     `A JSON schema for the report with five required properties: <code>order_id</code> (string), <code>items</code> (array of strings), <code>total</code> (number), <code>refund_requested</code> (boolean) and <code>reason</code> (string, one of <code>damaged</code>, <code>late</code>, <code>wrong_item</code>, <code>other</code>).`,
-     `Every object in the schema sets <code>"additionalProperties": False</code>.`,
-     `<code>extract_order(email_text)</code> sends one request with the schema in <code>output_config.format</code> (type <code>json_schema</code>), the model <code>claude-opus-5-5</code> and <code>max_tokens</code> of at least 1024.`,
-     `It returns the report as a Python dict, read from the text block (never <code>content[0]</code>, which is the thinking block).`,
-     `When <code>stop_reason</code> is not <code>end_turn</code> (cut off or refused), it raises an error before it tries <code>json.loads</code>.`],
-   steps: [`Under the <code>${esc(TODO(6).split(":")[0])}</code> line, write the schema and <code>extract_order</code>. Name the schema as you like.`,
-     `Add a main part that prints <code>extract_order(EMAIL)</code>, then run the file:${typeCmd(RUN)}`,
-     `Open the <strong>Requests</strong> tab and find your schema in <code>output_config</code>. The reply text should be bare JSON with your five fields.`,
-     `Press <strong>Check</strong>. The checklist shows which requirements pass.`],
-   hint: `Start from <code>TICKET_SCHEMA</code> in task 2 and change the properties. The array is <code>{"type": "array", "items": {"type": "string"}}</code>. For the request, copy the shape of <code>ask_with_schema</code>: check <code>resp.stop_reason</code> first, then <code>json.loads(get_text(resp))</code>.`,
+ { title: "Make: a schema for order reports", minutes: 6, stage: "make", mode: "guided_type", todo: TODO(6), solution: SOL(6),
+   ctx: `<p>Now a new job. The shop gets emails about broken or late orders. You want an <strong>order report</strong> your code can trust, with the API enforcing the shape, as in task 2.</p><p>The code starts with one sample <code>EMAIL</code>. The check also sends an email of its own, plus one reply that gets cut off and one that Claude refuses, so the function must be general and careful.</p><p>Remember the schema limits: every object needs <code>"additionalProperties": False</code>, and a schema cannot use <code>minimum</code> or <code>maxLength</code>. An array uses <code>"items"</code> to say what each element is.</p>`,
+   steps: [`${where(6)}${typeBlock(S[6])}<ul class="explain"><li><code>EMAIL</code> is one sample email from a customer.</li><li><code>ORDER_SCHEMA</code> has five properties, and all five are in <code>required</code>. <code>total</code> has the type <code>number</code> and <code>refund_requested</code> the type <code>boolean</code>.</li><li><code>items</code> is an array. Its <code>"items": {"type": "string"}</code> says that each element is a string.</li><li><code>reason</code> uses <code>enum</code>, so it can only be <code>damaged</code>, <code>late</code>, <code>wrong_item</code> or <code>other</code>.</li><li><code>"additionalProperties": False</code> is set on the object. Every object in a schema needs it.</li><li><code>extract_order</code> puts the schema in <code>output_config.format</code> with the type <code>json_schema</code>, as in task 2.</li><li>When <code>stop_reason</code> is not <code>end_turn</code> (cut off or refused), it raises an error before it tries <code>json.loads</code>.</li><li><code>get_text</code> reads the text block, never <code>content[0]</code>, which can be a thinking block.</li></ul>`,
+     `Run it:${typeCmd(RUN)}Read the line under <em>Task 6</em>. Then open the <strong>Requests</strong> tab and find the schema in <code>output_config</code>. The reply text is bare JSON with the five fields.`,
+     `Answer the question below and press <strong>Check</strong>.`],
+   question: { type: "radio", legend: "The email says \"I paid 38.50 in total\". What is total in the report that Task 6 printed?", options: [["string", "\"38.50\", a string copied from the email"], ["number", "38.5, a number, because the schema gives total the type number"], ["whole", "38, a whole number"]] },
+   answer: "number",
+   hint: `Type the code exactly as shown. For the question, look at <code>total</code> in the line under <em>Task 6</em>. Does it have quotes around it? Then find <code>total</code> in <code>ORDER_SCHEMA</code>.`,
    test: { alt: [WITH(6, T6_ALT)], bad: [UNTOUCHED(6), WITH(6, T6_NO_ADDL), WITH(6, T6_NO_STOP), WITH(6, T6_FIRST_BLOCK)] },
    check: String.raw`EMAIL1 = ("Hi, order A-1042 arrived today with a cracked mug and a torn tote bag. "
           "I paid 38.50 in total. The box was crushed, so it was clearly damaged in transit. Please refund me.")
@@ -803,33 +796,28 @@ mark(1, addl_ok)
 mark(2, req_ok)
 mark(3, ret_ok)
 mark(4, stop_ok)
-need(callable(fn), "There is no function called {{extract_order}}. Write it under the {{# TODO 6}} line.")
+need(callable(fn), "There is no function called {{extract_order}}. Type the code from the task under the {{# TODO 6}} comment in main.py.")
 need(ents1, "{{extract_order}} sent no request%s. It should call {{client.messages.create}}." % (" and raised {{%s: %s}}" % (type(err1).__name__, err1) if err1 else ""))
 need(fmt, "The request has no {{output_config}} with a {{format}}. Put your schema in {{output_config={\"format\": {\"type\": \"json_schema\", \"schema\": ...}}}}.")
 need(schema_ok, "The schema should be an object with exactly these properties: order_id (string), items (array with string items), total (number), refund_requested (boolean), reason (string with the enum damaged, late, wrong_item, other), and all five in {{required}}. I saw: %s" % json.dumps(S)[:300])
 need(addl_ok, "Every object in the schema needs {{\"additionalProperties\": False}}.%s" % (" The API said: " + api_msg(err1) if isinstance(err1, anthropic.BadRequestError) else ""))
 need(not isinstance(err1, anthropic.APIStatusError), "The API rejected the request: %s" % (api_msg(err1) if err1 else ""))
 need(req_ok, "Send one request with {{model=\"claude-opus-5-5\"}}, {{max_tokens}} of at least 1024 and the format type {{json_schema}}.")
-need(err1 is None, "{{extract_order}} raised {{%s: %s}}." % (type(err1).__name__, err1) + (" {{content[0]}} is the thinking block. Read the text with {{get_text(resp)}}." if isinstance(err1, AttributeError) else ""))
+need(err1 is None, "{{extract_order}} raised {{%s: %s}}." % (type(err1).__name__, err1) + (" {{content[0]}} can be a thinking block. Read the text with {{get_text(resp)}}." if isinstance(err1, AttributeError) else ""))
 need(ret_ok, "{{extract_order}} should return the report as a dict. For my two emails I got %r and %r." % (r1, r2 if err2 is None else err2))
 need(stopped(cut), "When the reply is cut off ({{stop_reason}} {{max_tokens}}), {{extract_order}} should raise before {{json.loads}}. It gave: %r" % (cut[2] or cut[0],))
 need(stopped(refuse), "When Claude refuses ({{stop_reason}} {{refusal}}), {{extract_order}} should raise before {{json.loads}}. It gave: %r. Check for {{end_turn}}, not only for {{max_tokens}}." % (refuse[2] or refuse[0],))
-ok("Your schema works on an email you never saw: %s. A cut-off or refused reply raises instead of feeding half a JSON string to {{json.loads}}." % json.dumps(r2))` },
+need(ANSWER.strip() == "number" and isinstance(r1.get("total"), float), "Not quite. Look at {{total}} in the line under {{Task 6}}. Does it have quotes around it? Then find {{total}} in {{ORDER_SCHEMA}}.")
+ok("The schema works on an email it never saw: %s. {{total}} comes back as the number %s, because the schema says {{number}}. A cut-off or refused reply raises instead of feeding half a JSON string to {{json.loads}}." % (json.dumps(r2), r1["total"]))` },
 
- { title: "Make: keep only grounded claims", minutes: 7, stage: "make", mode: "open_edit", final: true, todo: TODO(7), starter: STARTER[7], solution: SOL(7),
-   ctx: `<p>The last job joins grounding and structure. In task 4 you saw that an answer can mix cited claims with a claim that nothing backs. Your app should only show claims that a citation ties to the document, and it should prove that each citation really matches the text.</p><p>Citations cannot be combined with <code>output_config.format</code>, so you build the structure yourself: a list of small dicts, one per citation. The starter gives you a new document, <code>SHIPPING</code>, and a question. The check also runs your code on another document, and feeds your <code>grounded_claims</code> a reply of its own with broken citations in it.</p><p>When you pass, the lab is done. The finish screen shows how to run the same file with a real API key.</p>`,
-   requirements: [
-     `<code>ask_grounded(document_text, question)</code> sends one request: a <code>document</code> block (plain text source, media type <code>text/plain</code>) with citations enabled, then the question as a text block, with <code>max_tokens</code> of at least 1024.`,
-     `<code>grounded_claims(resp, document_text)</code> returns a list of dicts with the keys <code>claim</code> (the block's text), <code>cited_text</code>, <code>start</code> and <code>end</code>, one per citation.`,
-     `Text blocks without citations are left out. They are not grounded.`,
-     `A citation is kept only when <code>document_text[start:end]</code> equals its <code>cited_text</code>.`,
-     `<code>ask_grounded</code> returns <code>grounded_claims</code> of its reply, and works for any document, not only <code>SHIPPING</code>.`,
-     `<code>python main.py</code> runs without errors and prints the grounded claims for <code>SHIPPING</code>.`],
-   steps: [`Under the <code>${esc(TODO(7).split(":")[0])}</code> line, write <code>grounded_claims</code> and <code>ask_grounded</code>. Task 4 has the request shape, but here the document text is a parameter.`,
-     `Add a main part that prints each claim for <code>SHIPPING</code> and <code>SHIPPING_QUESTION</code>, then run the file:${typeCmd(RUN)}`,
-     `In the <strong>Requests</strong> tab, compare the newest response with your output. The block with no citation should not appear in your list.`,
-     `Press <strong>Finish lab</strong>. The checklist shows which requirements pass.`],
-   hint: `Loop over <code>resp.content</code>. Skip blocks whose <code>type</code> is not <code>text</code> or whose <code>citations</code> is empty or <code>None</code>. For each citation <code>c</code>, keep it only if <code>document_text[c.start_char_index:c.end_char_index] == c.cited_text</code>, and append <code>{"claim": block.text, "cited_text": c.cited_text, "start": c.start_char_index, "end": c.end_char_index}</code>.`,
+ { title: "Make: keep only grounded claims", minutes: 7, stage: "make", mode: "guided_type", final: true, todo: TODO(7), solution: SOL(7),
+   ctx: `<p>The last job joins grounding and structure. In task 4 you saw that an answer can mix cited claims with a claim that nothing backs. Your app should only show claims that a citation ties to the document, and it should prove that each citation really matches the text.</p><p>Citations cannot be combined with <code>output_config.format</code>, so you build the structure yourself: a list of small dicts, one per citation. The code starts with a new document, <code>SHIPPING</code>, and a question. The check also runs your code on another document, and feeds <code>grounded_claims</code> a reply of its own with broken citations in it.</p><p>When you pass, the lab is done. The finish screen shows how to run the same file with a real API key.</p>`,
+   steps: [`${where(7)}${typeBlock(S[7])}<ul class="explain"><li><code>SHIPPING</code> is a new document, and <code>SHIPPING_QUESTION</code> is a question about it.</li><li><code>grounded_claims</code> loops over <code>resp.content</code>. It skips blocks that are not text (such as a thinking block) and text blocks with no citations. They are not grounded.</li><li>It keeps a citation only when <code>document_text[start:end]</code> equals its <code>cited_text</code>, so a citation that does not match the text is dropped.</li><li>Each kept citation becomes a small dict with the keys <code>claim</code> (the block's text), <code>cited_text</code>, <code>start</code> and <code>end</code>.</li><li><code>ask_grounded</code> sends the request from task 4: a <code>document</code> block with citations on, then the question as a text block. Here the document text is a parameter, so it works for any document, not only <code>SHIPPING</code>.</li><li>It returns <code>grounded_claims</code> of the reply.</li></ul>`,
+     `Run it:${typeCmd(RUN)}Read the lines under <em>Task 7</em>. Then open the newest response in the <strong>Requests</strong> tab and read every text block. Compare them with your output.`,
+     `Answer the question below and press <strong>Finish lab</strong>.`],
+   question: { type: "radio", legend: "Claude's reply ends with \"In most cases this is sorted out within a week.\" Why is that sentence not in the list that Task 7 printed?", options: [["mismatch", "It has a citation, but document_text[start:end] does not match its cited_text"], ["short", "It is too short to count as a claim"], ["nocite", "Its text block has no citations, so grounded_claims skips it"]] },
+   answer: "nocite",
+   hint: `Type the code exactly as shown. For the question, find that sentence's text block in the newest response (Requests tab). Does it have a <code>citations</code> list, or <code>"citations": null</code>?`,
    test: { alt: [WITH(7, T7_ALT)], bad: [UNTOUCHED(7), WITH(7, T7_KEEPS_ALL), WITH(7, T7_NO_VERIFY), WITH(7, T7_NO_CITATIONS)] },
    check: String.raw`DOC_A = ("Orders ship within 2 business days. Express delivery costs 9 dollars and arrives the next day. "
          "Items that arrive damaged can be returned for free within 14 days. Gift cards cannot be returned.")
@@ -903,7 +891,7 @@ mark(2, okA and uncited_out)
 mark(3, fake_set == want_fake)
 mark(4, okA and errB is None and request_ok(entsB, DOC_B, Q_B) and shaped(rB) and as_set(rB) == set(citesB) and bool(citesB))
 mark(5, merr is None and any(c[0] in out or c[1].strip() in out for c in citesA))
-need(callable(ask) and callable(ga), "Write both functions under the {{# TODO 7}} line: {{grounded_claims(resp, document_text)}} and {{ask_grounded(document_text, question)}}.")
+need(callable(ask) and callable(ga), "Type the code from the task under the {{# TODO 7}} comment in main.py. It has two functions: {{grounded_claims(resp, document_text)}} and {{ask_grounded(document_text, question)}}.")
 need(entsA, "{{ask_grounded}} sent no request%s." % (" and raised {{%s: %s}}" % (type(errA).__name__, errA) if errA else ""))
 need(entsA[0]["ok"], "The API rejected the request: %s" % api_msg(errA))
 need(REQS[0], "Send one request whose user content is a list: a {{document}} block (source type {{text}}, media type {{text/plain}}, the document text in {{data}}, {{\"citations\": {\"enabled\": True}}}) and then the question as a text block. Use {{max_tokens}} of at least 1024.")
@@ -915,9 +903,10 @@ need(REQS[2], "Leave out text blocks without citations. On my reply you returned
 need(REQS[3], "My reply has two citations whose indexes do not match their {{cited_text}}. Keep a citation only when {{document_text[start:end] == cited_text}}. You returned: %r" % (fake_r,))
 need(REQS[4], "On a second document (the refund policy) the result did not match the reply's citations. Use the {{document_text}} parameter, not {{SHIPPING}}. You returned: %r" % (rB if errB is None else errB,))
 need(merr is None, "Running {{python main.py}} stops with an error: {{%s: %s}}" % (type(merr).__name__, merr))
-need(REQS[5], "Add a main part ({{if __name__ == \"__main__\":}}) that prints each grounded claim for {{SHIPPING}} and {{SHIPPING_QUESTION}}.")
+need(REQS[5], "Type the main part from the task ({{if __name__ == \"__main__\":}}). It prints each grounded claim for {{SHIPPING}} and {{SHIPPING_QUESTION}}.")
 need(not re.search(r"sk-ant-[A-Za-z0-9_-]{8,}", CODE), "Remove the API key from main.py. Set the environment variable ANTHROPIC_API_KEY instead.")
 need(not [n for n in ast.walk(ast.parse(CODE)) if isinstance(n, ast.keyword) and n.arg == "api_key"], "Remove {{api_key=...}} from the code. The SDK reads {{ANTHROPIC_API_KEY}} by itself, and a key in code can leak.")
+need(ANSWER.strip() == "nocite" and any("sorted out within a week" in t for t in bareA), "Not quite. Find that sentence's text block in the newest response (Requests tab). Does it have a {{citations}} list?")
 ok("Only grounded claims are left: %d from the shipping policy, each with a citation that matches the text. The uncited claim and my broken citations were dropped. Your {{main.py}} is ready for the real API." % len(rA))` },
 ];
 
@@ -925,7 +914,7 @@ createLab({
   id: "structured-output", rootPath: "../", title: "Structured output you can trust", mainFile: "main.py", folder: "structured-lab", cwd: "~/structured-lab",
   start: START, tasks, honesty: HONESTY, honestyShort: "Simulated Claude, no API key",
   files: { "scenarios.py": { url: "./scenarios.py" } },
-  readme: `# Structured output lab\n\nYour code lives in main.py. Run it in the terminal with:\n\n    python main.py\n\nExam domain: Prompt and Context Engineering (15%).\n\nTasks 1 and 2: predict, then type and run.\nTasks 3 and 4: investigate the real requests in the Requests tab.\nTasks 5 to 7: modify and make. You write the code, paste is on, and the check tests what it does.\n\n## Honesty note\n\n${HONESTY}\n\n## Runtime\n\nThe real anthropic SDK runs in this tab on Pyodide.\nThe simulator replaces the network. scenarios.py (read only) shows what it does.\nEvery request and reply shows in the Requests tab.\n\n## Terminal commands\n\n    python main.py   run your file\n    ls, cat <file>   look at the files\n    clear            clear the screen\n    help             list every command\n`,
+  readme: `# Structured output lab\n\nYour code lives in main.py. Run it in the terminal with:\n\n    python main.py\n\nExam domain: Prompt and Context Engineering (15%).\n\nTasks 1 and 2: predict, then type and run.\nTasks 3 and 4: investigate the real requests in the Requests tab.\nTasks 5 to 7: modify and make. You type the code, run it and answer a question. The check tests what the code does.\n\n## Honesty note\n\n${HONESTY}\n\n## Runtime\n\nThe real anthropic SDK runs in this tab on Pyodide.\nThe simulator replaces the network. scenarios.py (read only) shows what it does.\nEvery request and reply shows in the Requests tab.\n\n## Terminal commands\n\n    python main.py   run your file\n    ls, cat <file>   look at the files\n    clear            clear the screen\n    help             list every command\n`,
   inspector: { title: "Requests" },
   words: ["anthropic", "messages", "create", "response", "content", "stop_reason", "max_tokens", "output_config", "json_schema", "additionalProperties", "tool_choice", "tool_use", "BadRequestError", "api_message", "ask_plain", "ask_with_schema", "ask_with_tool", "ask_with_citations", "parse_ticket", "extract_order", "grounded_claims", "ask_grounded", "TICKET_SCHEMA", "TICKET_TOOL", "TICKETS", "PROMPT", "TRIAGE", "POLICY", "QUESTION", "FALLBACK", "ALLOWED", "EMAIL", "SHIPPING", "SHIPPING_QUESTION", "citations", "cited_text", "start_char_index", "end_char_index", "document_text", "isinstance", "ValueError", "RuntimeError", "JSONDecodeError", "json", "loads"],
   setup: async (rt, { fetchText }) => {
@@ -934,14 +923,14 @@ createLab({
   },
   finish: {
     completeTitle: "You can now get structured output you can trust",
-    completeLead: "You predicted, ran and investigated JSON outputs, strict tools and citations, then wrote a defensive parser, your own schema and a grounded extractor.",
+    completeLead: "You predicted, ran and investigated JSON outputs, strict tools and citations, then typed a defensive parser, an order schema and a grounded extractor.",
     built: [
       'A prompt that asks for JSON, and the proof that valid JSON is not always a valid ticket',
       'A JSON schema in <code>output_config.format</code>, with a <code>stop_reason</code> check',
       'A strict tool with <code>tool_choice</code> auto, and the 400 you get from forcing a tool on Opus 5.5',
       'Citation spans that point at real text, and a claim with no citation behind it',
       'A <code>parse_ticket</code> that never crashes and falls back to safe defaults',
-      'Your own order schema, with cut-off and refused replies caught',
+      'An order schema in <code>output_config.format</code>, with cut-off and refused replies caught',
       'An extractor that keeps only claims a matching citation backs'],
     local: ["pip install anthropic", 'export ANTHROPIC_API_KEY="your-key"', '$env:ANTHROPIC_API_KEY = "your-key"', "python main.py"],
     localNote: "The first key command is for macOS and Linux, the second for Windows PowerShell. Never put the key in the code. Real calls cost a little money, and real Claude may answer differently: the simulator stages the bad replies in task 1 and the uncited claim, which is why you validate anyway. The Forced tool: 400 line is real.",

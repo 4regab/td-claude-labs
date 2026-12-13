@@ -2,7 +2,8 @@
 
 lab_check(src, code, answer) runs the learner's main.py, then runs the task's check (src) against the real objects.
 It returns JSON: {"ok": true, "msg": "..."} or {"ok": false, "hint": "..."}. {{text}} marks inline code in a message.
-Open-edit checks call mark(i, cond) once per requirement; the result then carries "reqs": [true|false|null, ...].
+Checks for tasks 5 to 7 call mark(i, cond) once per behaviour they test, then read REQS[i]; the result also carries
+"reqs": [true|false|null, ...] (the shared UI shows it only for tasks that list requirements, and none do here).
 """
 import ast, contextlib, io, json, re, textwrap, traceback
 from types import SimpleNamespace as NS
@@ -50,7 +51,7 @@ def _explain(text):
     """A plain-English cause for the errors a learner of this lab is likeliest to meet. Returns None if there is none."""
     t = str(text or "")
     if "Lab safety stop" in t:
-        return "Your agent kept asking for tools until the lab stopped it after 20 requests. A real API would not stop it. Add a turn limit from 3 to 10 to the loop in {{run_agent}} (task 6), and return a message when it is reached."
+        return "Your agent kept asking for tools until the lab stopped it at the 20th request. A real API would not stop it. Add a turn limit from 3 to 10 to the loop in {{run_agent}} (task 6), and return a message when it is reached."
     if "unexpected `tool_use_id`" in t:
         return "The {{tool_use_id}} in your tool_result does not match the {{id}} of Claude's tool_use block. Use {{block.id}} (or {{tool_use.id}}) exactly."
     if "without `tool_result` blocks" in t:

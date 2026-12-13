@@ -166,8 +166,6 @@ def _json_output(req, fmt):
     if fmt.get("type") != "json_schema":
         raise ApiError(400, "invalid_request_error", "output_config.format.type: Input should be 'json_schema'")
     _check_schema(fmt.get("schema"))
-    if req["messages"][-1]["role"] == "assistant":
-        raise ApiError(400, "invalid_request_error", "Prefilling an assistant message is not supported together with output_config.format")
     text = _first_user_text(req)
     if REFUSE in text:
         return text_response("I can't help with that request.", stop_reason="refusal")
@@ -288,6 +286,10 @@ def _documents(req):
 
 # ------------------------------------------------------------------ the one handler
 def handler(req):
+    msgs = req.get("messages") or [{}]
+    if msgs[-1].get("role") == "assistant" and not str(req.get("model", "")).startswith("claude-haiku-4-5"):
+        # Claude 4.6 and later models reject a prefilled assistant turn (official errors page, "Prefill not supported").
+        raise ApiError(400, "invalid_request_error", "This model does not support assistant message prefill. The conversation must end with a user message.")
     if _doc_blocks(req):
         return _documents(req)
     fmt = (req.get("output_config") or {}).get("format")

@@ -201,7 +201,7 @@ if __name__ == "__main__":
         print(parse_ticket(raw))
 
 
-# Task 6: your own schema
+# Task 6: a schema for order reports
 EMAIL = (
     "Hi, order A-1042 arrived today with a cracked mug and a torn tote bag. "
     "I paid 38.50 in total. The box was crushed, so it was clearly damaged in transit. "
@@ -234,7 +234,7 @@ def extract_order(email_text):
 
 
 if __name__ == "__main__":
-    print("\n== Task 6: your own schema ==")
+    print("\n== Task 6: order report ==")
     print(extract_order(EMAIL))
 
 

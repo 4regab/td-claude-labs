@@ -74,7 +74,7 @@ follow_up = client.messages.create(
 print("Follow-up:", get_text(follow_up))
 print("Turns sent:", len(messages))
 print("Input tokens, first / follow-up:", response.usage.input_tokens, "/", follow_up.usage.input_tokens)`;
-/* tasks 5 to 7: free editing (Modify, Make). S[n] is one correct answer, used for the solution tab */
+/* tasks 5 to 7: guided typing too (Modify, Make). The checks judge behaviour, so other correct code also passes */
 S[5] = String.raw`# Task 5: handle a reply that hits max_tokens
 short = client.messages.create(
     model=MODEL,
@@ -133,7 +133,7 @@ while True:
     print("Claude:", chat_turn(history, user_text))
 print("Bye. The chat had", len(history), "turns.")`;
 
-/* starter code for the open_edit tasks: placed under the TODO line */
+/* unfinished code for tasks 5 and 6. Only the test.bad files use it now (through OPEN), to prove the checks fail on it */
 const STARTER = {};
 STARTER[5] = String.raw`short = client.messages.create(
     model=MODEL,
@@ -167,7 +167,7 @@ print("Turns in chat:", len(chat))`;
 
 const TODO = n => `# TODO ${n}: ${["", "send your first request", "read the reply", "investigate usage and stop_reason", "watch the history grow", "handle a reply that hits max_tokens", "write one chat turn", "build a chat loop in the terminal"][n]}`;
 const SOL = n => { let s = START; for (let k = 1; k <= n; k++) s += "\n\n" + S[k] + "\n"; return s; };
-/* main.py as it is when task n opens: the file after task n-1, the TODO line and the starter code */
+/* main.py after task n-1, the TODO line and STARTER[n] if there is one (a test.bad file: guided tasks open with no starter) */
 const OPEN = n => SOL(n - 1).replace(/\s*$/, "") + "\n\n\n" + TODO(n) + "\n" + (STARTER[n] ? STARTER[n] + "\n" : "");
 const WITH = (n, code) => SOL(n - 1) + "\n\n" + code + "\n";   /* a test file: the file after task n-1 plus other code for task n */
 
@@ -187,21 +187,20 @@ const forRealApi = code => {
   return out.join("\n").replace(/\n{4,}/g, "\n\n\n");
 };
 const RUN = "python main.py";
-const where = n => `Click <strong>Go to the TODO line</strong> (or find the orange flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
-const openWhere = n => `Click <strong>Go to the TODO line</strong>. The code under <code>${esc(TODO(n).split(":")[0])}</code> is yours to change. Write it your way.`;
+const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the orange flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
 
 const tasks = [
  { title: "Send your first request", minutes: 3, stage: ["predict", "run"], mode: "guided_type", todo: TODO(1), solution: SOL(1),
-   ctx: `<p>This lab covers the exam domain <strong>Applications and Integration (20%)</strong>. You call the Messages API with the real Anthropic Python SDK, read the reply, keep a conversation going, handle a reply that was cut off, and build a small chat in the terminal. The first tasks show you the code to type. The last ones give you only the requirements.</p><p>A request has a few parts. <code>model</code> picks the Claude model. This lab uses <code>claude-opus-5-5</code> in all code. <code>max_tokens</code> caps the length of the reply, and it is required. <code>messages</code> is the conversation, a list of turns that each have a <code>role</code> and <code>content</code>. <code>system</code> is optional. It sets Claude's role and rules, and it is its own parameter, not a message.</p><div class="note"><strong>No API key needed.</strong> Answers come from a built-in Claude simulator. The same code runs against the real API with a key. Python loads in the background. It takes under a minute the first time and is faster after that.</div>`,
+   ctx: `<p>This lab covers the exam domain <strong>Applications and Integration (20%)</strong>. You call the Messages API with the real Anthropic Python SDK, read the reply, keep a conversation going, handle a reply that was cut off, and build a small chat in the terminal. Every task shows you the code to type and explains it.</p><p>A request has a few parts. <code>model</code> picks the Claude model. This lab uses <code>claude-opus-5-5</code> in all code. <code>max_tokens</code> caps how many tokens Claude may write, thinking included, and it is required. <code>messages</code> is the conversation, a list of turns that each have a <code>role</code> and <code>content</code>. <code>system</code> is optional. It sets Claude's role and rules, and it is a top-level parameter, not the first message.</p><div class="note"><strong>No API key needed.</strong> Answers come from a built-in Claude simulator. The same code runs against the real API with a key. Python loads in the background. It takes under a minute the first time and is faster after that.</div>`,
    predict: { type: "radio", legend: "The reply's <code>content</code> is a list of blocks. Which block types will your code print?",
      options: [["text", "<code>['text']</code>: one block with the answer"], ["thinking_text", "<code>['thinking', 'text']</code>: a thinking block, then the answer"], ["text_thinking", "<code>['text', 'thinking']</code>: the answer, then a thinking block"], ["string", "No list. <code>content</code> is a plain string"]],
      answer: "thinking_text",
-     explain: "<code>claude-opus-5-5</code> always thinks before it answers, so a <code>thinking</code> block comes first and the <code>text</code> block comes after it. Only a <code>text</code> block has <code>.text</code>. That is why <code>response.content[0].text</code> is not safe. Task 2 fixes that." },
+     explain: "Here a <code>thinking</code> block comes first and the <code>text</code> block comes after it. Thinking is always on for <code>claude-opus-5-5</code>, but Claude decides on each request whether to think, so a simple question can also get only a <code>text</code> block. Only a <code>text</code> block has <code>.text</code>. So find the text by block type, not by position. That is why <code>response.content[0].text</code> is not safe. Task 2 fixes that." },
    steps: [`Open <code>main.py</code>. It imports the SDK, picks a model and creates a client.`,
      `${where(1)}${typeBlock(S[1])}<ul class="explain"><li><code>system=SYSTEM</code> sets the role. It is a top-level parameter.</li><li><code>messages</code> holds one turn. The role is <code>user</code> and the content is the question.</li><li><code>max_tokens=1024</code> is the most tokens Claude may write.</li><li><code>response</code> is a <code>Message</code> object. Its <code>content</code> is a list of blocks.</li></ul><p class="type-hint">The editor adds the indent after a colon or an open bracket. Press Backspace to go back one level.</p>`,
      `In the terminal, type this and press Enter:${typeCmd(RUN)}Compare the <strong>block types</strong> line with your prediction. Then open the <strong>Requests</strong> tab to see the JSON the SDK sent.`,
      `Press <strong>Check</strong>.`],
-   hint: `Run <code>python main.py</code> and open the Requests tab. The request body must have <code>model</code>, <code>max_tokens</code>, <code>system</code> and <code>messages</code>. Put the system prompt in <code>system=</code>. Do not make it a message with the role <code>system</code>. Every line of your code should have a check mark in the task.`,
+   hint: `Run <code>python main.py</code> and open the Requests tab. The request body must have <code>model</code>, <code>max_tokens</code>, <code>system</code> and <code>messages</code>. Put the system prompt in <code>system=</code>. Do not make it the first message: the first message must have the role <code>user</code>. Every line of your code should have a check mark in the task.`,
    check: String.raw`need("response" in ns, "There is no variable named {{response}} yet. Type the code from the task under the {{# TODO 1}} comment in main.py.")
 r = ns["response"]
 need(isinstance(r, anthropic.types.Message), "{{response}} should be the Message that {{client.messages.create(...)}} returns.")
@@ -210,7 +209,7 @@ need(LOG[0]["status"] == 200, "The first request failed with status %s." % LOG[0
 req = LOG[0]["request"]
 need(req.get("model"), "The request has no model. Pass {{model=MODEL}}.")
 need(isinstance(req.get("max_tokens"), int) and req["max_tokens"] >= 1, "The request needs {{max_tokens}}, for example {{max_tokens=1024}}.")
-need(isinstance(req.get("system"), str) and req["system"].strip(), "The request has no system prompt. Pass {{system=SYSTEM}}. The system prompt is its own parameter, not a message.")
+need(isinstance(req.get("system"), str) and req["system"].strip(), "The request has no system prompt. Pass {{system=SYSTEM}}. The system prompt is a top-level parameter, not the first message.")
 msgs = req.get("messages") or []
 need(len(msgs) == 1 and msgs[0]["role"] == "user", "The request should hold one message with the role {{user}}.")
 need(r.role == "assistant" and r.id.startswith("msg_"), "{{response}} is not a reply from Claude.")
@@ -249,7 +248,7 @@ ok("{{get_text}} skips the thinking block and returns only text. The reply stopp
    predict: { type: "radio", legend: "<code>get_reply(\"max_tokens\")</code> sends a request with <code>max_tokens=20</code>, and the reply gets cut off. How many output tokens will it report?",
      options: [["fewer", "Fewer than 20, because it stopped early"], ["20", "Exactly 20"], ["more", "More than 20, because thinking comes on top"]],
      answer: "20",
-     explain: "A reply that hits the limit reports <code>output_tokens</code> equal to <code>max_tokens</code>. Thinking is inside that budget, not on top of it. So with a small limit, part of the 20 tokens went to thinking and only a few words of text are left." },
+     explain: "This reply hit its limit, so it reports <code>output_tokens</code> equal to <code>max_tokens</code>: 20. Thinking is inside that budget, not on top of it. So with a small limit, part of the 20 tokens went to thinking and only a few words of text are left." },
    steps: [`${where(3)}${typeBlock(S[3])}<ul class="explain"><li><code>response.usage</code> holds the token counts of your first call.</li><li>The loop sends four requests and prints, for each reply, its <code>stop_reason</code>, its output tokens and its block types.</li><li><strong>Simulator only:</strong> <code>demo_replies.py</code> exists in this lab. The copy you download leaves this part out.</li></ul>`,
      `Run it and read the four lines under <strong>Tokens in / out</strong>:${typeCmd(RUN)}Open the <strong>Requests</strong> tab to see each request and reply.`,
      `Answer the question below from the output and press <strong>Check</strong>.`],
@@ -270,7 +269,7 @@ need(ANSWER.strip() == "thinking_text_tool_use", "Not quite. Read the line that 
 ok("The {{max_tokens}} reply reported %d output tokens, the same as its limit, and thinking used part of them. The {{tool_use}} reply held %s, so a tool call can come with text too. That is why {{get_text}} filters by type." % (cut["response"]["usage"]["output_tokens"], ", ".join(kinds)))` },
 
  { title: "Watch the history grow", minutes: 3, stage: "investigate", mode: "guided_type", todo: TODO(4), solution: SOL(4), answerFromSolution: true,
-   ctx: `<p>The API has no memory. Claude only sees the <code>messages</code> in the request you send. To continue a chat, send the whole history again: your first question, Claude's reply as an <code>assistant</code> turn, then your new question as a <code>user</code> turn.</p><p>Turns should alternate between <code>user</code> and <code>assistant</code>. If two turns with the same role come in a row, the API combines them into one turn, and Claude never sees its own answer. Pass <code>response.content</code> back as it is. Do not edit the blocks. The conversation must end with a <code>user</code> turn, or the API returns a 400 error.</p>`,
+   ctx: `<p>The API has no memory. Claude only sees the <code>messages</code> in the request you send. To continue a chat, send the whole history again: your first question, Claude's reply as an <code>assistant</code> turn, then your new question as a <code>user</code> turn.</p><p>Turns should alternate between <code>user</code> and <code>assistant</code>. If two turns with the same role come in a row, the API combines them into one turn, and Claude never sees its own answer. Pass <code>response.content</code> back as it is. Do not edit the blocks. End the conversation with a <code>user</code> turn. A last <code>assistant</code> turn is a prefill, and <code>claude-opus-5-5</code> returns a 400 error for a prefill.</p>`,
    predict: { type: "radio", legend: "How many turns will the <code>messages</code> list of the follow-up request hold?",
      options: [["1", "1: just the new question"], ["2", "2: the first question and the new question"], ["3", "3: your question, Claude's reply, the new question"]],
      answer: "3",
@@ -295,17 +294,17 @@ need(vis_text(msgs[2]["content"]).strip(), "The last turn is your new question. 
 need(ANSWER.strip() == str(fu.usage.input_tokens), "That is not the follow-up's input token count. Run the file and read the second number on the {{Input tokens, first / follow-up}} line.")
 ok("The follow-up sent 3 turns: user, assistant, user. Its input grew from %d to %d tokens, because you send the whole history every time. Long chats cost more per turn." % (ns["response"].usage.input_tokens, fu.usage.input_tokens))` },
 
- { title: "Handle a reply that hits max_tokens", minutes: 4, stage: "modify", mode: "open_edit", todo: TODO(5), starter: STARTER[5], solution: SOL(5),
-   ctx: `<p>Now you change code instead of typing it. When a reply hits <code>max_tokens</code>, it is cut off mid-sentence and <code>stop_reason</code> is <code>"max_tokens"</code>. Code that ignores this shows half an answer. Check <code>stop_reason</code>, and when the reply was cut off, send the request again with a higher limit.</p><p><code>claude-opus-5-5</code> thinks first, and thinking tokens count toward <code>max_tokens</code>. So a small limit such as 20 leaves room for only a few words, or for no text at all. In real code use 1024 or more. Claude 4.6 and later models do not let you prefill the start of Claude's reply, so a higher limit is the simple fix.</p>`,
-   requirements: [
-     `Lower <code>max_tokens</code> on the <code>short</code> request so the reply is cut off: <code>short.stop_reason</code> is <code>"max_tokens"</code>.`,
-     `<code>ask(prompt, max_tokens)</code> sends <code>prompt</code> as one user message with that <code>max_tokens</code> and returns the <code>Message</code>.`,
-     `When that reply stops with <code>"max_tokens"</code>, <code>ask</code> sends the same prompt again with <code>max_tokens</code> of at least 1024 and returns the new, complete reply.`,
-     `When the first reply is complete, <code>ask</code> returns it and sends no second request.`],
-   steps: [`${openWhere(5)} The starter code runs, but it never sees a cut-off reply and <code>ask</code> does not handle one.`,
-     `Change the code until it meets the requirements above. Then run it:${typeCmd(RUN)}The <strong>short</strong> line should end with <code>max_tokens</code> and the <strong>full</strong> line with <code>end_turn</code>.`,
-     `Press <strong>Check</strong>. The check calls your <code>ask</code> with its own prompts and limits, and ticks each requirement it sees met.`],
-   hint: `Inside <code>ask</code>, after the first call, test <code>if reply.stop_reason == "max_tokens":</code> and make a second call with <code>max_tokens=1024</code>. Assign it to <code>reply</code> so the function returns the new reply.`,
+ { title: "Handle a reply that hits max_tokens", minutes: 4, stage: "modify", mode: "guided_type", todo: TODO(5), solution: SOL(5),
+   ctx: `<p>When a reply hits <code>max_tokens</code>, it is cut off, often mid-sentence, and <code>stop_reason</code> is <code>"max_tokens"</code>. Code that ignores this shows half an answer. The fix is to check <code>stop_reason</code>, and when the reply was cut off, send the request again with a higher limit.</p><p>Thinking is always on for <code>claude-opus-5-5</code>, and thinking tokens count toward <code>max_tokens</code>. So a small limit such as 20 can leave room for only a few words, or for no text at all. In real code use 1024 or more. Claude 4.6 and later models return a 400 error if you prefill the start of Claude's reply, so a higher limit is the simple fix.</p>`,
+   steps: [`${where(5)}${typeBlock(S[5])}<ul class="explain"><li><code>short</code> uses <code>max_tokens=20</code> on purpose, so its reply is cut off.</li><li><code>ask</code> checks <code>reply.stop_reason</code>. When it is <code>"max_tokens"</code>, it sends the same prompt again with <code>max_tokens=1024</code>.</li><li>It assigns the second reply to <code>reply</code>, so the function returns the complete answer.</li></ul>`,
+     `Run it:${typeCmd(RUN)}The <strong>short</strong> line ends with <code>max_tokens</code>. Read what <code>ask</code> prints before the <strong>full</strong> line.`,
+     `Answer the question below and press <strong>Check</strong>.`],
+   question: { type: "radio", legend: "What did ask(\"Explain what Amazon S3 is.\", 20) do?", options: [
+     ["once", "It sent one request and returned the cut-off reply"],
+     ["twice", "It saw the cut, sent the prompt again with 1024 and returned a reply that ends with end_turn"],
+     ["error", "It raised an error because the reply was cut off"]] },
+   answer: "twice",
+   hint: `Type the code exactly as shown. The question is about the line <code>Cut off at 20 tokens. Asking again with 1024.</code> and the <strong>full</strong> line after it.`,
    test: {
      alt: [WITH(5, String.raw`# Task 5, another way
 short = client.messages.create(model=MODEL, max_tokens=16, messages=[{"role": "user", "content": "Explain what Amazon S3 is."}])
@@ -361,7 +360,7 @@ if callable(ask):
     c2 = retried(a, la, S3) and retried(b, lb, LIST)
     c3 = len(lc) == 1 and isinstance(c, Message) and c.id == lc[0]["response"].get("id")
 mark(0, c0); mark(1, c1); mark(2, c2); mark(3, c3)
-need(isinstance(short, Message), "There is no {{short}} reply. Keep the {{short = client.messages.create(...)}} call under the {{# TODO 5}} comment.")
+need(isinstance(short, Message), "There is no {{short}} reply. Type the code from the task under the {{# TODO 5}} comment.")
 need(c0, "{{short.stop_reason}} is %r. Lower {{max_tokens}} on that request, for example to 20, so the reply is cut off." % short.stop_reason)
 need(callable(ask), "Keep the function {{ask(prompt, max_tokens)}}.")
 need(err is None, "{{ask}} stopped with an error: {{%s}}" % (fmt_err(err) if err else ""))
@@ -373,19 +372,17 @@ if len(la) == 2 and (la[1]["request"].get("max_tokens") or 0) < 1024:
 need(len(la) == 2, "For one cut-off reply, {{ask}} should send exactly two requests. It sent %d." % len(la))
 need(c2, "{{ask}} sent the second request but did not return its reply. Return the new, complete reply, not the first one.")
 need(c3, "When the first reply is complete, {{ask}} should return it and send no second request.")
+need(ANSWER.strip() == "twice", "Not quite. Run the file and read what {{ask}} prints: the {{Cut off at 20 tokens}} line, then the {{full}} line and its stop_reason.")
 ok("{{short}} was cut off with {{max_tokens}}. {{ask}} saw the cut, sent the prompt again with a higher limit and returned the complete reply, and it sent one request when the first reply was complete.")` },
 
- { title: "Write one chat turn", minutes: 4, stage: ["modify", "make"], mode: "open_edit", todo: TODO(6), starter: STARTER[6], solution: SOL(6),
+ { title: "Put one chat turn in a function", minutes: 4, stage: ["modify", "make"], mode: "guided_type", todo: TODO(6), solution: SOL(6),
    ctx: `<p>In task 4 you grew the history by hand. Now put that in a function you can call again and again. One turn of a chat is always the same four steps: add the user's text to the history, send the whole history with your system prompt, add Claude's reply to the history, and return the reply text.</p><p>The function changes the list it gets. That is the point: the caller keeps one <code>history</code> list, and every call makes it two turns longer.</p>`,
-   requirements: [
-     `<code>chat_turn(history, user_text)</code> appends <code>user_text</code> to <code>history</code> as a <code>user</code> turn.`,
-     `It sends the whole <code>history</code> with a system prompt, <code>model=MODEL</code> and <code>max_tokens</code> of at least 1024.`,
-     `It appends Claude's reply to <code>history</code> as an <code>assistant</code> turn.`,
-     `It returns the reply text, read with <code>get_text</code> (never <code>content[0].text</code>).`],
-   steps: [`${openWhere(6)} The starter has the function with an empty body (<code>...</code>), and three lines that call it.`,
-     `Write the body of <code>chat_turn</code>. Then run it:${typeCmd(RUN)}The second turn should explain S3 to a 10-year-old, and the chat should have 4 turns.`,
-     `Press <strong>Check</strong>. The check calls <code>chat_turn</code> twice on a fresh list and reads the requests in the simulator log.`],
-   hint: `Four lines do it: <code>history.append(...)</code> with the role <code>user</code>, <code>reply = client.messages.create(..., system=SYSTEM, messages=history)</code>, <code>history.append(...)</code> with the role <code>assistant</code> and <code>reply.content</code>, then <code>return get_text(reply)</code>.`,
+   steps: [`${where(6)}${typeBlock(S[6])}<ul class="explain"><li>The first <code>append</code> adds <code>user_text</code> to <code>history</code> as a <code>user</code> turn.</li><li>The request sends the whole <code>history</code> with <code>system=SYSTEM</code>, <code>model=MODEL</code> and <code>max_tokens=1024</code>.</li><li>The second <code>append</code> adds Claude's reply as an <code>assistant</code> turn. Pass <code>reply.content</code> back as it is.</li><li><code>return get_text(reply)</code> returns only the text. Do not use <code>content[0].text</code>: a thinking block has no <code>.text</code>.</li><li>The last lines call <code>chat_turn</code> twice on one list, <code>chat</code>, and print how many turns it holds.</li></ul>`,
+     `Run it:${typeCmd(RUN)}The second turn should explain S3 to a 10-year-old. Read the <strong>Turns in chat</strong> line. In the <strong>Requests</strong> tab, open the last request (turn 2) and read the roles in its <code>messages</code>.`,
+     `Answer the question below and press <strong>Check</strong>. The check also calls <code>chat_turn</code> twice on a fresh list and reads the requests in the simulator log.`],
+   question: { type: "radio", legend: "The chat list held 4 turns after two calls to chat_turn. Why 4?", options: [["api_adds", "The API adds two turns to the list by itself on every request"], ["each_call_adds_two", "Each call adds two turns: your question as user and Claude's reply as assistant"], ["system", "The system prompt counts as a turn in every call"]] },
+   answer: "each_call_adds_two",
+   hint: `Type the code exactly as shown. The editor adds the indent after a colon or an open bracket. Press Backspace to go back one level. For the question, count the <code>append</code> calls inside <code>chat_turn</code>, and read the roles in the last request in the Requests tab.`,
    test: {
      alt: [WITH(6, String.raw`# Task 6, another way
 TUTOR = "You are a patient AWS tutor. Keep answers short."
@@ -437,7 +434,7 @@ c2 = (len(new) == 2 and roles == ["user", "assistant", "user", "assistant"]
       and vis_text(hist[1].get("content")) == vis_text(new[0]["response"]) and vis_text(hist[3].get("content")) == vis_text(new[1]["response"]))
 c3 = len(new) == 2 and isinstance(r1, str) and r1 == vis_text(new[0]["response"]) and r2 == vis_text(new[1]["response"])
 mark(0, c0); mark(1, c1); mark(2, c2); mark(3, c3)
-need(callable(f), "Define {{chat_turn(history, user_text)}} under the {{# TODO 6}} comment.")
+need(callable(f), "There is no {{chat_turn(history, user_text)}} function yet. Type the code from the task under the {{# TODO 6}} comment.")
 if err is not None:
     tip = " A thinking block has no {{.text}}. Return {{get_text(reply)}}." if isinstance(err, AttributeError) and "text" in str(err) else ""
     need(False, "{{chat_turn}} stopped with an error: {{%s}}.%s" % (fmt_err(err), tip))
@@ -448,20 +445,17 @@ need(all(good(r) for r in reqs), "Use {{model=MODEL}} and {{max_tokens}} of at l
 need(c1, "The second call should send the whole history: user, assistant, user. It sent: %s. Pass {{messages=history}}." % ", ".join(m["role"] for m in reqs[-1]["messages"]))
 need(c2, "After the call, append Claude's reply to {{history}} as an {{assistant}} turn, with {{reply.content}} as the content.")
 need(c3, "{{chat_turn}} should return the reply text. Use {{get_text(reply)}}.")
+need(ANSWER.strip() == "each_call_adds_two", "Not quite. Count the {{append}} calls inside {{chat_turn}}. Then open the last request in the Requests tab and read the roles in its {{messages}}.")
 ok("{{chat_turn}} grew the history from 0 to 4 turns, sent your system prompt each time, and returned only the text. The second answer fit the first because Claude saw it.")` },
 
- { title: "Build a chat loop in the terminal", minutes: 5, stage: "make", mode: "open_edit", final: true, todo: TODO(7), solution: SOL(7),
-   ctx: `<p>Put it together: a chat you can talk to in the terminal. Read a line, stop if it is <code>quit</code>, otherwise send it with the whole history and print Claude's answer. Then read the next line. This time there is no starter code. You write all of it.</p><div class="note"><strong>How input() works in this lab.</strong> The lab terminal cannot type into a running program. So in the lab, <code>input()</code> reads the scripted lines in the read-only tab <code>cli_inputs.txt</code>, one line per call, and prints each one after your prompt as if you typed it. When the lines run out it raises <code>EOFError</code>, like real Python at the end of input. On your machine you type the lines yourself. The check feeds your loop its own lines.</div>`,
-   requirements: [
-     `Read each line from the user with <code>input()</code>, in a loop.`,
-     `Typing <code>quit</code> ends the loop. <code>quit</code> is not sent to Claude.`,
-     `Keep one history list, empty at the start, so each request sends the whole chat so far (<code>chat_turn</code> from task 6 does this).`,
-     `Every request uses the same system prompt, <code>model=MODEL</code> and <code>max_tokens</code> of at least 1024.`,
-     `Print each reply's text, read with <code>get_text</code>. Do not print the blocks.`],
-   steps: [`${openWhere(7)} Open <code>cli_inputs.txt</code> to see the lines your loop will read.`,
-     `Write the loop. Then run it:${typeCmd(RUN)}You should see two questions, two answers, and the loop stop at <code>quit</code>.`,
-     `Press <strong>Finish lab</strong>. The check runs your file with its own lines, reads every request, and ticks each requirement it sees met.`],
-   hint: `Use <code>while True:</code>. Inside it, <code>user_text = input("You: ")</code>, then <code>if user_text == "quit": break</code>, then <code>print(chat_turn(history, user_text))</code>. Make <code>history = []</code> before the loop, not inside it.`,
+ { title: "Build a chat loop in the terminal", minutes: 4, stage: "make", mode: "guided_type", final: true, todo: TODO(7), solution: SOL(7),
+   ctx: `<p>Put it together: a chat you can talk to in the terminal. Read a line, stop if it is <code>quit</code>, otherwise send it with the whole history and print Claude's answer. Then read the next line. <code>chat_turn</code> from task 6 does the sending.</p><div class="note"><strong>How input() works in this lab.</strong> The lab terminal cannot type into a running program. So in the lab, <code>input()</code> reads the scripted lines in the read-only tab <code>cli_inputs.txt</code>, one line per call, and prints each one after your prompt as if you typed it. When the lines run out it raises <code>EOFError</code>, like real Python at the end of input. On your machine you type the lines yourself. The check feeds your loop its own lines.</div>`,
+   steps: [`${where(7)}${typeBlock(S[7])}<ul class="explain"><li><code>history = []</code> comes before the loop, so the whole chat shares one history list.</li><li>Each time round the <code>while True:</code> loop, <code>input("You: ")</code> reads one line.</li><li>When the line is <code>quit</code>, <code>break</code> ends the loop. <code>quit</code> is never sent to Claude.</li><li><code>continue</code> skips an empty line and reads the next one.</li><li><code>chat_turn</code> from task 6 sends the whole chat so far with the same system prompt, <code>model=MODEL</code> and <code>max_tokens=1024</code>. It returns only the text, so the loop prints text, not blocks.</li></ul>`,
+     `Open <code>cli_inputs.txt</code> to see the lines your loop will read. Then run it:${typeCmd(RUN)}You should see two questions and two answers. Then read the last line, the one that starts with <strong>Bye.</strong>`,
+     `Answer the question below and press <strong>Finish lab</strong>. The check also runs your file with its own lines and reads every request.`],
+   question: { type: "radio", legend: "cli_inputs.txt has three lines. What did your loop do with the third line, quit?", options: [["sent", "It sent quit to Claude as a third question, so the chat had 6 turns"], ["eof", "It kept reading until input() ran out of lines and raised EOFError"], ["break", "It ended the loop without sending quit, so the chat had 4 turns"]] },
+   answer: "break",
+   hint: `Type the code exactly as shown. The editor adds the indent after a colon. Press Backspace to go back one level. For the question, read the <code>Bye.</code> line at the end of the output. Two questions and two answers make how many turns?`,
    test: {
      alt: [WITH(7, String.raw`# Task 7, another way
 def main():
@@ -539,17 +533,18 @@ c4 = (bool(okA) and all(vis_text(e["response"]) in outA for e in okA) and "Think
 mark(0, c0); mark(1, c1); mark(2, c2); mark(3, c3); mark(4, c4)
 if errA is not None and not isinstance(errA, EOFError):
     need(False, "With the check's lines your code stops with an error: {{%s}}." % fmt_err(errA))
-need(c0, "Read the user's line with {{input()}} inside a loop, and send it to Claude. In the lab, input() reads the lines of {{cli_inputs.txt}}.")
+need(c0, "Type the code from the task under the {{# TODO 7}} comment. It reads each line with {{input()}} inside a loop and sends it to Claude. In the lab, input() reads the lines of {{cli_inputs.txt}}.")
 need(not sent_quit, "Your code sent {{quit}} to Claude. Check the line first, and {{break}} before you call the API.")
 need(not eof, "input() ran out of lines, so your loop did not stop at {{quit}}. When the line is {{quit}}, leave the loop with {{break}}.")
 need(c1, "Typing {{quit}} should end the loop. With 3 questions and then quit, your loop read %d line(s). It should read 4." % readsC)
 need(len(cliA) == 2 and len(cliC) == 3, "Each line before {{quit}} should send one request. For 2 lines your loop sent %d, for 3 lines it sent %d." % (len(cliA), len(cliC)))
 need(c2, "Each request should send the whole chat so far: user, assistant, user, and so on. Make one history list before the loop and keep adding to it ({{chat_turn}} from task 6 does this).")
 need(c3, "Every request in the loop should use the same non-empty system prompt, {{model=MODEL}} and {{max_tokens}} of at least 1024.")
-need(c4, "Print each reply's text, read with {{get_text}}. Do not print {{reply.content}}: it holds blocks such as the thinking block.")
+need(c4, "Print each reply's text, read with {{get_text}}. Do not print {{reply.content}}: it can hold other blocks, such as a thinking block.")
 need(not re.search(r"sk-ant-[A-Za-z0-9_-]{8,}", CODE), "Remove the API key from main.py. Set the environment variable ANTHROPIC_API_KEY instead.")
 keys = [n for n in ast.walk(ast.parse(CODE)) if isinstance(n, ast.keyword) and n.arg == "api_key"]
 need(not keys, "Remove {{api_key=...}} from the code. The SDK reads {{ANTHROPIC_API_KEY}} by itself, and a key in code can leak.")
+need(ANSWER.strip() == "break", "Not quite. Run the file and read the last line, the one that starts with {{Bye.}} It shows how many turns the history held when the loop ended.")
 ok("Your chat loop sent one request per line, each with the whole history and the same system prompt, printed only the text and stopped at {{quit}}. On your machine you type the lines yourself.")` }
 ];
 
@@ -581,8 +576,8 @@ createLab({
     links: [["https://platform.claude.com/docs/en/get-api-key", "Get your Claude API key", "Create a key, then set ANTHROPIC_API_KEY."],
       ["https://platform.claude.com/docs/en/api/messages", "Messages API reference", "Every request parameter and the shape of a reply."],
       ["https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons", "Stop reasons", "What to do for each stop_reason value."],
-      ["https://platform.claude.com/docs/en/build-with-claude/working-with-messages", "Working with messages", "Multi-turn conversations and the messages list."],
-      ["https://platform.claude.com/docs/en/about-claude/models/overview", "Models overview", "Current model IDs, prices and limits."]],
+      ["https://platform.claude.com/docs/en/build-with-claude/working-with-messages", "Using the Messages API", "Multi-turn conversations and the messages list."],
+      ["https://platform.claude.com/docs/en/models/overview", "Models overview", "Current model IDs, prices and limits."]],
     forRealApi
   }
 });

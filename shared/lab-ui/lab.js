@@ -525,11 +525,13 @@ export function createLab(cfg) {
     setHint(state.hint.has(n)); paintSolution(); paintResult(false); trackNow(); markRan(); applyMode(); updateMore();
   }
   function setHint(open) { const n = state.current; $("#hintWrap").dataset.open = String(open); $("#hintBtn").setAttribute("aria-expanded", String(open)); $("#hintBtn span").textContent = open ? "Hide hint" : "Hint"; if (open) state.hint.add(n); else state.hint.delete(n); }
+  /* a radio answer is stored as the option value (what the check reads); show its label instead */
+  const radioLabel = (t, v) => { const o = (t.question.options || []).find(([val, label]) => val === v || label === v); return (o ? String(o[1]).replace(/<[^>]*>/g, "") : String(v || "")).replace(/\.$/, ""); };
   function paintSolution() {
     const t = tasks[state.current - 1], wrap = $("#solWrap"); if (!wrap) return;
     const open = state.sol && ed.file === "solution.py";
     wrap.dataset.open = String(open); const b = $("#solBtn"); if (b) { b.setAttribute("aria-expanded", String(open)); $("span", b).textContent = open ? "Hide solution" : "Show solution"; }
-    $("#solBody").innerHTML = open ? `<p><strong>Read it, then type it.</strong> The full file for this task is open in the read-only <code>solution.py</code> tab. Your <code>${esc(MAIN)}</code> did not change.${t.question ? ` The answer to the question is <code>${esc(state.solAnswer || "")}</code>.` : ""}</p>` : "";
+    $("#solBody").innerHTML = open ? `<p><strong>Read it, then type it.</strong> The full file for this task is open in the read-only <code>solution.py</code> tab. Your <code>${esc(MAIN)}</code> did not change.${t.question ? ` The answer to the question is ${t.question.type === "radio" ? `<strong>${esc(radioLabel(t, state.solAnswer))}</strong>` : `<code>${esc(state.solAnswer || "")}</code>`}.` : ""}</p>` : "";
   }
   async function toggleSolution() {
     const t = tasks[state.current - 1];

@@ -144,7 +144,7 @@ def exam_codes() -> str:
 const MAINB = String.raw`# Keep this block last: "python server.py" starts here.
 if __name__ == "__main__":
     mcp.run()`;
-/* task 5 starts from this code (placed under the TODO). It works for good input only. */
+/* test-only: the teammate's tool from task 5's story, used as a bad probe. It works for good input only. */
 const STARTER5 = String.raw`# A teammate wrote this tool. It works for good input only.
 @mcp.tool
 def check_score(code: str, score: int) -> dict:
@@ -184,10 +184,10 @@ const PARTS = n => [START.trimEnd(), n >= 1 && S[1], n >= 2 && S[2], n >= 5 && S
 const joinFile = parts => parts.join("\n\n\n") + "\n";
 const solFor = n => joinFile(PARTS(n));
 const TODO = { 1: "# TODO 1: create the server and your first tool", 2: "# TODO 2: add a second tool, a resource and the main block",
-  5: "# TODO 5: make check_score reject bad input", 6: "# TODO 6: write the add_note tool", 7: "# TODO 7: write the notes resource" };
+  5: "# TODO 5: make check_score reject bad input", 6: "# TODO 6: add the add_note tool", 7: "# TODO 7: add the notes resource" };
 /* test probes only (never shown): the file when task n opens, with `code` under its TODO line, above the main block */
 const probe = (n, code) => joinFile([...PARTS(n - 1).filter(p => p !== MAINB), TODO[n] + (code ? "\n" + code : ""), MAINB]);
-const where = (n, extra = "") => `Click <strong>Go to the TODO line</strong> (or find the orange flag in the editor). Type this code under the <code># TODO ${n}</code> comment${extra}. Each line gets a check mark when it is in your file. Comments are optional.`;
+const where = (n, extra = "") => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the orange flag in the editor). Type this code under the <code># TODO ${n}</code> comment${extra}. Each line gets a check mark when it is in your file. Comments are optional.`;
 const kbd = k => `<kbd>${k}</kbd>`;
 const restart = `Restart the server so it runs your new code: press ${kbd("Ctrl")}+${kbd("C")} in the terminal (or <strong>Stop server</strong>), then type:${typeCmd(RUN)}`;
 
@@ -214,12 +214,12 @@ const DIAGRAM = `
   </g>
 </svg></div>`;
 
-/* PRIMM: tasks 1-2 predict and run (type the code), 3-4 investigate (Inspector and raw JSON-RPC), 5-7 modify and make (write it yourself).
+/* PRIMM: tasks 1-2 predict and run, 3-4 investigate (Inspector and raw JSON-RPC), 5-7 modify and make. Every coding task types the shown code.
    predict.revealOn "inspector" is this lab's own value: the prediction is about an Inspector call, so it is revealed by the Inspector call that
    predict.revealIf(kind, name, args, result) accepts (or by a passing check), not by starting the server in the terminal. */
 const tasks = [
  { title: "Create a server and your first tool", minutes: 4, stage: ["predict", "run"], mode: "guided_type", todo: TODO[1], solution: solFor(1),
-   ctx: `<p>This lab covers the exam domain <strong>Tools and MCP (10%)</strong>. You build a real server with the FastMCP Python package, run it, and call it from an MCP Inspector. Nothing to install: it all runs in this browser tab.</p><p>MCP (Model Context Protocol) is an open standard that connects AI apps to outside tools and data. An <strong>MCP client</strong> inside the AI app sends JSON-RPC messages to an <strong>MCP server</strong>. A server can offer <strong>tools</strong> (actions), <strong>resources</strong> (data to read) and <strong>prompts</strong> (message templates).</p>${DIAGRAM}<p>FastMCP turns a normal Python function into an MCP tool. When a client asks for the tool list (<code>tools/list</code>), FastMCP describes each tool for it.</p><div class="note"><strong>The code lives in server.py.</strong> In tasks 1 and 2 you type every line yourself. That is how it sticks. Python loads in the background, so you can read while it starts.</div>`,
+   ctx: `<p>This lab covers the exam domain <strong>Tools and MCP (10%)</strong>. You build a real server with the FastMCP Python package, run it, and call it from an MCP Inspector. Nothing to install: it all runs in this browser tab.</p><p>MCP (Model Context Protocol) is an open standard that connects AI apps to outside tools and data. An <strong>MCP client</strong> inside the AI app sends JSON-RPC messages to an <strong>MCP server</strong>. A server can offer <strong>tools</strong> (actions), <strong>resources</strong> (data to read) and <strong>prompts</strong> (message templates).</p>${DIAGRAM}<p>FastMCP turns a normal Python function into an MCP tool. When a client asks for the tool list (<code>tools/list</code>), FastMCP describes each tool for it.</p><div class="note"><strong>The code lives in server.py.</strong> In every coding task you type each line yourself. That is how it sticks. Python loads in the background, so you can read while it starts.</div>`,
    predict: { type: "radio", legend: "You will not write a description anywhere. In the <code>tools/list</code> reply, where will your tool's <code>description</code> come from?",
      options: [["docstring", "The docstring, the text in triple quotes"], ["name", "The function name, <code>get_exam_info</code>"], ["hints", "The type hints, <code>code: str</code> and <code>-&gt; dict</code>"], ["none", "Nowhere. A tool has no description until you write one in JSON"]],
      answer: "docstring",
@@ -285,34 +285,34 @@ need(has_main(CODE), 'Add the main block: {{if __name__ == "__main__":}} then {{
 need(main_last(CODE), "Move the main block to the very bottom of the file. Code below {{mcp.run()}} would not run before the server starts.")
 ok("{{days_until_exam(today: str, exam_date: str) -> int}} works, with a schema built from your type hints. The resource {{exam://codes}} returns: %s" % text)` },
 
- { title: "Read the handshake in the raw messages", minutes: 3, stage: "investigate", mode: "guided_type", solution: solFor(3), answer: "Logging, prompts, resources and tools",
-   ctx: `<p>A browser cannot open stdio pipes, so <code>fastmcp run</code> connects an in-memory client to your server. The <strong>Messages</strong> view (inside the MCP Inspector tab) shows every JSON-RPC message between the two.</p><p>JSON-RPC is a small message format. A <strong>request</strong> has an <code>id</code>, a <code>method</code> and <code>params</code>. Its <strong>reply</strong> has the same <code>id</code> and either a <code>result</code> or an <code>error</code>. A <strong>notification</strong> has no <code>id</code> and gets no reply.</p><p>Every MCP session starts with a handshake: the client learns which protocol version and which features (capabilities) the server supports.</p>`,
-   predict: { type: "radio", legend: "Which method will the client send first, when the session starts?",
+ { title: "Read the first message in the raw messages", minutes: 3, stage: "investigate", mode: "guided_type", solution: solFor(3), answer: "all",
+   ctx: `<p>A browser cannot open stdio pipes, so <code>fastmcp run</code> connects an in-memory client to your server. The <strong>Messages</strong> view (inside the MCP Inspector tab) shows every JSON-RPC message between the two.</p><p>JSON-RPC is a small message format. A <strong>request</strong> has an <code>id</code>, a <code>method</code> and <code>params</code>. Its <strong>reply</strong> has the same <code>id</code> and either a <code>result</code> or an <code>error</code>. A <strong>notification</strong> has no <code>id</code> and gets no reply.</p><p>Every MCP request says which protocol version it uses. A client can also ask the server up front which protocol versions and which features (capabilities) it supports.</p>`,
+   predict: { type: "radio", legend: "Which method will FastMCP's client send first, when it connects to your server?",
      options: [["initialize", "<code>initialize</code>"], ["server/discover", "<code>server/discover</code>"], ["tools/list", "<code>tools/list</code>"], ["ping", "<code>ping</code>"]],
      answer: "server/discover",
-     explain: `The current MCP version, 2026-07-28, starts with <code>server/discover</code>. Versions up to 2025-11-25 started with <code>initialize</code>, followed by the notification <code>notifications/initialized</code>. Both do the same job: agree on a protocol version and share capabilities. Exam questions and older clients may still use <code>initialize</code>, so know both names.` },
-   steps: [`Restart the server, so the Messages log starts fresh with a new session (if it is still running, press ${kbd("Ctrl")}+${kbd("C")} first):${typeCmd(RUN)}`,
+     explain: `FastMCP's client sends <code>server/discover</code> first. The current MCP version, 2026-07-28, has no handshake: every request carries its protocol version in <code>_meta</code>. <code>server/discover</code> returns the server's supported versions, its capabilities, and its name and version in one call. Every server must answer it, but a client may skip it. Versions up to 2025-11-25 started with an <code>initialize</code> handshake, followed by the notification <code>notifications/initialized</code>. Older clients and servers still use it, so know both names.` },
+   steps: [`Restart the server, so the Messages log starts fresh (if it is still running, press ${kbd("Ctrl")}+${kbd("C")} first):${typeCmd(RUN)}`,
      `Open the <strong>MCP Inspector</strong> tab and switch to <strong>Messages</strong>. Expand the first <em>Client &rarr; Server</em> message and compare its method with your prediction.`,
      `Expand the reply under it (<em>Server &rarr; Client</em>, same <code>id</code>). Find <code>supportedVersions</code> and <code>capabilities</code>.`,
      `Answer below and press <strong>Check</strong>.`],
-   question: { type: "radio", legend: "Which features does the server list under capabilities in its reply?", options: [["tools", "Only tools"], ["mine", "Tools and resources, the two kinds of things server.py defines"], ["all", "Logging, prompts, resources and tools, even though server.py has no prompt"]] },
+   question: { type: "radio", legend: "Which features does the server list under capabilities in its reply?", options: [["tools", "Only tools"], ["mine", "Tools and resources, the two kinds of things server.py defines"], ["all", "Logging, prompts, resources and tools (plus extensions), even though server.py has no prompt"]] },
    hint: `<p>The first message in the log is the client's request. The message right under it, with the same <code>id</code>, is the server's reply. <code>capabilities</code> is an object inside <code>result</code>: read its keys.</p>`,
    check: String.raw`need(LAB.session is not None and LAB.session.alive, "The server is not running. In the terminal, run: {{fastmcp run server.py}}")
 c2s = [e["msg"] for e in LAB.log if e["dir"] == "client->server"]
-need(c2s and c2s[0].get("method") == "server/discover", "I cannot see the start of the session. Stop the server ({{Ctrl+C}}), run {{fastmcp run server.py}} again and open the Messages view.")
+need(c2s and c2s[0].get("method") == "server/discover", "I cannot see the first message from the client. Stop the server ({{Ctrl+C}}), run {{fastmcp run server.py}} again and open the Messages view.")
 rid = c2s[0].get("id")
 rep = next((e["msg"] for e in LAB.log if e["dir"] == "server->client" and e["msg"].get("id") == rid), None)
 caps = sorted(((rep or {}).get("result") or {}).get("capabilities") or {})
 need(ANSWER == "all", "Open the reply to {{server/discover}} (the first Server to Client message) and read the keys inside {{capabilities}}. Is {{prompts}} there, even though you wrote no prompt?")
-ok("Right. Your server advertised %s. Capabilities say which features a server supports. The list calls ({{tools/list}}, {{resources/list}}) say what it really has." % ", ".join("{{%s}}" % c for c in caps))` },
+ok("Right. Your server advertised %s. Capabilities say which features a server supports, and {{extensions}} lists optional add-ons to the core protocol. The list calls ({{tools/list}}, {{resources/list}}) say what it really has." % ", ".join("{{%s}}" % c for c in caps))` },
 
- { title: "Call your tools and read the error results", minutes: 4, stage: "investigate", mode: "guided_type", solution: solFor(4), answer: "days_until_exam with today = next friday",
+ { title: "Call your tools and read the error results", minutes: 4, stage: "investigate", mode: "guided_type", solution: solFor(4), answer: "date",
    ctx: `<p>The MCP Inspector is a client with a form. It reads each tool's schema and builds the input fields for you. Each call is a <code>tools/call</code> request. Its result has <code>content</code> (the text the model reads), <code>structuredContent</code> (the same data as JSON, when there is any) and <code>isError</code>.</p><p>Things go wrong in real servers. In this task you see what a client gets back when they do.</p>`,
    predict: { type: "radio", revealOn: "inspector", revealIf: (kind, name, args) => kind === "tools" && name === "get_exam_info" && !CODES.includes(String(args.code || "").trim().toUpperCase()),
      legend: "<code>XYZ</code> is not in <code>EXAMS</code>. When you call <code>get_exam_info</code> with code <code>XYZ</code>, what comes back? Lock in your guess, then make the call in the Inspector.",
      options: [["rpc", "A JSON-RPC <code>error</code> object instead of a result"], ["iserror", "A result with <code>isError: true</code>"], ["data", "A result with <code>isError: false</code>, with the error text inside the data"]],
      answer: "data",
-     explain: `<code>get_exam_info</code> returned a normal dict, so to MCP the call worked. The client and the model see <code>isError: false</code> and have to read the text to notice the problem. A tool error (<code>isError: true</code>) happens only when the tool raises an exception. A JSON-RPC <code>error</code> is for protocol problems, such as an unknown method or a resource that does not exist.` },
+     explain: `<code>get_exam_info</code> returned a normal dict, so to MCP the call worked. The client and the model see <code>isError: false</code> and have to read the text to notice the problem. In FastMCP, a tool error (<code>isError: true</code>) comes when the call fails: the tool raises an exception, or the arguments do not fit the schema. A JSON-RPC <code>error</code> is for protocol problems, such as an unknown method or a resource that does not exist.` },
    steps: [`Keep the server running. If it stopped, type this in the terminal:${typeCmd(RUN)}`,
      `In the <strong>MCP Inspector</strong> tab, choose <code>get_exam_info</code>, type <code>CLF-C02</code> in the <code>code</code> field and press <strong>Call tool</strong>. This is a normal result.`,
      `Now type <code>XYZ</code> and press <strong>Call tool</strong>. Compare it with your prediction. Open <strong>Messages</strong> and expand the last reply to see <code>isError</code> in the raw <code>tools/call</code> result.`,
@@ -334,23 +334,22 @@ need(any(m.get("method") == "resources/read" for m in sent), "I did not see a {{
 need(ANSWER == "date", "Look at each result in the Inspector: which one says Tool error? In Messages, find the reply where {{isError}} is {{true}}.")
 ok("Right. When a tool raises an exception, FastMCP sends a result with {{isError: true}} and the error text, so the model can read it and try again. A returned error dict is just data ({{isError: false}}). Protocol problems, like reading a resource that does not exist, come back as a JSON-RPC {{error}} instead of a result.")` },
 
- { title: "Make a tool reject bad input", minutes: 5, stage: "modify", mode: "open_edit", todo: TODO[5], starter: STARTER5, solution: solFor(5),
-   ctx: `<p>Under <code># TODO 5</code> there is a new tool, <code>check_score</code>, written by a teammate. It works for good input only.</p><p>In task 4 you saw that a returned error dict looks like success, while an exception becomes a tool error (<code>isError: true</code>). In FastMCP, raise <code>ToolError</code> (already imported at the top) with a clear message. The message goes to the client, so the model can fix its input and call again. Other exceptions also become tool errors, but a server can hide their text (<code>mask_error_details=True</code>). <code>ToolError</code> messages are always sent.</p>`,
+ { title: "Make a tool reject bad input", minutes: 5, stage: "modify", mode: "guided_type", todo: TODO[5], solution: solFor(5),
+   ctx: `<p>A teammate wrote a tool, <code>check_score</code>, that works for good input only: it reads <code>EXAMS[code]</code> without checking the code, and it trusts any score. A type hint checks the type, not the value, so <code>score: int</code> lets 5000 through.</p><p>In task 4 you saw that a returned error dict looks like success, while an exception becomes a tool error (<code>isError: true</code>). In FastMCP, raise <code>ToolError</code> (already imported at the top) with a clear message. The message goes to the client, so the model can fix its input and call again. Other exceptions also become tool errors, but a server can hide their text (<code>mask_error_details=True</code>). <code>ToolError</code> messages are always sent.</p>`,
    predict: { type: "radio", revealOn: "inspector", revealIf: (kind, name, args) => kind === "tools" && name === "check_score" && typeof args.score === "number" && (args.score < 100 || args.score > 1000),
-     legend: "On the teammate's code, before you change it: a client calls <code>check_score</code> with code <code>SAA-C03</code> and score <code>5000</code>. What comes back? Lock in your guess, then try it in the Inspector.",
-     options: [["schema", "A validation error, because the <code>int</code> type hint rejects 5000"], ["iserror", "A tool error, <code>isError: true</code>"], ["passed", "A normal result that says <code>passed: true</code>"]],
-     answer: "passed",
-     explain: `A type hint checks the type, not the value. 5000 is an <code>int</code>, so it gets through and the code says it passed. Your code has to check values and raise <code>ToolError</code>. (You can also put limits in the schema with <code>Annotated[int, Field(ge=100, le=1000)]</code> from pydantic. Then FastMCP rejects the value before your code runs.)` },
-   requirements: [
-     "Keep the tool <code>check_score</code> with its two inputs: <code>code</code> (a string) and <code>score</code> (an integer).",
-     "An unknown exam code, like <code>XYZ-999</code>, returns a tool error (<code>isError: true</code>). The message names the bad code and lists the valid codes.",
-     "A score outside 100 to 1000 returns a tool error that names the limit: the check sends <code>5000</code> (the message must mention 1000) and <code>50</code> (it must mention 100).",
-     "Good input still works: the result is a dict with <code>passed</code> set to <code>true</code> or <code>false</code>. The exam's <code>passing</code> score itself passes, and 100 and 1000 are allowed."],
-   steps: [`Click <strong>Go to the TODO line</strong> and read <code>check_score</code>. It sits above the main block.`,
+     legend: "With the checks below in place, a client calls <code>check_score</code> with code <code>SAA-C03</code> and score <code>5000</code>. What comes back? Lock in your guess, then try it in the Inspector.",
+     options: [["schema", "A validation error from the <code>int</code> type hint"], ["iserror", "A tool error, <code>isError: true</code>, that says scores run from 100 to 1000"], ["passed", "A normal result that says <code>passed: true</code>"]],
+     answer: "iserror",
+     explain: `5000 is an <code>int</code>, so the type hint lets it through. Your range check then raises <code>ToolError</code>, and FastMCP sends it as a tool error with your message. Without that check, the teammate's code said <code>passed: true</code>. (You can also put limits in the schema with <code>Annotated[int, Field(ge=100, le=1000)]</code> from pydantic. Then FastMCP rejects the value before your code runs.)` },
+   steps: [`${where(5, " (it sits above the main block)")}${typeBlock(S[5], { file: "server.py" })}<ul class="explain"><li><code>code not in EXAMS</code> catches an unknown code before <code>EXAMS[code]</code> can crash.</li><li><code>", ".join(EXAMS)</code> lists the valid codes in the message, so the model can call again with a good one.</li><li><code>score &lt; 100 or score &gt; 1000</code> finds a score outside the scale.</li><li>Each problem <em>raises</em> <code>ToolError</code>. Returning an error dict would look like success.</li></ul>`,
      `${restart}In the Inspector, call <code>check_score</code> with <code>SAA-C03</code> and <code>5000</code>, then with <code>XYZ-999</code> and <code>800</code>. Compare with your prediction.`,
-     `Change the code so it meets the requirements above. Write it your way. Paste is on in this task.`,
-     `Restart the server and try your bad inputs again in the Inspector. Then press <strong>Check</strong>. The check runs your code and calls <code>check_score</code> with good and bad input.`],
-   hint: `<p>Check the input first, before you use it, and raise for each problem: <code>raise ToolError(f"...")</code>. <code>code not in EXAMS</code> is true for an unknown code. <code>", ".join(EXAMS)</code> gives the valid codes as text. <code>score &lt; 100 or score &gt; 1000</code> finds a bad score. Do not <em>return</em> an error dict: that is a normal result.</p>`,
+     `Answer the question below and press <strong>Check</strong>.`],
+   question: { type: "radio", legend: "What came back for code XYZ-999 with score 800?", options: [
+     ["iserror", "A tool error (isError: true) that names XYZ-999 and lists the valid codes"],
+     ["dict", "A normal result with an error dict inside"],
+     ["passed", "A normal result that says passed: false"]] },
+   answer: "iserror",
+   hint: `<p>Type the code exactly as shown, then restart the server so it runs the new code. In the Inspector, a tool error shows <code>isError: true</code> and your message.</p>`,
    test: {
      alt: [probe(5, String.raw`@mcp.tool
 def check_score(code: str, score: int) -> dict:
@@ -415,20 +414,18 @@ need(lo["isError"], "A score of {{50}} still worked (it returned %s). Raise {{To
 need(REQS[2], "The tool errors for bad scores should say the allowed range. For 5000 the message says: %s. For 50 it says: %s." % (hi["text"][:100], lo["text"][:100]))
 c, s, w, r = bad_good[0] if bad_good else (None, None, None, None)
 got = ("a tool error: " if (r or {}).get("isError") else "") + (r or {}).get("text", "")[:120]
-need(REQS[3], "Good input should still work. {{check_score(%r, %d)}} returned %s. It should be a dict with {{passed}} set to {{%s}}. Compare with {{>=}} against the passing score, and allow 100 and 1000." % (c, s or 0, got, str(w).lower()))
+need(not bad_good, "Good input should still work. {{check_score(%r, %d)}} returned %s. It should be a dict with {{passed}} set to {{%s}}. Compare with {{>=}} against the passing score, and allow 100 and 1000." % (c, s or 0, got, str(w).lower()))
+need(ANSWER.strip() == "iserror", "Not quite. Call {{check_score}} with {{XYZ-999}} and {{800}} in the Inspector and read what comes back.")
 ok("{{check_score}} now rejects bad input with a clear tool error, and good input still works. The model reads the message and can call again with better input.")` },
 
- { title: "Make a tool from a spec: add_note", minutes: 5, stage: "make", mode: "open_edit", todo: TODO[6], solution: solFor(6),
-   ctx: `<p>Now you write a tool from a spec, with no code to copy. In task 7 you pair it with a resource: the tool <em>does</em> something (it saves a note), and the resource lets a client <em>read</em> the notes.</p><p>Use what you know: <code>@mcp.tool</code>, type hints for the schema, a docstring for the model, and <code>ToolError</code> for bad input. The notes can live in memory. They reset when the server restarts, and that is fine here.</p>`,
-   requirements: [
-     "A tool named <code>add_note</code> with two required string inputs, <code>code</code> and <code>note</code>, and a docstring.",
-     "Each call saves the note for that exam and returns how many notes that exam has now, as an integer. The first note for SAA-C03 returns 1, the next returns 2. Each exam counts on its own.",
-     "An unknown exam code, like <code>XYZ-999</code>, returns a tool error.",
-     "An empty or blank note, like <code>\"   \"</code>, returns a tool error and is not saved."],
-   steps: [`Click <strong>Go to the TODO line</strong>. Write the tool under <code># TODO 6</code>, above the main block.`,
-     `${restart}In the Inspector, add two notes for <code>SAA-C03</code>, then try a blank note and an unknown code.`,
-     `Press <strong>Check</strong>. It calls <code>add_note</code> with its own notes, including bad ones.`],
-   hint: `<p>Keep the notes in a dictionary at the top level of the file, outside the function, so they stay between calls: exam code to a list of notes. <code>note.strip()</code> removes spaces at both ends, so a blank note becomes <code>""</code>. Check both inputs and raise <code>ToolError</code> before you save anything. Return <code>len(...)</code> of that exam's list.</p>`,
+ { title: "Make a tool that saves notes: add_note", minutes: 5, stage: "make", mode: "guided_type", todo: TODO[6], solution: solFor(6),
+   ctx: `<p>In tasks 6 and 7 you add a tool and a resource that work together. The tool <em>does</em> something (it saves a note), and the resource lets a client <em>read</em> the notes.</p><p>The tool uses what you already know: <code>@mcp.tool</code>, type hints for the schema, a docstring for the model, and <code>ToolError</code> for bad input. The notes live in memory. They reset when the server restarts, and that is fine here.</p>`,
+   steps: [`${where(6, " (it sits above the main block)")}${typeBlock(S[6], { file: "server.py" })}<ul class="explain"><li><code>NOTES = {}</code> sits at the top level of the file, outside the function, so the notes stay between calls. It maps an exam code to a list of notes.</li><li><code>code: str</code> and <code>note: str</code> have no default values, so both inputs are required strings in the schema. The docstring tells the model what the tool does.</li><li><code>code not in EXAMS</code> raises <code>ToolError</code> for an unknown code, like <code>XYZ-999</code>.</li><li><code>note.strip()</code> removes spaces at both ends, so a blank note becomes <code>""</code> and raises <code>ToolError</code>. Both checks run before anything is saved.</li><li><code>NOTES.setdefault(code, [])</code> gives each exam its own list. <code>.append(...)</code> saves the note in it.</li><li><code>return len(NOTES[code])</code> returns how many notes that exam has now, as an <code>int</code>. Each exam counts on its own.</li></ul>`,
+     `${restart}In the Inspector, call <code>add_note</code> with code <code>SAA-C03</code> and a short note, such as <code>Review S3 storage classes</code>. Read the result. Then try a blank note and the code <code>XYZ-999</code>.`,
+     `Answer the question below and press <strong>Check</strong>. The check also calls <code>add_note</code> with its own notes, including bad ones.`],
+   question: { type: "radio", legend: "What did add_note return for your SAA-C03 note?", options: [["note", "The note text you sent"], ["list", "A list of every note saved for SAA-C03"], ["count", "A number: how many notes SAA-C03 has now"]] },
+   answer: "count",
+   hint: `<p>Type the code exactly as shown, then restart the server so it runs the new code. <code>NOTES = {}</code> goes above <code>@mcp.tool</code>, outside the function. In the Inspector, the result of <code>add_note</code> is under <code>content[0].text</code>.</p>`,
    test: {
      alt: [probe(6, String.raw`from collections import defaultdict
 
@@ -492,26 +489,24 @@ mark(0, info and {"code", "note"} <= set(props) and all(props[p].get("type") == 
 mark(1, info and (num("a"), num("b"), num("c")) == (1, 2, 1) and all(type(num(k)) is int for k in "abc"))
 mark(2, info and seq["unk"]["isError"])
 mark(3, info and seq["blank"]["isError"] and num("d") == 3)
-need(info, "I cannot find a tool named {{add_note}} (tools found: %s). Put {{@mcp.tool}} on the line above {{def add_note}}." % (", ".join(t) or "none"))
-need(REQS[0], "{{add_note}} needs two required string inputs, {{code: str}} and {{note: str}} (no default values), and a docstring.")
-need(REQS[1], "The first note for SAA-C03 should return {{1}}, the second {{2}}, and the first for CLF-C02 {{1}}. Your tool returned %r, %r and %r. Save each note per exam and return the count as an int." % tuple(seq[k]["data"] if not seq[k]["isError"] else "a tool error: " + seq[k]["text"][:80] for k in "abc"))
-need(REQS[2], "Calling {{add_note}} with code {{XYZ-999}} did not return a tool error. Raise {{ToolError}} when the code is not in {{EXAMS}}.")
-need(seq["blank"]["isError"], "A blank note ({{\"   \"}}) was accepted. Raise {{ToolError}} when {{note.strip()}} is empty.")
-need(REQS[3], "After the blank note, the next SAA-C03 note should be number {{3}}, but your tool returned %r. Check the note before you save it." % (seq["d"]["data"],))
-ok("{{add_note}} works: it counts notes per exam and rejects unknown codes and blank notes with tool errors.")` },
+need(info, "I cannot find a tool named {{add_note}} (tools found: %s). Type the code from the task under the {{# TODO 6}} comment. Put {{@mcp.tool}} on the line above {{def add_note}}." % (", ".join(t) or "none"))
+need(REQS[0], "{{add_note}} needs two required string inputs, {{code: str}} and {{note: str}} (no default values), and a docstring. Compare your code with the code in the task.")
+need(REQS[1], "The first note for SAA-C03 should return {{1}}, the second {{2}}, and the first for CLF-C02 {{1}}. Your tool returned %r, %r and %r. Check the {{NOTES.setdefault(code, []).append(...)}} line and {{return len(NOTES[code])}}." % tuple(seq[k]["data"] if not seq[k]["isError"] else "a tool error: " + seq[k]["text"][:80] for k in "abc"))
+need(REQS[2], "Calling {{add_note}} with code {{XYZ-999}} did not return a tool error. Check the {{if code not in EXAMS:}} line and the {{raise ToolError}} under it.")
+need(seq["blank"]["isError"], "A blank note ({{\"   \"}}) was accepted. Check the {{if not note.strip():}} line and the {{raise ToolError}} under it.")
+need(REQS[3], "After the blank note, the next SAA-C03 note should be number {{3}}, but your tool returned %r. Both checks must come before the line that saves the note." % (seq["d"]["data"],))
+need(ANSWER.strip() == "count", "Not quite. Call {{add_note}} with {{SAA-C03}} and a note in the Inspector, and read the result under {{content[0].text}}.")
+ok("Right. {{add_note}} returns how many notes the exam has now, as an int. It counts notes per exam and rejects unknown codes and blank notes with tool errors.")` },
 
- { title: "Make a resource from a spec: the notes", minutes: 5, stage: "make", mode: "open_edit", final: true, todo: TODO[7], solution: solFor(7),
+ { title: "Make a resource that reads the notes", minutes: 4, stage: "make", mode: "guided_type", final: true, todo: TODO[7], solution: solFor(7),
    ctx: `<p>A resource URI with a placeholder in braces, such as <code>notes://{code}</code>, is a <strong>resource template</strong>. FastMCP passes the part of the URI in the braces to your function, as the argument with the same name. Clients find templates with <code>resources/templates/list</code>, and read one with <code>resources/read</code> and a full URI such as <code>notes://SAA-C03</code>.</p><p>For a resource that fails, raise <code>ResourceError</code> (already imported). The client gets a JSON-RPC error. This is the last task. When it passes, the finish screen shows how to run <code>server.py</code> on your own machine.</p>`,
-   requirements: [
-     "A resource template with the URI <code>notes://{code}</code>.",
-     "Reading <code>notes://SAA-C03</code> returns text with every note saved for SAA-C03 by <code>add_note</code>, and no notes of other exams.",
-     "Reading an exam with no notes yet, like <code>notes://AIF-C01</code>, returns some text (for example <code>No notes yet.</code>), not an error.",
-     "Reading an unknown code, like <code>notes://XYZ-999</code>, fails with an error.",
-     "Everything from tasks 1 to 6 still works, and the main block is still the last thing in the file."],
-   steps: [`Click <strong>Go to the TODO line</strong>. Write the resource under <code># TODO 7</code>, above the main block.`,
-     `${restart}In the Inspector, add a note with <code>add_note</code>. Then switch to <strong>Resources</strong>, choose <code>notes://{code}</code>, type <code>SAA-C03</code> and press <strong>Read resource</strong>. Messages shows the <code>resources/read</code> request with the full URI.`,
-     `Press <strong>Finish lab</strong>. The check adds its own notes and reads them back.`],
-   hint: `<p>Put the placeholder in the URI and give the function a parameter with the same name: <code>notes://{code}</code> needs a <code>code</code> parameter. Read from the same dictionary that <code>add_note</code> fills. <code>"\\n".join(...)</code> puts each note on its own line. Raise <code>ResourceError</code> when the code is not in <code>EXAMS</code>.</p>`,
+   steps: [`${where(7, " (it sits above the main block)")}${typeBlock(S[7], { file: "server.py" })}<ul class="explain"><li><code>"notes://{code}"</code> has a placeholder in braces, so this is a resource template. FastMCP passes the part of the URI in the braces to the parameter with the same name, <code>code</code>.</li><li><code>code not in EXAMS</code> raises <code>ResourceError</code> for an unknown code, like <code>XYZ-999</code>. The client gets a JSON-RPC error.</li><li><code>NOTES.get(code, [])</code> reads the same dictionary that <code>add_note</code> fills. An exam with no notes gives an empty list.</li><li><code>"\\n".join(...)</code> puts each note on its own line. <code>or "No notes yet."</code> returns that text when there are no notes, so the reply is never empty.</li></ul>`,
+     `${restart}In the Inspector, add a note with <code>add_note</code>. Then switch to <strong>Resources</strong>, choose <code>notes://{code}</code>, type <code>SAA-C03</code> and press <strong>Read resource</strong>. Your note comes back.`,
+     `Open <strong>Messages</strong> and expand the last <code>resources/read</code> request. Find the <code>uri</code> in its <code>params</code>.`,
+     `Answer the question below and press <strong>Finish lab</strong>. The check also adds its own notes and reads them back.`],
+   question: { type: "radio", legend: "What uri did your resources/read request send?", options: [["template", "notes://{code}, the template as written"], ["full", "notes://SAA-C03, the template with the code filled in"], ["split", "notes://{code}, with SAA-C03 sent in a separate code field"]] },
+   answer: "full",
+   hint: `<p>Type the code exactly as shown, then restart the server so it runs the new code. The placeholder in the URI and the function's parameter have the same name, <code>code</code>. In Messages, the request is the <em>Client &rarr; Server</em> message with the method <code>resources/read</code>.</p>`,
    test: {
      alt: [probe(7, String.raw`@mcp.resource("notes://{code}")
 def notes_for(code: str) -> list[str]:
@@ -559,15 +554,16 @@ mark(1, saa[0] is not None and all(n in saa[0] for n in mine) and other not in s
 mark(2, aif[0] is not None and aif[0].strip() != "" and not any(n in aif[0] for n in mine + (other,)))
 mark(3, has and unk[0] is None)
 mark(4, all(n in t for n in ("get_exam_info", "days_until_exam", "check_score", "add_note")) and codes_res and main_last(CODE))
-need(has, "I cannot find a resource template with the URI notes://{code} (templates found: %s). Put the resource decorator with that URI above a function that has a {{code}} parameter." % (", ".join(uris) or "none"))
+need(has, "I cannot find a resource template with the URI notes://{code} (templates found: %s). Type the code from the task under the {{# TODO 7}} comment. The decorator with that URI goes on the line above {{def exam_notes(code: str)}}." % (", ".join(uris) or "none"))
 need("add_note" in t, "Keep the {{add_note}} tool from task 6. The check uses it to save notes.")
 need(saa[0] is not None, "Reading {{notes://SAA-C03}} failed: %s" % saa[1])
-need(REQS[1], "After two notes for SAA-C03 and one for CLF-C02, reading {{notes://SAA-C03}} returned: %s. It should hold both SAA-C03 notes and not the CLF-C02 one." % saa[0][:160])
-need(aif[0] is not None, "Reading {{notes://AIF-C01}} (an exam with no notes) failed: %s. Return some text instead, for example {{No notes yet.}}" % aif[1])
+need(REQS[1], "After two notes for SAA-C03 and one for CLF-C02, reading {{notes://SAA-C03}} returned: %s. It should hold both SAA-C03 notes and not the CLF-C02 one. Check the {{NOTES.get(code, [])}} part." % saa[0][:160])
+need(aif[0] is not None, "Reading {{notes://AIF-C01}} (an exam with no notes) failed: %s. Check the {{or \"No notes yet.\"}} part of the return line." % aif[1])
 need(REQS[2], "Reading {{notes://AIF-C01}} should return some text, such as {{No notes yet.}}, and no notes of other exams. It returned: %r" % aif[0][:120])
-need(REQS[3], "Reading {{notes://XYZ-999}} should fail, but it returned text (%s). Raise {{ResourceError}} when the code is not in {{EXAMS}}." % (unk[0] or "")[:120])
+need(REQS[3], "Reading {{notes://XYZ-999}} should fail, but it returned text (%s). Check the {{if code not in EXAMS:}} line and the {{raise ResourceError}} under it." % (unk[0] or "")[:120])
 need(REQS[4], "Keep everything from the earlier tasks: the tools {{get_exam_info}}, {{days_until_exam}}, {{check_score}} and {{add_note}}, the resource {{exam://codes}}, and the main block as the last thing in the file.")
-ok("Your server is complete: four tools, a resource and a resource template. {{add_note}} writes notes and the template notes://{code} reads them. It is ready to run with {{fastmcp run server.py}}.")` }
+need(ANSWER.strip() == "full", "Not quite. Open Messages, expand the last {{resources/read}} request and read the {{uri}} in its {{params}}.")
+ok("Right. A client reads a template with a full URI, such as {{notes://SAA-C03}}. Your server is complete: four tools, a resource and a resource template. {{add_note}} writes notes and the template notes://{code} reads them. It is ready to run with {{fastmcp run server.py}}.")` }
 ];
 
 const HONESTY = `Real FastMCP ${FASTMCP_VERSION} runs in this tab. A browser has no stdio pipes, so a built-in client connects to your server instead.`;
@@ -584,13 +580,13 @@ Ctrl+C stops the server. Tab completes names.`;
 const lab = createLab({
   id: "mcp-server", rootPath: "../", title: "Build your first MCP server with Python", mainFile: "server.py", folder: "study-helper", cwd: "~/study-helper",
   start: START, tasks, honesty: HONESTY, honestyShort: "Real FastMCP, in this tab",
-  readme: `# Study Helper (lab project)\n\nYour MCP server lives in server.py.\n\nExam domain: Tools and MCP (10%).\n\n## Terminal commands\n\n    fastmcp run server.py       start the server (Ctrl+C stops it)\n    fastmcp inspect server.py   print a summary of the server\n    python server.py            run the file (needs the main block)\n    help                        list every command\n\n## Runtime\n\nReal fastmcp ${FASTMCP_VERSION} runs in this tab on Pyodide ${PYODIDE_VERSION} (Python 3.13).\nThe MCP Inspector and Messages views use FastMCP's own in-memory client.\nReal stdio and HTTP transports are not available in a browser.\n\nThree small stand-ins make FastMCP run in a tab. None shows in your code:\n  1. watchfiles has no browser build. FastMCP uses it only for a dev file watcher.\n  2. fcntl is Unix only and only the stdio transport uses it.\n  3. Browsers have no threads, so sync tools run inline.\n`,
+  readme: `# Study Helper (lab project)\n\nYour MCP server lives in server.py.\n\nExam domain: Tools and MCP (10%).\n\n## Terminal commands\n\n    fastmcp run server.py       start the server (Ctrl+C stops it)\n    fastmcp inspect server.py   print a summary of the server\n    python server.py            run the file (needs the main block)\n    help                        list every command\n\n## Runtime\n\nReal fastmcp ${FASTMCP_VERSION} runs in this tab on Pyodide ${PYODIDE_VERSION} (Python 3.13).\nThe MCP Inspector and Messages views use FastMCP's own in-memory client.\nReal stdio and HTTP transports are not available in a browser.\n\nThree small stand-ins make FastMCP run in a tab. None shows in your code:\n  1. watchfiles has no browser build. FastMCP uses it only for a dev file watcher.\n  2. fcntl is Unix only. The stdio transport imports it.\n  3. Browsers have no threads, so sync tools run inline.\n`,
   inspector: { title: "MCP Inspector", short: "Inspector" },   /* short: the phone tab bar label, so it fits on one line */
   words: ["FastMCP", "mcp", "tool", "resource", "prompt", "run", "get_exam_info", "days_until_exam", "exam_codes", "check_score", "add_note", "exam_notes", "EXAMS", "NOTES", "ToolError", "ResourceError", "fromisoformat", "upper", "strip", "setdefault", "passing"],
   boot: { sdk: false, sim: false, packages: [`fastmcp==${FASTMCP_VERSION}`] },
   tour: [
-    { sel: ".task", view: "task", title: "Read the task here", text: "Most tasks start with a prediction: lock in your guess, then run the server and compare. Tasks 1 and 2 show the code to type, tasks 5 to 7 give requirements and you write the code. Press Check when you are done." },
-    { sel: ".ide-top", view: "editor", title: "Write the code in the editor", text: "The orange flag marks the TODO line. Write your code under it. Paste is off while you type the shown code, and on in the tasks where you write your own. The editor indents for you, so press Backspace to go back a level. The README.md tab is read-only." },
+    { sel: ".task", view: "task", title: "Read the task here", text: "Most tasks start with a prediction: lock in your guess, then run the server and compare. Tasks 1, 2 and 5 to 7 show the code to type. Press Check when you are done." },
+    { sel: ".ide-top", view: "editor", title: "Write the code in the editor", text: "The orange flag marks the TODO line. Write your code under it. Paste is off while you type the shown code. The editor indents for you, so press Backspace to go back a level. The README.md tab is read-only." },
     { sel: ".term", view: "terminal", title: "Run your server in the terminal", text: "Type fastmcp run server.py and press Enter. The server runs until you press Ctrl+C. The MCP Inspector tab connects to it. Then press Check." }
   ],
   setup: async (rt, { fetchText }) => {
@@ -603,13 +599,13 @@ const lab = createLab({
     built: [
       'A FastMCP server named <code>Study Helper</code> with the tool <code>get_exam_info</code>, described by its docstring',
       'A second tool, <code>days_until_exam</code>, with a schema built from type hints, the resource <code>exam://codes</code> and the main block',
-      'Read the <code>server/discover</code> handshake and the server capabilities in the raw JSON-RPC messages',
+      'Read the <code>server/discover</code> reply, with the protocol versions and capabilities of your server, in the raw JSON-RPC messages',
       'Called tools in the MCP Inspector and told a tool error (<code>isError</code>) from a returned error and a JSON-RPC error',
       'Made <code>check_score</code> reject bad input with <code>ToolError</code>',
-      'Wrote the tool <code>add_note</code> from a spec',
-      'Wrote the resource template <code>notes://{code}</code> from a spec'],
+      'Added the tool <code>add_note</code>, which saves notes and counts them per exam',
+      'Added the resource template <code>notes://{code}</code>, which reads the notes back'],
     local: ["pip install fastmcp", "fastmcp run server.py", "npx @modelcontextprotocol/inspector fastmcp run server.py", "fastmcp install claude-desktop server.py"],
-    localNote: "Other MCP clients connect over HTTP: fastmcp run server.py --transport http --port 8000",
+    localNote: "To serve over HTTP instead of stdio: fastmcp run server.py --transport http --port 8000",
     links: [["https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html", "Amazon Bedrock AgentCore Gateway", "Turn APIs and Lambda functions into MCP tools, with access control."],
       ["https://gofastmcp.com", "FastMCP documentation", "Resources, prompts, auth, proxies and testing."],
       ["https://modelcontextprotocol.io", "Model Context Protocol", "The specification and the list of clients."]]
@@ -636,8 +632,8 @@ function fixLabels() {
 new MutationObserver(fixLabels).observe($("#app"), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["title"] });
 
 /* ---- once the main block exists (task 2), every later TODO goes above it, not below it ----
-   The shared UI appends a task's TODO line, plus its starter code (task 5), at the end of the file when the task opens and on Reset task.
-   That puts them under the main block, so move the TODO and everything under it to just above the main block (and its comment). */
+   The shared UI appends a task's TODO line at the end of the file when the task opens and on Reset task.
+   That puts it under the main block, so move the TODO and everything under it to just above the main block (and its comment). */
 const mainStart = lines => { let m = lines.findIndex(l => /^if __name__\s*==/.test(l)); if (m < 0) return -1; while (m > 0 && /^\s*#/.test(lines[m - 1]) && !/^\s*# TODO \d/.test(lines[m - 1])) m--; return m; };
 const trimEnd = a => { while (a.length && !a[a.length - 1].trim()) a.pop(); return a; };
 function moveTodo() {
@@ -922,7 +918,7 @@ async function fastmcp(a) {
   if (sub === "run" || sub === "inspect") {
     const file = (a[1] || "").split(":")[0];
     if (!file) { T.write(`Usage: fastmcp ${sub} server.py`, "err"); return; }
-    if (file !== MAIN) { T.write(file === "README.md" ? `Error: No FastMCP server object named 'mcp', 'server' or 'app' found in ${file}.` : `Error: File '${file}' not found.`, "err"); return; }
+    if (file !== MAIN) { T.write(file === "README.md" ? `Could not load module: ${file}` : `File not found: ${file}`, "err"); return; }
     if (sub === "run") {
       const tr = a.indexOf("--transport");
       if (tr > -1 && a[tr + 1] && a[tr + 1] !== "stdio") { T.write(`The ${a[tr + 1]} transport needs a network socket. A browser tab has none. Run it on your own machine: the finish screen shows how.`, "dim"); return; }

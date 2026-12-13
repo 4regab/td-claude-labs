@@ -30,6 +30,18 @@ test_unknown_path (test_claude_sim.TestErrors.test_unknown_path) ... ok
 test_broken_listener_does_not_break_request (test_claude_sim.TestLog.test_broken_listener_does_not_break_request) ... ok
 test_ids_are_deterministic_after_reset (test_claude_sim.TestLog.test_ids_are_deterministic_after_reset) ... ok
 test_log_listener_and_reset (test_claude_sim.TestLog.test_log_listener_and_reset) ... ok
+test_forced_tool_choice (test_claude_sim.TestModelRules.test_forced_tool_choice) ... ok
+test_forced_tool_skips_thinking (test_claude_sim.TestModelRules.test_forced_tool_skips_thinking) ... ok
+test_haiku45_output_cap (test_claude_sim.TestModelRules.test_haiku45_output_cap) ... ok
+test_haiku45_rejects_adaptive (test_claude_sim.TestModelRules.test_haiku45_rejects_adaptive) ... ok
+test_max_tokens_zero_prewarms (test_claude_sim.TestModelRules.test_max_tokens_zero_prewarms) ... ok
+test_mid_conversation_system_message (test_claude_sim.TestModelRules.test_mid_conversation_system_message) ... ok
+test_opus55_rejects_disabled_and_enabled_thinking (test_claude_sim.TestModelRules.test_opus55_rejects_disabled_and_enabled_thinking) ... ok
+test_prefill (test_claude_sim.TestModelRules.test_prefill) ... ok
+test_sampling_params (test_claude_sim.TestModelRules.test_sampling_params) ... ok
+test_sonnet55_disabled_points_to_between_tools (test_claude_sim.TestModelRules.test_sonnet55_disabled_points_to_between_tools) ... ok
+test_tool_name_up_to_128_chars (test_claude_sim.TestModelRules.test_tool_name_up_to_128_chars) ... ok
+test_usage_has_thinking_tokens_and_speed (test_claude_sim.TestModelRules.test_usage_has_thinking_tokens_and_speed) ... ok
 test_api_error_from_handler (test_claude_sim.TestScenarios.test_api_error_from_handler) ... ok
 test_citations_in_text_block (test_claude_sim.TestScenarios.test_citations_in_text_block) ... ok
 test_crashing_handler_gives_500 (test_claude_sim.TestScenarios.test_crashing_handler_gives_500) ... ok
@@ -46,10 +58,14 @@ test_stop_sequence_not_hit (test_claude_sim.TestStopReasons.test_stop_sequence_n
 test_tool_use (test_claude_sim.TestStopReasons.test_tool_use) ... ok
 test_parallel_tool_calls (test_claude_sim.TestToolRoundTrip.test_parallel_tool_calls) ... ok
 test_round_trip (test_claude_sim.TestToolRoundTrip.test_round_trip) ... ok
+test_thinking_block_first_and_counted (test_claude_sim.ThinkingTests.test_thinking_block_first_and_counted) ... ok
+test_thinking_can_be_disabled_on_models_that_allow_it (test_claude_sim.ThinkingTests.test_thinking_can_be_disabled_on_models_that_allow_it) ... ok
+test_thinking_only_when_budget_is_tiny (test_claude_sim.ThinkingTests.test_thinking_only_when_budget_is_tiny) ... ok
+test_thinking_tokens_count_toward_max_tokens (test_claude_sim.ThinkingTests.test_thinking_tokens_count_toward_max_tokens) ... ok
 
 ----------------------------------------------------------------------
-Ran 43 tests in 0.486s
+Ran 59 tests in 0.670s
 
 OK (skipped=1)
-RESULT: 43 run, 0 failures, 0 errors
+RESULT: 59 run, 0 failures, 0 errors
 async_smoke: ok

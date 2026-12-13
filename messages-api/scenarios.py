@@ -12,8 +12,9 @@ from claude_sim import ApiError, last_user_text, text_response, tool_use_respons
 # return a 400. Match that. The simulator default is a strict 400.
 claude_sim.config.strict_alternation = False
 
-# claude-opus-5-5 always thinks. The simulator (shared/claude_sim) puts a thinking block first in every reply and counts
-# its tokens, so the scenarios below only write the visible text.
+# Thinking is always on for claude-opus-5-5, and Claude decides on each request whether to think, so a real reply to a
+# simple prompt can have no thinking block. The simulator (shared/claude_sim) puts a thinking block first in every reply
+# and counts its tokens, so the scenarios below only write the visible text.
 
 S3_ANSWER = (
     "An Amazon S3 bucket is a container in Amazon S3 where you store objects, "
@@ -77,8 +78,8 @@ def messages_api_lab(req):
             "usage": {"output_tokens": 0},
         }
 
-    # stop_reason "pause_turn": FORCED by this simulator. With the real API one search request usually ends with end_turn,
-    # because pause_turn only happens when the server tool loop reaches its iteration limit (10 by default).
+    # stop_reason "pause_turn": FORCED by this simulator. With the real API one search request usually ends with end_turn.
+    # pause_turn is returned when the server-side loop reaches its iteration limit (10 per request by default).
     if any(str(t.get("type", "")).startswith(WEB_SEARCH_PREFIX) for t in tools):
         return {
             "content": [

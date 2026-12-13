@@ -23,12 +23,39 @@ MODELS = (
     "claude-haiku-4-5",
     "claude-haiku-4-5-20251001",
 )
-MAX_OUTPUT_TOKENS = 128000  # "Max output" for every current model
+MAX_OUTPUT_TOKENS = 128000  # "Max output" (synchronous Messages API) on the models overview page
+MAX_OUTPUT_BY_MODEL = {"claude-haiku-4-5": 64000, "claude-haiku-4-5-20251001": 64000}  # the exceptions in MODELS
+
+# Model rules from https://platform.claude.com/docs/en/api/errors ("Common validation errors") and the models overview.
+# Messages in quotes below are copied from that page.
+# Prefill: "Claude 4.6 and later models ... do not support prefilling assistant messages." Haiku 4.5 still allows it.
+PREFILL_OK = ("claude-haiku-4-5", "claude-haiku-4-5-20251001")
+# Forced tool use (tool_choice "any" / "tool") is rejected on these models, also on count_tokens.
+NO_FORCED_TOOLS = ("claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-1")
+# Thinking is always on: thinking {"type": "disabled"} is rejected.
+THINKING_ALWAYS_ON = ("claude-fable-5-2", "claude-opus-5-5", "claude-fable-5-1", "claude-fable-5")
+# Extended thinking ({"type": "enabled", "budget_tokens": N}) is rejected on Claude 4.7 and later.
+NO_EXTENDED_THINKING = tuple(m for m in MODELS if m not in ("claude-opus-4-6", "claude-sonnet-4-6", "claude-haiku-4-5", "claude-haiku-4-5-20251001"))
+# Adaptive thinking is rejected on models that only support extended thinking (Claude 4.5 and earlier).
+NO_ADAPTIVE_THINKING = ("claude-haiku-4-5", "claude-haiku-4-5-20251001")
+# temperature / top_p / top_k are not accepted on Claude Opus 4.7 and later and on the Claude 5 models.
+# The docs say these requests return a 400 but do not print the message, so the wording below is the simulator's own.
+NO_SAMPLING_PARAMS = tuple(m for m in MODELS if m not in ("claude-opus-4-6", "claude-sonnet-4-6", "claude-haiku-4-5", "claude-haiku-4-5-20251001"))
+
+MSG_PREFILL = "This model does not support assistant message prefill. The conversation must end with a user message."
+MSG_FORCED_TOOLS = 'tool_choice: type "tool" and "any" are not supported for this model.'
+MSG_THINKING = '"thinking.type.%s" is not supported for this model. Use "thinking.type.adaptive" and "output_config.effort" to control thinking behavior.'
+MSG_SONNET55_DISABLED = ('To turn thinking off on this model, send "thinking": {"type": "between_tools"} instead of {"type": "disabled"}. '
+                         "The model does not think before responding. The short updates it writes between tool calls come back as thinking blocks.")
+MSG_BETWEEN_TOOLS = '"thinking.type.between_tools" is not supported for this model.'
+MSG_ADAPTIVE = "adaptive thinking is not supported on this model"
 
 ROLES = ("user", "assistant")
+# A mid-conversation {"role": "system"} message (working-with-messages, "System role in messages"; prompt caching guide).
+SYSTEM_ROLE_MODELS = ("claude-fable-5-2", "claude-fable-5-1", "claude-fable-5", "claude-opus-5-5", "claude-opus-5", "claude-opus-4-8", "claude-sonnet-5-5", "claude-haiku-5-5")
 BLOCK_TYPES_USER = ("text", "image", "document", "tool_result", "search_result")
 BLOCK_TYPES_ASSISTANT = ("text", "tool_use", "thinking", "redacted_thinking", "server_tool_use")
-TOOL_NAME_RE = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
+TOOL_NAME_RE = re.compile(r"^[a-zA-Z0-9_-]{1,128}$")  # define-tools page
 
 
 def _err(msg, status=400, typ="invalid_request_error"):
@@ -40,6 +67,34 @@ def _blocks(content):
     if isinstance(content, str):
         return [{"type": "text", "text": content}]
     return content
+
+
+def model_rules(req):
+    """Per-model 400s for thinking, sampling parameters and forced tool use. None when the request is fine."""
+    model = req["model"]
+    th = req.get("thinking")
+    ttype = th.get("type") if isinstance(th, dict) else None
+    if ttype == "disabled" and model == "claude-sonnet-5-5":
+        return _err(MSG_SONNET55_DISABLED)
+    if ttype == "disabled" and model in THINKING_ALWAYS_ON:
+        return _err(MSG_THINKING % "disabled")
+    if ttype == "enabled" and model in NO_EXTENDED_THINKING:
+        return _err(MSG_THINKING % "enabled")
+    if ttype == "adaptive" and model in NO_ADAPTIVE_THINKING:
+        return _err(MSG_ADAPTIVE)
+    if ttype == "between_tools" and model != "claude-sonnet-5-5":
+        return _err(MSG_BETWEEN_TOOLS)
+    if model in NO_SAMPLING_PARAMS:
+        for p in ("temperature", "top_p", "top_k"):
+            if req.get(p) is not None:
+                return _err("%s: this model does not accept %s. Remove it and steer the output with the prompt." % (p, p))
+    elif req.get("temperature") is not None and req.get("top_p") is not None:
+        # Claude 4.6 models take temperature or top_p, not both (400). Wording is the simulator's own.
+        return _err("temperature and top_p cannot both be specified for this model. Please use only one.")
+    tc = req.get("tool_choice")
+    if model in NO_FORCED_TOOLS and isinstance(tc, dict) and tc.get("type") in ("any", "tool"):
+        return _err(MSG_FORCED_TOOLS)
+    return None
 
 
 def validate_messages_request(req, strict_alternation=True):
@@ -56,8 +111,8 @@ def validate_messages_request(req, strict_alternation=True):
     mt = req["max_tokens"]
     if isinstance(mt, bool) or not isinstance(mt, int):
         return _err("max_tokens: Input should be a valid integer")
-    if mt < 1:
-        return _err("max_tokens: Input should be greater than or equal to 1")
+    if mt < 0:  # 0 is allowed: it only writes the prompt cache and returns content [] (prompt caching guide, "Pre-warming")
+        return _err("max_tokens: Input should be greater than or equal to 0")
     if "messages" not in req:
         return _err("messages: Field required")
     msgs = req["messages"]
@@ -68,11 +123,15 @@ def validate_messages_request(req, strict_alternation=True):
 
     if req["model"] not in MODELS:
         return _err("model: " + req["model"], 404, "not_found_error")
-    if mt > MAX_OUTPUT_TOKENS:
+    cap = MAX_OUTPUT_BY_MODEL.get(req["model"], MAX_OUTPUT_TOKENS)
+    if mt > cap:
         return _err(
             "max_tokens: %d > %d, which is the maximum allowed number of output tokens for model %s"
-            % (mt, MAX_OUTPUT_TOKENS, req["model"])
+            % (mt, cap, req["model"])
         )
+    bad = model_rules(req)
+    if bad:
+        return bad
 
     if req.get("stream"):
         return _err("stream: streaming is not supported by the Claude simulator. Leave stream unset.")
@@ -110,7 +169,7 @@ def validate_messages_request(req, strict_alternation=True):
                 continue  # server tools (web_search and so on) are not checked
             name = tool.get("name")
             if not isinstance(name, str) or not TOOL_NAME_RE.match(name):
-                return _err("tools.%d.custom.name: String should match pattern '^[a-zA-Z0-9_-]{1,64}$'" % i)
+                return _err("tools.%d.custom.name: String should match pattern '^[a-zA-Z0-9_-]{1,128}$'" % i)
             if name in names:
                 return _err("tools: Tool names must be unique.")
             names.add(name)
@@ -135,6 +194,23 @@ def validate_messages_request(req, strict_alternation=True):
         if not isinstance(m, dict):
             return _err("messages.%d: Input should be a valid dictionary" % i)
         role = m.get("role")
+        if role == "system":
+            # allowed after a user turn (or an assistant turn ending in server tool use), last or followed by an assistant turn, text only
+            # Only "role 'system' is not supported on this model" is documented word for word; the other messages are the simulator's.
+            if req["model"] not in SYSTEM_ROLE_MODELS:
+                return _err("role 'system' is not supported on this model")
+            prev = msgs[i - 1] if i else None
+            nxt = msgs[i + 1] if i + 1 < len(msgs) else None
+            prev_ok = isinstance(prev, dict) and (prev.get("role") == "user" or (prev.get("role") == "assistant" and isinstance(prev.get("content"), list)
+                      and prev["content"] and isinstance(prev["content"][-1], dict) and prev["content"][-1].get("type") == "server_tool_use"))
+            if i == 0:
+                return _err("messages.0: a message with role 'system' cannot be the first message. Use the top-level system parameter.")
+            if not prev_ok or (nxt is not None and not (isinstance(nxt, dict) and nxt.get("role") == "assistant")):
+                return _err("messages.%d: a message with role 'system' must follow a user message and be the last message or be followed by an assistant message" % i)
+            c = m.get("content")
+            if not (isinstance(c, str) and c.strip()) and not (isinstance(c, list) and c and all(isinstance(b, dict) and b.get("type") == "text" for b in c)):
+                return _err("messages.%d.content: a message with role 'system' can only hold text" % i)
+            continue
         if role not in ROLES:
             return _err("messages.%d.role: Input should be 'user' or 'assistant'" % i)
         if "content" not in m:
@@ -210,6 +286,11 @@ def validate_messages_request(req, strict_alternation=True):
             "Each `tool_use` block must have a corresponding `tool_result` block in the next message."
             % (len(msgs) - 1, ", ".join(prev_tool_use_ids))
         )
+    # a final assistant turn is a prefill. One exception: a pause_turn reply (it holds a server_tool_use block)
+    # is sent back unchanged as the last assistant turn to let Claude continue.
+    if prev_role == "assistant" and req["model"] not in PREFILL_OK:
+        if not any(isinstance(b, dict) and b.get("type") == "server_tool_use" for b in _blocks(msgs[-1]["content"])):
+            return _err(MSG_PREFILL)
     return None
 
 

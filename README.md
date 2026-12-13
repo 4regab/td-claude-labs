@@ -4,7 +4,7 @@ Guided, in-browser labs for the Claude Certified Developer, Foundations (CCDV-F)
 
 Live: https://4regab.github.io/td-claude-labs/
 
-Every lab follows PRIMM over 7 tasks: predict and run (guided typing), investigate (real output and requests), then modify and make (free editing, checked by behaviour). The task panel and the workspace are split by a draggable divider.
+Every lab follows PRIMM over 7 tasks: predict and run (guided typing), investigate (real output and requests), then modify and make (guided typing of the new code, each with a multiple-choice question, checked by what the code does). The task panel and the workspace are split by a draggable divider.
 
 | Lab | Folder | Exam domain (weight from 7 Dec 2026) | Status |
 |---|---|---|---|
@@ -39,11 +39,11 @@ The Claude labs use the **real `anthropic` Python SDK 2.20.0**, installed with m
 - Token counts are approximate: one token per 4 characters.
 - Every request and response is logged and sent to the page, for the labs' "Requests" tab.
 - Not simulated: streaming, batches, files, caching effects. Two known differences from the real API are listed in `LABS.md`.
-- Tests: `shared/claude_sim/tests/` (43 tests, run in CPython and in Pyodide; output saved in `pyodide-test-output.txt`). Run `python shared/claude_sim/tests/run_tests.py` after `pip install anthropic==2.20.0`.
+- Tests: `shared/claude_sim/tests/` (59 tests, run in CPython and in Pyodide; output saved in `pyodide-test-output.txt`). Run `python shared/claude_sim/tests/run_tests.py` after `pip install anthropic==2.20.0`.
 
 ## Versions and facts (checked while building)
 - Model IDs and stop reasons from the Claude API docs (platform.claude.com/docs): `end_turn`, `max_tokens`, `stop_sequence`, `tool_use`, `pause_turn`, `refusal`, `model_context_window_exceeded`. Current models: `claude-fable-5-2`, `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`.
-- Exam weights are from the CCDV-F guide effective 7 December 2026, as reported by a third-party summary of the two official guides (the July 2026 v1.0 weights differ, for example Applications and Integration was 33.1%). Check Anthropic's official guide before publishing.
+- Exam weights, item count (70, of which 60 are scored), time limit (120 minutes) and pass mark (scaled 720 of 1,000) are from Anthropic's official CCDV-F exam guide, version 1.1, effective 7 December 2026: https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946771/Claude_Certified_Developer_-_Foundations_Exam_Guide_Updated_Dec_7.pdf . The v1.0 weights for exams before that date differ (for example Applications and Integration was 33.1%).
 - Newer Pyodide 314.x failed with `cryptography` in the MCP lab, so every lab pins Pyodide 0.29.3.
 
 ## Brand

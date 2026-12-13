@@ -4,8 +4,8 @@
 # Open the Requests tab after you run main.py to read every one of them.
 #
 # Simulator only: in this lab the simulator FORCES the pause_turn and refusal replies so you can practise handling them.
-# With the real API these two requests usually end with end_turn, because pause_turn needs about 10 rounds of a server
-# tool and a refusal needs a prompt that a safety classifier declines.
+# With the real API these two requests usually end with end_turn, because pause_turn comes when a server tool loop
+# reaches its iteration limit (10 per request by default) and a refusal needs a prompt that a safety classifier declines.
 import anthropic
 
 MODEL = "claude-opus-5-5"

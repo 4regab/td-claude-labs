@@ -19,8 +19,9 @@ Rules:
      so the reply is cut off with stop_reason max_tokens (task 6).
   8. Lab safety stop: the 20th request in one run gets a 400 error, so the browser tab survives.
 
-The simulator (shared/claude_sim) puts a thinking block first in every reply, like claude-opus-5-5 does,
-so this file only writes the visible text and the tool calls. Real Claude may also call both tools
+The simulator (shared/claude_sim) puts a thinking block first in every reply, so this file only writes
+the visible text and the tool calls. Real claude-opus-5-5 has thinking always on, but it may skip thinking
+on a turn, so a real reply does not always start with a thinking block. Real Claude may also call both tools
 in one reply. This simulated Claude asks for them one after the other.
 """
 import json

@@ -195,7 +195,7 @@ class TestErrors(Base):
         self.assertError(b, 400, "invalid_request_error", "messages: Field required")
 
     def test_max_tokens_values(self):
-        self.assertError(self.base(max_tokens=0), 400, "invalid_request_error", "greater than or equal to 1")
+        self.assertError(self.base(max_tokens=-1), 400, "invalid_request_error", "greater than or equal to 0")
         self.assertError(self.base(max_tokens=999999), 400, "invalid_request_error", "maximum allowed number of output tokens")
 
     def test_empty_messages(self):
@@ -249,7 +249,7 @@ class TestErrors(Base):
         self.assertError(self.base(messages=[{"role": "user", "content": ""}]), 400, "invalid_request_error", "non-empty content")
 
     def test_error_is_logged(self):
-        raw_post(self.base(max_tokens=0))
+        raw_post(self.base(max_tokens=-1))
         self.assertEqual(claude_sim.log[-1]["status"], 400)
         self.assertFalse(claude_sim.log[-1]["ok"])
 
@@ -355,7 +355,8 @@ async def async_smoke():
     claude_sim.reset(keep_scenarios=False)
     c = anthropic.AsyncAnthropic()
     m = await c.messages.create(model=MODEL, max_tokens=50, messages=HI)
-    assert m.stop_reason == "end_turn" and m.content[0].text.startswith("Simulated reply"), m
+    text = next(b.text for b in m.content if b.type == "text")
+    assert m.stop_reason == "end_turn" and text.startswith("Simulated reply"), m
     assert claude_sim.log[-1]["status"] == 200
     print("async_smoke: ok")
 
@@ -385,6 +386,7 @@ class ThinkingTests(Base):
     def setUp(self):
         super().setUp()
         claude_sim.config.thinking = True
+        self.addCleanup(setattr, claude_sim.config, "thinking", False)
 
     def test_thinking_block_first_and_counted(self):
         m = self.create(max_tokens=1024)
@@ -403,9 +405,94 @@ class ThinkingTests(Base):
         self.assertEqual([b.type for b in m.content], ["thinking"])
         self.assertEqual(m.stop_reason, "max_tokens")
 
-    def test_thinking_can_be_disabled_per_request(self):
-        m = self.create(thinking={"type": "disabled"})
+    def test_thinking_can_be_disabled_on_models_that_allow_it(self):
+        m = self.create(model="claude-opus-5", thinking={"type": "disabled"})
         self.assertEqual([b.type for b in m.content], ["text"])
+
+
+class TestModelRules(Base):
+    """400s copied from https://platform.claude.com/docs/en/api/errors (Common validation errors)."""
+
+    def err(self, **kw):
+        with self.assertRaises(anthropic.BadRequestError) as cm:
+            self.create(**kw)
+        return str(cm.exception)
+
+    def test_opus55_rejects_disabled_and_enabled_thinking(self):
+        self.assertIn('"thinking.type.disabled" is not supported for this model.', self.err(thinking={"type": "disabled"}))
+        self.assertIn('"thinking.type.enabled" is not supported for this model.', self.err(thinking={"type": "enabled", "budget_tokens": 50}))
+        self.create(thinking={"type": "adaptive"})
+
+    def test_sonnet55_disabled_points_to_between_tools(self):
+        self.assertIn('send "thinking": {"type": "between_tools"}', self.err(model="claude-sonnet-5-5", thinking={"type": "disabled"}))
+        m = self.create(model="claude-sonnet-5-5", thinking={"type": "between_tools"})
+        self.assertEqual([b.type for b in m.content], ["text"])
+        self.assertIn('"thinking.type.between_tools" is not supported', self.err(thinking={"type": "between_tools"}))
+
+    def test_haiku45_rejects_adaptive(self):
+        self.assertIn("adaptive thinking is not supported on this model", self.err(model="claude-haiku-4-5", thinking={"type": "adaptive"}))
+
+    def test_forced_tool_choice(self):
+        tool = {"name": "t", "input_schema": {"type": "object"}}
+        self.assertIn('tool_choice: type "tool" and "any" are not supported for this model.', self.err(tools=[tool], tool_choice={"type": "any"}))
+        self.assertIn('tool_choice: type "tool" and "any"', self.err(tools=[tool], tool_choice={"type": "tool", "name": "t"}))
+        self.create(tools=[tool], tool_choice={"type": "auto"})
+        self.create(model="claude-haiku-5-5", tools=[tool], tool_choice={"type": "any"})
+        r = claude_sim.http_client().post("http://sim.local/v1/messages/count_tokens",
+                                          json={"model": MODEL, "messages": HI, "tools": [tool], "tool_choice": {"type": "any"}})
+        self.assertEqual(r.status_code, 400)
+
+    def test_sampling_params(self):
+        # anthropic 2.x has no temperature / top_p / top_k arguments, so send raw JSON
+        st, body = raw_post({"model": MODEL, "max_tokens": 50, "messages": HI, "temperature": 0})
+        self.assertEqual((st, body["error"]["type"]), (400, "invalid_request_error"))
+        self.assertIn("temperature", body["error"]["message"])
+        st, _ = raw_post({"model": "claude-sonnet-4-6", "max_tokens": 50, "messages": HI, "temperature": 0.2})
+        self.assertEqual(st, 200)
+        st, body = raw_post({"model": "claude-sonnet-4-6", "max_tokens": 50, "messages": HI, "temperature": 0.2, "top_p": 0.9})
+        self.assertEqual(st, 400)
+
+    def test_prefill(self):
+        msgs = HI + [{"role": "assistant", "content": "The answer is"}]
+        self.assertIn("This model does not support assistant message prefill.", self.err(messages=msgs))
+        self.create(model="claude-haiku-4-5", messages=msgs)
+
+    def test_tool_name_up_to_128_chars(self):
+        self.create(tools=[{"name": "t" * 128, "input_schema": {"type": "object"}}])
+        self.assertIn("1,128", self.err(tools=[{"name": "t" * 129, "input_schema": {"type": "object"}}]))
+
+    def test_max_tokens_zero_prewarms(self):
+        m = self.create(max_tokens=0)
+        self.assertEqual((m.content, m.stop_reason, m.usage.output_tokens), ([], "max_tokens", 0))
+
+    def test_usage_has_thinking_tokens_and_speed(self):
+        claude_sim.config.thinking = True
+        self.addCleanup(setattr, claude_sim.config, "thinking", False)
+        m = self.create(max_tokens=200)
+        self.assertEqual(m.usage.output_tokens_details.thinking_tokens, claude_sim.config.thinking_tokens)
+        self.assertEqual(m.usage.speed, "standard")
+
+    def test_forced_tool_skips_thinking(self):
+        claude_sim.config.thinking = True
+        self.addCleanup(setattr, claude_sim.config, "thinking", False)
+        claude_sim.register("t", lambda r: claude_sim.tool_use_response("t", {}))
+        m = self.create(model="claude-opus-5", tools=[{"name": "t", "input_schema": {"type": "object"}}], tool_choice={"type": "tool", "name": "t"})
+        self.assertEqual([b.type for b in m.content], ["tool_use"])
+
+    def test_mid_conversation_system_message(self):
+        ok = [{"role": "user", "content": "Hi"}, {"role": "system", "content": "Answer in French."}]
+        self.create(messages=ok)
+        self.create(messages=ok + [{"role": "assistant", "content": "Salut"}, {"role": "user", "content": "Again"}])
+        self.assertIn("role 'system' is not supported on this model", self.err(model="claude-sonnet-5", messages=ok))
+        st, body = raw_post({"model": MODEL, "max_tokens": 50, "messages": [{"role": "system", "content": "x"}, {"role": "user", "content": "Hi"}]})
+        self.assertEqual(st, 400)
+
+    def test_haiku45_output_cap(self):
+        st, body = raw_post({"model": "claude-haiku-4-5", "max_tokens": 100000, "messages": HI})
+        self.assertEqual(st, 400)
+        self.assertIn("64000", body["error"]["message"])
+        st, _ = raw_post({"model": MODEL, "max_tokens": 100000, "messages": HI})
+        self.assertEqual(st, 200)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
