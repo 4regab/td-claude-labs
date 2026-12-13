@@ -75,8 +75,9 @@ export function typeBlock(code, o = {}) {
   const lines = code.replace(/^\n+|\s+$/g, "").split("\n");
   const req = lines.filter(l => !isOpt(l)).length;
   const file = o.file || "main.py";
-  return `<div class="typeblock" data-total="${req}" data-goto="${o.goto === false ? "0" : "1"}">
-  <div class="tb-head"><span class="lbl">${ic("keyboard")}Type this in <code>${esc(file)}</code></span><span class="sp"></span><span class="tb-count tnum"><span class="tb-n">0</span> of ${req} lines</span>${o.goto === false ? "" : `<button class="btn btn-secondary btn-sm" type="button" data-act="goto">${ic("flag")}Go to the TODO line</button>`}</div>
+  return `<div class="typeblock" data-total="${req}" data-goto="${o.goto === false ? "0" : "1"}" data-code="${esc(lines.join("\n"))}">
+  <div class="tb-head"><span class="lbl">${ic("keyboard")}Type this in <code>${esc(file)}</code></span><span class="sp"></span><button class="tb-ib" type="button" data-act="tbcopy" aria-label="Copy this code" aria-expanded="false" title="Copy this code">${ic("copy")}</button>${o.goto === false ? "" : `<button class="tb-ib" type="button" data-act="goto" aria-label="Go to the TODO line" title="Go to the TODO line">${ic("flag")}</button>`}</div>
+  <div class="tb-ask" role="group" aria-label="Copy the code?" hidden><p><strong>Typing it is what makes it stick.</strong> Are you sure you want to copy it? Paste turns on for this task.</p><div class="tb-ask-b"><button class="btn btn-secondary btn-sm" type="button" data-act="tbkeep">Keep typing</button><button class="btn btn-primary btn-sm" type="button" data-act="tbyes">${ic("copy")}Yes, copy it</button></div></div>
   <div class="tb-meter"><i></i></div>
   <pre class="tb-body" aria-label="Code to type, ${req} lines">${lines.map(l => `<div class="tl" data-st="todo" data-opt="${isOpt(l)}" data-norm="${esc(norm(l))}"><span class="mk">${ic("check")}<span class="sr-only"></span></span><span class="tx">${l ? hlPy(l) : " "}</span></div>`).join("")}</pre>
   <div class="tb-foot">${ic("circle-check")}All lines typed</div>
@@ -287,7 +288,6 @@ export function createLab(cfg) {
         const st = ok ? "done" : "todo"; if (row.dataset.st !== st) { row.dataset.st = st; row.querySelector(".sr-only").textContent = ok ? "typed" : ""; }
         if (ok && row.dataset.opt !== "true") done++;
       });
-      block.querySelector(".tb-n").textContent = done;
       block.querySelector(".tb-meter i").style.transform = `scaleX(${total ? done / total : 0})`;
       const complete = total > 0 && done === total; if ((block.dataset.complete === "true") !== complete) { block.dataset.complete = String(complete); if (complete) $("#liveMsg").textContent = "All lines typed. Run it in the terminal."; }
     });
@@ -489,15 +489,16 @@ export function createLab(cfg) {
   function reqsHtml(n, t) {
     if (!t.requirements || !t.requirements.length) return "";
     const st = state.reqs[n] || [], k = i => st[i] === true ? "ok" : st[i] === false ? "bad" : "todo";
-    return `<div class="reqs" id="reqs"><div class="rq-head"><span class="lbl">${ic("list")}Requirements</span><span class="sp"></span>${t.todo ? `<button class="btn btn-secondary btn-sm" type="button" data-act="goto">${ic("flag")}Go to the TODO line</button>` : ""}</div>
+    return `<div class="reqs" id="reqs"><div class="rq-head"><span class="lbl">${ic("list")}Requirements</span><span class="sp"></span>${t.todo ? `<button class="tb-ib" type="button" data-act="goto" aria-label="Go to the TODO line" title="Go to the TODO line">${ic("flag")}</button>` : ""}</div>
       <ul>${t.requirements.map((r, i) => `<li data-st="${k(i)}"><span class="mk">${ic(k(i) === "ok" ? "circle-check" : k(i) === "bad" ? "circle-alert" : "circle")}</span><span>${r}${k(i) === "ok" ? '<span class="sr-only"> (met)</span>' : k(i) === "bad" ? '<span class="sr-only"> (not met yet)</span>' : ""}</span></li>`).join("")}</ul>
       <p class="rq-foot">${ic("code")}Write it your way. ${t.paste === false ? "" : "Paste is on for this task. "}The check runs your code and looks at what it does, not at the exact lines.</p></div>`;
   }
   function paintReqs() { const el = $("#reqs"); if (el) el.outerHTML = reqsHtml(state.current, tasks[state.current - 1]); }
+  const copyOk = new Set();   /* guided tasks where the learner confirmed "Yes, copy it": paste is on for that task */
   function applyMode() {
-    const t = tasks[state.current - 1], paste = isOpen(t) && t.paste !== false;
+    const t = tasks[state.current - 1], paste = (isOpen(t) && t.paste !== false) || copyOk.has(state.current);
     ed.setPasteAllowed(paste); term.allowPaste = paste;
-    $("#sbMode").textContent = isOpen(t) ? `Free editing, paste ${paste ? "on" : "off"}` : "Guided typing, paste off";
+    $("#sbMode").textContent = `${isOpen(t) ? "Free editing" : "Guided typing"}, paste ${paste ? "on" : "off"}`;
     $("#sbMode").dataset.mode = isOpen(t) ? "open" : "guided";
   }
 
@@ -541,6 +542,8 @@ export function createLab(cfg) {
     if (e.target.closest("#hintBtn")) { setHint($("#hintWrap").dataset.open !== "true"); save(); return; }
     if (e.target.closest("#solBtn")) { toggleSolution(); return; }
     if (e.target.closest("[data-act=goto]")) { goTodo(); return; }
+    const tbAct = e.target.closest("[data-act=tbcopy], [data-act=tbkeep], [data-act=tbyes]");
+    if (tbAct) { copyFlow(tbAct.closest(".typeblock"), tbAct.dataset.act); return; }
     if (e.target.closest("#pvLock")) {
       const n = state.current, p = tasks[n - 1].predict;
       const v = p.type === "text" ? $(`#pv${n}`).value : document.querySelector(`input[name=pv${n}]:checked`)?.value;
@@ -552,6 +555,17 @@ export function createLab(cfg) {
     if (cp) { const label = cp.lastElementChild; (navigator.clipboard ? navigator.clipboard.writeText(cp.dataset.copy) : Promise.reject()).then(() => { label.textContent = "Copied"; setTimeout(() => label.textContent = "Copy", 1500); }, () => { label.textContent = "Select and copy"; }); }
     if (e.target.closest("#dlBtn")) downloadMain();
   });
+  /* Copy a typeBlock: typing is the point, so the learner confirms first. Yes copies the code and turns paste on for this task. */
+  function copyFlow(block, act) {
+    const ask = $(".tb-ask", block), btn = $("[data-act=tbcopy]", block), open = v => { ask.hidden = !v; btn.setAttribute("aria-expanded", String(v)); };
+    if (act === "tbcopy") { const v = ask.hidden; open(v); if (v) $("[data-act=tbkeep]", ask).focus(); return; }
+    open(false); btn.focus();
+    if (act !== "tbyes") return;
+    copyOk.add(state.current); applyMode();
+    const done = okCopy => { btn.dataset.copied = String(okCopy); btn.innerHTML = ic(okCopy ? "check" : "copy"); $("#liveMsg").textContent = okCopy ? "Code copied. Paste is on in the editor for this task." : "Copy did not work here. Select the code and copy it. Paste is on for this task."; setTimeout(() => { btn.innerHTML = ic("copy"); delete btn.dataset.copied; }, 1600); };
+    (navigator.clipboard ? navigator.clipboard.writeText(block.dataset.code) : Promise.reject()).then(() => done(true), () => done(false));
+  }
+  taskScroll.addEventListener("keydown", e => { if (e.key === "Escape" && e.target.closest(".tb-ask")) { e.stopPropagation(); copyFlow(e.target.closest(".typeblock"), "tbkeep"); } });
   taskScroll.addEventListener("input", e => { if (e.target.id && /^q\d+$/.test(e.target.id)) answerChanged(+e.target.id.slice(1), e.target.value); });
   taskScroll.addEventListener("change", e => { if (e.target.name && /^q\d+$/.test(e.target.name)) answerChanged(+e.target.name.slice(1), e.target.value); });
   taskScroll.addEventListener("keydown", e => {

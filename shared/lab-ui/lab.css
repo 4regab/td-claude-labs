@@ -147,8 +147,21 @@ h1.task-title { font-family: var(--font-display); font-weight: 700; font-size: v
 .tb-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 8px 8px 14px; background: var(--sunken); border-bottom: 1px solid var(--line); font-size: var(--fs-xs); font-weight: 700; color: var(--ink-500); }
 .tb-head .lbl { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-700); }
 .tb-head .sp { flex: 1; }
-.tb-count { font-variant-numeric: tabular-nums; padding: 2px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line-strong); color: var(--ink-700); }
-.typeblock[data-complete="true"] .tb-count { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok); }
+/* icon-only header buttons (copy, go to the TODO line). The name is in aria-label and title. */
+.tb-ib { width: 32px; height: 32px; display: inline-grid; place-items: center; flex: none; padding: 0; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-700); cursor: pointer; transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
+.tb-ib .i { width: 16px; height: 16px; }
+.tb-ib:active { transform: scale(.97); }
+.tb-ib:focus-visible { outline: 2px solid var(--td-blue); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .tb-ib:hover { background: var(--sunken); border-color: var(--ink-300, var(--line-strong)); color: var(--ink-900); } }
+.tb-ib[aria-expanded="true"] { background: var(--td-orange-50); border-color: var(--td-orange); color: var(--td-orange-700); }
+.tb-ib[data-copied="true"] { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok); }
+.tb-ask { padding: 12px 14px; background: var(--td-orange-50); border-bottom: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-700); line-height: 1.5; transform-origin: top right; transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out); }
+@starting-style { .tb-ask { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.tb-ask p { margin: 0 0 10px; }
+.tb-ask strong { color: var(--ink-900); }
+.tb-ask-b { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+@media (pointer: coarse) { .tb-ib { width: 40px; height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .tb-ask { transition: none; } }
 .tb-meter { height: 3px; background: var(--line); }
 .tb-meter i { display: block; height: 100%; background: var(--td-orange); transform-origin: left; transform: scaleX(0); transition: transform 240ms var(--ease-out); }
 .typeblock[data-complete="true"] .tb-meter i { background: var(--ok); }
