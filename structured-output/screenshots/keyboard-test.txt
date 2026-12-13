@@ -1,0 +1,31 @@
+Tab order from the top of the page:
+  1. button: taskBtn
+  2. button: End lab
+  3. button: Copy this code
+  4. button: Insert into main.py
+  5. button: Copy: python main.py
+  6. button: Run in terminal
+  7. input: q1
+  8. button: hintBtn
+  9. button: solBtn
+ 10. button: moreCue
+ 11. button: checkBtn
+ 12. button: Previous task
+ 13. button: Next task
+ 14. button: ws-editor
+ 15. button: main.py
+ 16. button: scenarios.pyread-only
+Ctrl+` focuses: input: Terminal input. Type help to list commands.
+clicked the editor, focus in editor: true
+after Esc then Tab, focus: div: Resize terminal. Use the up and down arrow keys. (inside editor: false)
+Insert button via Enter: true
+Ctrl+Shift+Enter ran python main.py: true
+Ctrl+Enter checked task 1: pass
+task menu open, focus: button: Ask for JSON and see what goes wrongDone
+ArrowDown in the task list: button: 2Parse defensively
+Escape closes the menu, focus back on: button: taskBtn, expanded=false
+ArrowRight on the workspace tabs: selected = requests
+ArrowLeft: selected = editor
+terminal Tab completes: 'cat main.py '
+terminal ArrowUp shows the last command: 'python main.py'
+page errors: []

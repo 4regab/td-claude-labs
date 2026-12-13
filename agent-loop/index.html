@@ -1,0 +1,1590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build an agent loop by hand | Guided Lab demo</title>
+<meta name="description" content="Proposal demo of a guided, in-browser hands-on lab. Write a Claude agent loop with the real anthropic SDK in your browser. A built-in simulator answers, so no API key is needed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Colors follow Tutorials Dojo (see README.md). Light task panel, dark IDE workspace. */
+:root{
+  --navy:#122b46; --navy-2:#1b3a5c; --navy-3:#27496f;
+  --orange:#f09a3e; --orange-hover:#f6ab5c; --orange-50:#fff6ea;
+  --blue:#0063cc; --blue-50:#eaf3ff; --focus:#0063cc;
+  --ink:#1c2733; --ink-2:#4a596a; --line:#e3e8ee; --line-2:#cdd6e0; --bg:#f2f5f9; --white:#fff;
+  --ok:#0b7a52; --ok-bg:#e7f7ef; --ok-ink:#064d34; --bad:#b4232c; --bad-bg:#fdeced; --bad-ink:#7d1219;
+  --ide:#0f2237; --ide-2:#0b1a2b; --ide-3:#08131f; --ide-line:#1e3552; --ide-ink:#e6edf5; --ide-dim:#93a9c0;
+  --r-sm:8px; --r-md:12px;
+  --shadow:0 1px 2px rgb(18 43 70 / .06),0 4px 12px rgb(18 43 70 / .08);
+  --ease:cubic-bezier(.23,1,.32,1);
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow-x:hidden}
+body{font:400 16px/1.6 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,p{margin:0}
+code,pre,kbd{font-family:var(--mono)}
+button{font:inherit;color:inherit}
+a{color:var(--blue)}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+.dark :focus-visible,.topbar :focus-visible{--focus:#8cc2ff}
+.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.tnum{font-variant-numeric:tabular-nums}
+code,pre,kbd,.cm-editor,.term,.tin,.cmd,.txt,.field input,.field select,.field textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:none;font-weight:600;font-size:14px;line-height:1;white-space:nowrap;cursor:pointer;position:relative;transition:transform 120ms var(--ease),background-color 150ms,border-color 150ms,color 150ms}
+.btn:active:not([aria-disabled=true]){transform:scale(.96)}
+.btn[aria-disabled=true],.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--orange);color:var(--navy)}
+@media (hover:hover){.btn-primary:hover:not([aria-disabled=true]){background:var(--orange-hover)}}
+.btn-ok{background:var(--ok);color:#fff}
+@media (hover:hover){.btn-ok:hover:not([aria-disabled=true]){background:#096844}}
+.btn-secondary{background:#fff;border-color:var(--line-2);color:var(--navy)}
+@media (hover:hover){.btn-secondary:hover:not([aria-disabled=true]){background:#f4f7fb}}
+.btn-ghost{color:var(--ink-2);padding:0 10px}
+@media (hover:hover){.btn-ghost:hover:not([aria-disabled=true]){background:rgb(18 43 70 / .06);color:var(--navy)}}
+.btn-dark{background:rgb(255 255 255 / .08);border-color:rgb(255 255 255 / .16);color:#fff}
+@media (hover:hover){.btn-dark:hover:not([aria-disabled=true]){background:rgb(255 255 255 / .16)}}
+.btn-sm{height:28px;padding:0 10px;font-size:13px;gap:6px}
+.btn-icon{width:36px;padding:0}
+.btn-blue{background:var(--blue);color:#fff}
+@media (hover:hover){.btn-blue:hover:not([aria-disabled=true]){background:#0052ab}}
+/* tooltips (keyboard hints) */
+[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translate(-50%,4px);background:#0b1a2b;color:#fff;font:500 12px/1.3 var(--sans);padding:6px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 120ms,transform 120ms var(--ease);z-index:30;box-shadow:var(--shadow)}
+[data-tip][data-tip-down]::after{bottom:auto;top:calc(100% + 8px);transform:translate(-50%,-4px)}
+@media (hover:hover){[data-tip]:hover::after{opacity:1;transform:translate(-50%,0);transition-delay:350ms}}
+[data-tip]:focus-visible::after{opacity:1;transform:translate(-50%,0)}
+[data-tip-right]::after{left:auto;right:0;transform:translate(0,4px)}
+@media (hover:hover){[data-tip-right]:hover::after{transform:translate(0,0)}}
+[data-tip-right]:focus-visible::after{transform:translate(0,0)}
+kbd{font:500 11px var(--mono);background:rgb(255 255 255 / .16);border-radius:4px;padding:1px 5px;margin-left:4px}
+kbd.kh{font:500 11px var(--mono);border-radius:4px;padding:2px 6px;margin-left:6px}
+.btn-primary kbd.kh{background:rgb(18 43 70 / .14);color:var(--navy)}
+.btn-secondary kbd.kh{background:var(--bg);color:var(--ink-2)}
+kbd.k{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 1px var(--line-2);margin:0;font-size:12px}
+
+/* ---------- app shell ---------- */
+.app{overflow:hidden;overflow:clip;height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:52px minmax(0,1fr);position:relative}
+.topbar{display:flex;align-items:center;gap:20px;padding:0 16px;background:var(--navy);color:#fff;min-width:0}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 auto}
+.mark{width:28px;height:28px;border-radius:7px;background:var(--orange);color:var(--navy);font:700 13px var(--sans);display:grid;place-items:center;flex:none;letter-spacing:-.02em}
+.lab-title{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lab-title small{font-weight:400;color:#b9c9db;margin-left:8px;font-size:13px}
+.tb-group{display:flex;align-items:center;gap:16px;flex:none}
+.timer{display:flex;align-items:center;gap:8px;font:500 13px var(--mono);color:#dbe6f2}
+.timer .i{color:#9db3ca}
+.taskmenu{position:relative}
+.taskbtn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px 0 12px;border-radius:var(--r-sm);background:rgb(255 255 255 / .1);border:1px solid rgb(255 255 255 / .14);color:#fff;font-weight:600;font-size:13px;cursor:pointer;transition:background-color 150ms}
+@media (hover:hover){.taskbtn:hover{background:rgb(255 255 255 / .18)}}
+.progress{display:flex;align-items:center;gap:10px;font-size:13px;color:#dbe6f2}
+.progress .bar{width:104px;height:6px;border-radius:99px;background:rgb(255 255 255 / .18);overflow:hidden}
+.progress .bar i{display:block;height:100%;width:0;background:var(--orange);border-radius:99px;transition:width 400ms var(--ease)}
+.chip{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:99px;font-size:13px;font-weight:500;background:rgb(255 255 255 / .1);color:#fff;white-space:nowrap}
+.dot{width:16px;height:16px;border-radius:50%;background:#f7ba45;flex:none;display:inline-grid;place-items:center;font:700 10px/1 var(--sans);color:var(--ide-3)}
+.dot.ready{background:#1cd991}.dot.ready::after{content:"\2713"}
+.dot.error{background:#ff6b73}.dot.error::after{content:"!"}
+.dot.busy{background:none;border:2px solid rgb(255 255 255 / .3);border-top-color:var(--orange);animation:spin .8s linear infinite}
+.srv,.sb-srv{display:inline-flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}
+.srv-ico{width:14px;height:14px;flex:none;display:inline-grid;place-items:center;border-radius:50%;font:700 9px/1 var(--sans);color:var(--ide-3)}
+[data-s=off]>.srv-ico{box-shadow:inset 0 0 0 2px #93a9c0}
+[data-s=off]>.srv-ico::after{content:"";width:5px;height:5px;background:#93a9c0;border-radius:1px}
+[data-s=on]>.srv-ico{background:#1cd991}
+[data-s=on]>.srv-ico::after{content:"";border-left:6px solid var(--ide-3);border-top:4px solid transparent;border-bottom:4px solid transparent;margin-left:2px}
+[data-s=stale]>.srv-ico{background:#f7ba45}[data-s=stale]>.srv-ico::after{content:"!"}
+[data-s=err]>.srv-ico{background:#ff6b73}[data-s=err]>.srv-ico::after{content:"!"}
+[data-s=busy]>.srv-ico{border:2px solid rgb(255 255 255 / .3);border-top-color:var(--orange);animation:spin .8s linear infinite}
+.pop{position:absolute;top:calc(100% + 8px);z-index:40;background:#fff;color:var(--ink);border-radius:var(--r-md);box-shadow:0 8px 28px rgb(18 43 70 / .22),0 0 0 1px rgb(18 43 70 / .06);padding:8px;opacity:0;visibility:hidden;transform:translateY(-4px) scale(.98);transform-origin:top left;pointer-events:none;transition:opacity 160ms var(--ease),transform 160ms var(--ease),visibility 0s linear 160ms}
+.pop[data-open=true]{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition-delay:0s}
+.pop.right{right:0;left:auto;transform-origin:top right}
+.tasklist{list-style:none;margin:0;padding:0;width:320px}
+.tasklist button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:24px 1fr auto;gap:12px;align-items:center;width:100%;padding:8px 10px;border-radius:var(--r-sm);cursor:pointer;font-size:14px;color:var(--navy);font-weight:500}
+.tasklist button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+@media (hover:hover){.tasklist button:hover:not([aria-disabled=true]){background:var(--bg)}}
+.tasklist button[aria-current=step]{background:var(--orange-50)}
+.tasklist button[aria-disabled=true]{color:#5f6e7f;cursor:not-allowed}
+.tasklist .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--line);color:var(--navy)}
+.tasklist [data-done=true] .n{background:var(--ok);color:#fff}
+.tasklist .st{font-size:12px;color:var(--ink-2);font-weight:400}
+.endpop{width:300px;padding:16px}
+.endpop h2{font-size:15px;font-weight:600;color:var(--navy);margin-bottom:4px}
+.endpop p{font-size:14px;color:var(--ink-2);margin-bottom:16px;line-height:1.5}
+.endpop .row{display:flex;gap:8px;justify-content:flex-end}
+.btn-danger{background:var(--bad);color:#fff}
+@media (hover:hover){.btn-danger:hover{background:#951c24}}
+
+.main{display:grid;grid-template-columns:minmax(400px,36%) minmax(0,1fr);min-height:0;position:relative}
+
+/* ---------- task panel (left, light) ---------- */
+.task{background:var(--white);display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;box-shadow:1px 0 0 var(--line)}
+.task{font-size:15px;line-height:1.5}
+.task-scroll{flex:1;min-height:0;overflow:auto;padding:20px 28px 56px;scrollbar-gutter:stable}
+.task-body{max-width:70ch;animation:rise 220ms var(--ease)}
+.task-body.still{animation:none}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin-bottom:4px}
+.pill-done{display:inline-flex;align-items:center;gap:4px;font-size:12px;letter-spacing:0;text-transform:none;background:var(--ok-bg);color:var(--ok-ink);border-radius:99px;padding:1px 8px 1px 6px;font-weight:600}
+.task h1{font-size:23px;line-height:1.25;font-weight:650;letter-spacing:-.015em;color:var(--navy);margin-bottom:8px;outline:none}
+.ctx p{margin-bottom:8px}
+.ctx p:last-child{margin-bottom:0}
+code{font-size:.875em;background:rgb(18 43 70 / .07);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+.diagram{background:#f6f8fb;border-radius:var(--r-md);padding:6px 12px;margin:10px 0 0}
+.diagram svg{display:block;width:100%;height:auto;max-height:150px;margin:0 auto}
+/* code blocks in the instructions: copy, and run in the lab terminal */
+.cmd{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;background:var(--ide);color:var(--ide-ink);border-radius:var(--r-sm);padding:6px 6px 6px 12px;margin:8px 0 2px;font:400 13px/1.5 var(--mono)}
+.cmd code,.cmd pre{flex:1 1 150px;min-width:0;margin:0;background:none;padding:0;color:inherit;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd pre code{flex:none}
+.cmd.snip{align-items:flex-start;padding-top:8px}
+.cmd.block pre{flex-basis:100%}
+.cmd.block .cmd-act{flex-wrap:wrap;max-width:100%}
+.exp{font-size:13px;color:var(--ink-2);margin:6px 0 0}
+.explain{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--ink-2);display:flex;flex-direction:column;gap:3px}
+.bonus{margin:14px 0 0;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--line-2);background:#fff}
+.bonus summary{cursor:pointer;padding:10px 12px;font-weight:600;font-size:14px;color:var(--navy);border-radius:var(--r-sm)}
+.bonus summary:focus-visible{outline:2px solid var(--focus)}
+.bonus-body{padding:0 12px 12px;font-size:14px}
+.bonus-body p{margin:0}
+.cm-insline{box-shadow:inset 3px 0 0 #3ddc97;background:rgb(61 220 151 / .16)}
+.cmd-act{display:flex;gap:4px;margin-left:auto;flex:none}
+.cmd .btn{color:#cfe0f1}
+.cmd .btn-dark{color:#fff}
+.instr{margin-top:12px;padding:0 0 0 16px;border-left:3px solid var(--orange)}
+.instr[data-done=true]{border-left-color:var(--ok)}
+.instr h2{display:flex;align-items:center;gap:8px;font:650 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin-bottom:10px}
+.instr ol{list-style:none;margin:0;padding:0;counter-reset:a;display:flex;flex-direction:column;gap:10px}
+.instr ol>li{counter-increment:a;display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start}
+.instr ol>li::before{content:counter(a);width:22px;height:22px;border-radius:50%;background:var(--bg);color:var(--navy);box-shadow:inset 0 0 0 1px var(--line-2);font-size:12px;font-weight:700;display:grid;place-items:center;margin-top:1px;transition:background-color 200ms}
+.instr[data-done=true] ol>li::before{content:"";box-shadow:none;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/13px no-repeat}
+.q{margin:10px 0 0;padding:12px 0 0;border:0;min-width:0;background:linear-gradient(var(--line),var(--line)) top/100% 1px no-repeat}
+.q legend,.q .ql{display:block;font-weight:600;color:var(--navy);font-size:15px;padding:0;margin-bottom:6px}
+.q-note{font-size:13px;color:var(--ink-2);margin:8px 0 0}
+.opt{display:flex;align-items:center;gap:10px;padding:6px 12px;margin-top:6px;background:#fff;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--line-2);cursor:pointer;transition:box-shadow 150ms,background-color 150ms}
+.opt:has(input:checked){box-shadow:inset 0 0 0 2px var(--blue);background:var(--blue-50)}
+.opt:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+.opt input{accent-color:var(--blue);width:16px;height:16px;margin:0}
+.txt{width:100%;height:40px;border:0;border-radius:var(--r-sm);padding:0 12px;font:400 14px var(--mono);color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1px var(--line-2)}
+.txt:focus-visible{outline:2px solid var(--focus);outline-offset:0;box-shadow:none}
+/* result: inline, right under the question */
+.result{margin:14px 0 0;scroll-margin-bottom:20px}
+.result.fresh{animation:rise 200ms var(--ease)}
+.result-row{display:flex;gap:10px;align-items:flex-start;border-radius:var(--r-sm);padding:10px 8px 10px 12px;font-size:14px;line-height:1.5;border-left:4px solid}
+.result[data-state=pass] .result-row{background:var(--ok-bg);color:var(--ok-ink);border-color:var(--ok)}
+.result[data-state=fail] .result-row{background:var(--bad-bg);color:var(--bad-ink);border-color:var(--bad)}
+.result[data-state=info] .result-row{background:var(--blue-50);color:#0f3a6b;border-color:var(--blue)}
+.result-ico{margin-top:2px}
+.result-text{flex:1;min-width:0}
+.result-text strong{display:block;font-weight:650;font-size:14px}
+.result-text .rm{display:block;overflow-wrap:break-word}
+.result code{background:rgb(0 0 0 / .08)}
+.result-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.result .x{all:unset;cursor:pointer;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;flex:none}
+@media (hover:hover){.result .x:hover{background:rgb(0 0 0 / .08)}}
+.result .x:focus-visible{outline:2px solid var(--focus)}
+.help{display:flex;gap:4px;flex-wrap:wrap;margin:12px -10px 0;scroll-margin-bottom:16px}
+.hintbox{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 220ms var(--ease),opacity 180ms}
+.hintbox[data-open=true]{grid-template-rows:1fr;opacity:1}
+.hintbox>div{overflow:hidden}
+.hintbox .in{margin-top:10px;background:var(--blue-50);color:#0f3a6b;border-radius:var(--r-md);padding:12px 14px;display:flex;gap:12px;font-size:14px;line-height:1.55}
+.hintbox .in .i{margin-top:3px}
+.confirm{margin-top:12px;background:#f6f8fb;border-radius:var(--r-md);padding:14px 16px;font-size:14px}
+.confirm[hidden]{display:none}
+.confirm p{margin-bottom:12px}
+.confirm .row{display:flex;gap:8px}
+/* footer: fixed height, only Check / Previous / Next */
+.task-foot{flex:none;position:relative;height:72px;padding:0 16px;display:flex;align-items:center;background:#fff;box-shadow:0 -1px 0 var(--line)}
+.foot-row{display:flex;gap:8px;width:100%}
+.foot-row .btn{height:44px;font-size:15px}
+.foot-row .btn-check{flex:1}
+.foot-row .btn-icon{width:44px}
+.foot-row[data-done=true] .btn-check{flex:0 0 auto;font-size:14px}
+.foot-row[data-done=true] #nextBtn{flex:1}
+.more-cue{position:absolute;right:20px;bottom:84px;z-index:6;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 14px;border:0;border-radius:99px;background:var(--navy);color:#fff;font:600 12px var(--sans);cursor:pointer;box-shadow:var(--shadow)}
+.more-cue[hidden]{display:none}
+.toast{display:none}
+
+/* ---------- workspace (right, dark IDE) ---------- */
+.ws{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--ide-2);color:var(--ide-ink)}
+.ws-tabs{flex:none;display:flex;align-items:flex-end;gap:4px;padding:8px 12px 0;background:var(--ide-3);min-height:44px;box-shadow:0 1px 0 var(--ide-line)}
+.ws-tab{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:8px 8px 0 0;border:0;background:none;color:#a9bdd2;font-size:13px;font-weight:500;cursor:pointer;position:relative;transition:background-color 150ms,color 150ms}
+@media (hover:hover){.ws-tab:hover{color:#fff;background:rgb(255 255 255 / .05)}}
+.ws-tab[aria-selected=true]{color:#fff;font-weight:600;box-shadow:inset 0 -2px 0 var(--orange)}
+.ws-tab .badge{min-width:18px;height:18px;border-radius:99px;background:var(--orange);color:var(--navy);font-size:11px;font-weight:700;display:inline-grid;place-items:center;padding:0 5px}
+.ws-tab .badge[hidden]{display:none}
+.ws-tab .badge.dotb{min-width:8px;width:8px;height:8px;padding:0;background:#1cd991}
+.ws-spacer{flex:1}
+.ws-tabs .srv{align-self:center;font-size:12px;color:#e6edf5;padding-bottom:8px}
+.srvbar{display:none}
+.panels{flex:1;min-height:0;position:relative}
+.panel{position:absolute;inset:0;display:none;min-height:0}
+.panel[data-active=true]{display:flex}
+/* editor panel */
+#panel-editor{flex-direction:row}
+.explorer{flex:none;width:160px;background:var(--ide-3);padding:12px 8px;font-size:13px;overflow:auto}
+.explorer h2{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#8da4bc;padding:0 8px 8px}
+.explorer .folder{display:flex;align-items:center;gap:6px;padding:4px 8px;color:#c3d3e4;font-weight:500}
+.explorer ul{list-style:none;margin:0;padding:0 0 0 12px}
+.fbtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:5px 8px;border-radius:6px;color:#c3d3e4;cursor:pointer;font:400 13px var(--mono)}
+@media (hover:hover){.fbtn:hover{background:rgb(255 255 255 / .06)}}
+.fbtn[aria-current=true]{background:rgb(255 255 255 / .1);color:#fff}
+.fbtn:focus-visible{outline:2px solid #8cc2ff;outline-offset:-2px}
+.fbtn .ro{margin-left:auto;color:#8da4bc;display:inline-flex}.fbtn .ro .i{width:12px;height:12px}
+.ide{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(120px,1fr) 12px var(--term-h,38%);padding:0}
+.ide-top{min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--ide)}
+.etab-row{flex:none;display:flex;align-items:center;background:var(--ide-2);padding-right:8px;min-height:40px}
+.etabs{flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none}
+.etab{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 14px;color:#a9bdd2;font:400 13px var(--mono);background:none;border:0;cursor:pointer;position:relative;white-space:nowrap}
+.etab[aria-selected=true]{background:var(--ide);color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255 / .28)}
+@media (hover:hover){.etab:hover{color:#fff}}
+.etab .tagro{font:500 10px var(--sans);background:rgb(255 255 255 / .1);border-radius:4px;padding:1px 6px;color:#c3d3e4}
+.etab-actions{display:flex;gap:6px;padding-left:12px;flex:none}
+.rt{flex:none;display:grid;grid-template-rows:0fr;transition:grid-template-rows 220ms var(--ease)}
+.rt[data-show=true]{grid-template-rows:1fr}
+.rt>div{overflow:hidden}
+.rt-in{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:10px 16px;font-size:13px;background:rgb(255 255 255 / .05);color:#d5e2f0}
+.rt-in .bar{flex:1 1 120px;max-width:200px;height:6px;border-radius:99px;background:rgb(255 255 255 / .16);overflow:hidden}
+.rt-in .bar i{display:block;height:100%;width:0;background:var(--orange);border-radius:99px;transition-property:width;transition-timing-function:linear}
+.rt[data-kind=error] .rt-in{background:#4a1a22;color:#ffd5d8}
+.rt[data-kind=error] .bar,.rt[data-kind=ready] .bar{display:none}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid rgb(255 255 255 / .25);border-top-color:var(--orange);animation:spin .8s linear infinite;flex:none}
+.rt[data-kind=error] .spin{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.editor-host{flex:1;min-height:0;position:relative}
+.editor-host textarea{width:100%;height:100%;border:0;resize:none;background:var(--ide);color:var(--ide-ink);font:400 14px/1.65 var(--mono);padding:12px 16px;tab-size:4}
+.editor-host .cm-editor{height:100%}
+.cm-scroller{scrollbar-color:#34506f transparent}
+.cm-scroller::-webkit-scrollbar{width:10px;height:10px}
+.cm-scroller::-webkit-scrollbar-thumb{background:#34506f;border-radius:99px;border:2px solid transparent;background-clip:content-box}
+.cm-errline{box-shadow:inset 3px 0 0 #ff6b73;background:rgb(255 107 115 / .14)}
+.cm-errmark{color:#ff6b73;font-weight:700;padding:0 4px}
+.cm-errmsg{display:block;padding:4px 12px 6px 16px;background:#3d1a22;color:#ffc9cd;font:500 12.5px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:break-word;box-shadow:inset 3px 0 0 #ff6b73}
+.statusbar{flex:none;display:flex;align-items:center;gap:16px;height:26px;padding:0 12px;background:var(--ide-3);box-shadow:0 -1px 0 var(--ide-line);font:500 12px var(--sans);color:#b9c9db;white-space:nowrap;overflow:hidden}
+.statusbar .sp{flex:1}
+.sb-err{all:unset;cursor:pointer;color:#ffb3b8;font:600 12px var(--sans);padding:0 4px;border-radius:4px}
+.sb-err[hidden]{display:none}
+.sb-err:focus-visible{outline:2px solid #8cc2ff}
+.statusbar .sb-srv{font-size:12px;color:#e6edf5}
+.gutter{position:relative;background:var(--ide-3);cursor:row-resize;touch-action:none;outline:none}
+.gutter::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:4px;margin:-2px 0 0 -20px;border-radius:99px;background:#34506f;transition:background-color 150ms}
+@media (hover:hover){.gutter:hover::after{background:#5a7b9f}}
+.gutter:focus-visible::after{background:#8cc2ff}
+/* terminal */
+.term{min-height:0;background:var(--ide-3);display:flex;flex-direction:column;font:400 13px/1.6 var(--mono)}
+.term-head{flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;height:34px;font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#a9bdd2;background:var(--ide-3);box-shadow:0 1px 0 var(--ide-line)}
+.term-head .sp{flex:1}
+.term-head .btn{color:#c3d3e4;text-transform:none;letter-spacing:0}
+.term-body{flex:1;min-height:0;overflow:auto;padding:10px 16px 12px;cursor:text;color:#d5e2f0}
+.tout{white-space:pre-wrap;overflow-wrap:anywhere}
+.tout .ln{display:block}
+.tout .dim{color:#8da4bc}.tout .err{color:#ff9aa2}.tout .good{color:#7ee0a8}.tout .acc{color:#ffcf8a}.tout .cmdline{color:#fff}
+.ps1{color:#7ee0a8;white-space:nowrap}.ps1 b{color:#8ec5ff;font-weight:500}
+.prompt-row{display:flex;align-items:center;gap:8px}
+.tin{flex:1;min-width:0;background:none;border:0;outline:none;color:#fff;font:inherit;padding:0;caret-color:var(--orange)}
+.tin::placeholder{color:#7a91a9}
+.prompt-row[data-fg=true] .ps1{display:none}
+.prompt-row:focus-within .cursor-hint{display:none}
+/* light "app windows" in the workspace */
+.win{flex:1;min-width:0;flex-direction:column;background:var(--ide-2);color:var(--ide-ink)}
+#panel-inspector{padding:12px}
+.browser{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px rgb(255 255 255 / .08),0 12px 32px rgb(0 0 0 / .35)}
+.chrome{flex:none;display:flex;align-items:center;gap:14px;height:36px;padding:0 12px;background:#dfe5ec;box-shadow:0 1px 0 #cdd6e0}
+.dots{display:flex;gap:6px}
+.dots i{width:10px;height:10px;border-radius:50%;background:#ff6b73}
+.dots i:nth-child(2){background:#f7ba45}.dots i:nth-child(3){background:#1cd991}
+.addr{flex:1;max-width:440px;display:flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;background:#fff;font:500 12px var(--mono);color:var(--ink-2);min-width:0}
+.addr .i{width:12px;height:12px}
+.addr em{margin-left:auto;font:500 11px var(--sans);font-style:normal;color:#5f6e7f;white-space:nowrap}
+.panel.win[data-active=true]{display:flex}
+.win-bar{flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;height:48px;background:#f6f8fb;box-shadow:0 1px 0 var(--line)}
+.win-bar h2{font-size:14px;font-weight:650;color:var(--navy)}
+.win-bar .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--line);color:var(--ink-2)}
+.pill.on{background:var(--ok-bg);color:var(--ok-ink)}
+.pill.stale{background:#fff3d6;color:#6b4a00}
+.seg.msub{display:none;margin:0}
+.win-body{flex:1;min-height:0;overflow:auto;padding:16px 20px 24px;container-type:inline-size}
+.empty{max-width:46ch;margin:32px auto 0;text-align:center;color:var(--ink-2);font-size:15px}
+.empty strong{display:block;color:var(--navy);font-size:16px;margin-bottom:4px}
+.empty .btn{margin-top:16px}
+.seg{display:inline-flex;background:var(--bg);border-radius:var(--r-sm);padding:2px;gap:2px;margin-bottom:16px}
+.seg button{border:0;background:none;height:28px;padding:0 14px;border-radius:6px;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer;transition:background-color 150ms,color 150ms}
+.seg button[aria-checked=true]{background:#fff;color:var(--navy);font-weight:600;box-shadow:0 1px 2px rgb(18 43 70 / .12)}
+.igrid{display:grid;gap:24px}
+@container (min-width:680px){.igrid{grid-template-columns:minmax(260px,340px) minmax(0,1fr)}}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--navy);margin-bottom:4px}
+.field label .t{font:400 11px var(--mono);color:var(--ink-2);margin-left:8px}
+.field label .req{color:var(--bad)}
+.field input[type=text],.field input[type=number],.field select,.field textarea{width:100%;height:36px;border:0;border-radius:var(--r-sm);padding:0 10px;font:400 13px var(--mono);color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1px var(--line-2)}
+.field textarea{height:auto;padding:8px 10px}
+.field select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a596a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 10px center/16px no-repeat;padding-right:32px;cursor:pointer}
+.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{outline:2px solid var(--focus);outline-offset:0;box-shadow:none}
+.desc{font-size:14px;color:var(--ink-2);margin:0 0 16px;line-height:1.5}
+.rcard{border-radius:var(--r-md);box-shadow:inset 0 0 0 1px var(--line-2);overflow:hidden;animation:rise 200ms var(--ease)}
+.rcard .rh{display:flex;align-items:center;gap:8px;padding:8px 14px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase}
+.rcard .rh.good{background:var(--ok-bg);color:var(--ok-ink)}.rcard .rh.bad{background:var(--bad-bg);color:var(--bad-ink)}
+.rcard pre{white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;margin:0;padding:8px 14px 12px;font-size:13px;line-height:1.6;overflow:auto;max-height:220px;background:#fbfcfd}
+.rsec+.rsec{box-shadow:0 -1px 0 var(--line)}
+.rlab{font:600 11px var(--mono);color:var(--ink-2);padding:8px 14px 0;background:#fbfcfd}
+.hist{list-style:none;margin:16px 0 0;padding:0;font-size:13px}
+.hist ul{list-style:none;margin:0;padding:0}
+.q-note:empty{display:none}
+.tlink{all:unset;color:#8ec5ff;text-decoration:underline;cursor:pointer}
+.tlink:focus-visible{outline:2px solid #8cc2ff;outline-offset:1px;border-radius:2px}
+.hist h3{font:650 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin:0 0 6px}
+.hist li{display:flex;gap:8px;align-items:center;padding:4px 0;color:var(--ink-2);box-shadow:0 1px 0 var(--line)}
+.hist code{color:var(--navy)}
+.hist .st{margin-left:auto;font-weight:600;white-space:nowrap}
+.rph{border-radius:var(--r-md);background:var(--bg);padding:32px 20px;text-align:center;color:var(--ink-2);font-size:14px}
+details.schema{margin-top:16px;font-size:14px}
+details.schema summary{cursor:pointer;font-weight:600;color:var(--navy);padding:4px 0}
+details.schema pre{margin:8px 0 0;background:var(--bg);border-radius:var(--r-sm);padding:12px;font-size:12px;overflow:auto;max-height:200px}
+.itemrow+.itemrow{margin-top:20px}
+/* messages (dark, like a dev log) */
+.dark-win .win-bar{background:var(--ide-3);box-shadow:0 1px 0 var(--ide-line)}
+.dark-win .win-bar h2{color:#fff}
+.dark-win .pill{background:#1e3552;color:#cfe0f1}
+.dark-win .btn-ghost{color:#c3d3e4}
+@media (hover:hover){.dark-win .btn-ghost:hover:not([aria-disabled=true]){background:rgb(255 255 255 / .08);color:#fff}}
+.dark-win .win-body{background:var(--ide-2)}
+.dark-win .empty{color:#b9c9db}
+.dark-win .empty strong{color:#fff}
+.dark-win code{background:rgb(255 255 255 / .1)}
+.dark-win .seg{background:var(--ide-3)}
+.dark-win .seg button{color:#b9c9db}
+.dark-win .seg button[aria-checked=true]{background:#1e3552;color:#fff;box-shadow:none}
+.dark-win .msg{background:var(--ide);box-shadow:inset 0 0 0 1px var(--ide-line)}
+.dark-win .msg .method{color:#fff}
+.dark-win .msg .sub{color:#93a9c0}
+.dark-win .msg.c2s .dir{color:#8ec5ff}.dark-win .msg.s2c .dir{color:#7ee0a8}.dark-win .msg.err .dir{color:#ff9aa2}
+.dark-win .msg pre{background:var(--ide-3);color:#d5e2f0}
+.dark-win .msg[open] summary,.dark-win .msg details[open] summary{box-shadow:0 1px 0 var(--ide-line)}
+ul.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.msg{border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--line)}
+.msg summary{cursor:pointer;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding:8px 12px;font-size:13px;list-style:none}
+.msg summary::-webkit-details-marker{display:none}
+.msg .dir{display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:12px;min-width:132px}
+.msg.c2s .dir{color:var(--blue)}.msg.s2c .dir{color:var(--ok)}.msg.err .dir{color:var(--bad)}
+.msg .method{font:600 13px var(--mono);color:var(--navy)}
+.msg .sub{color:var(--ink-2);font-size:12px}
+.msg pre{margin:0;padding:12px;background:#f6f8fb;font-size:12px;overflow:auto;max-height:260px;border-radius:0 0 var(--r-sm) var(--r-sm)}
+.msg[open] summary,.msg details[open] summary{box-shadow:0 1px 0 var(--line)}
+/* finish / end overlay */
+.codeblock pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.finish{position:absolute;inset:52px 0 0;background:var(--bg);overflow:auto;z-index:20;padding:48px 32px 64px;animation:rise 260ms var(--ease)}
+.finish[hidden]{display:none}
+.fin{max-width:1040px;margin:0 auto}
+.fin .eyebrow{color:var(--ok)}
+.fin h1{font-size:34px;line-height:1.2;font-weight:700;letter-spacing:-.02em;color:var(--navy);margin-bottom:12px}
+.fin .lead{font-size:18px;color:var(--ink-2);max-width:60ch;margin-bottom:24px}
+.fin .stats{display:flex;gap:32px;margin-bottom:32px;flex-wrap:wrap}
+.fin .stats div{font-size:13px;color:var(--ink-2)}
+.fin .stats b{display:block;font-size:20px;color:var(--navy);font-weight:650}
+.fin-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+.fin h2{font-size:16px;font-weight:650;color:var(--navy);margin:0 0 12px}
+.fin section+section{margin-top:32px}
+.built{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.built li{display:flex;gap:12px;align-items:flex-start;font-size:15px}
+.built .i{color:var(--ok);margin-top:4px}
+.built li[data-done=false]{color:#5f6e7f}
+.built li[data-done=false] .i{color:#b3bfcc}
+.codeblock{background:var(--ide);color:var(--ide-ink);border-radius:var(--r-md);overflow:hidden}
+.codeblock header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 16px;background:var(--ide-2);font:400 12px var(--mono);color:#a9bdd2}
+.codeblock header .sp{flex:1}
+.codeblock header .btn{color:#cfe0f1}
+.codeblock pre{margin:0;padding:14px 16px;font-size:12.5px;line-height:1.65;overflow:auto;max-height:340px}
+.next-links{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.next-links a{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fff;border-radius:var(--r-sm);box-shadow:var(--shadow);text-decoration:none;font-weight:600;font-size:15px;color:var(--navy)}
+.next-links a span{display:block;font-weight:400;font-size:13px;color:var(--ink-2)}
+.next-links a>div{flex:1}
+@media (hover:hover){.next-links a:hover{box-shadow:var(--shadow),inset 0 0 0 1px var(--blue)}}
+.fin .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.fin .actions .btn{height:40px}
+
+/* mobile tab bar (hidden on desktop) */
+.mtabs{display:none}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .spin,.dot.busy,[data-s=busy]>.srv-ico{animation:none!important}
+}
+
+/* ---------- narrow desktop ---------- */
+@media (max-width:1180px){
+  .lab-title small{display:none}
+  .progress .bar{width:64px}
+  .explorer{width:44px;padding:12px 4px}
+  .explorer h2,.explorer .folder,.fbtn .ro{display:none}
+  .fbtn{font-size:0;justify-content:center;padding:8px 0}
+  .fbtn .i{width:18px;height:18px}
+}
+/* ---------- tablet / phone: one column ---------- */
+@media (max-width:1023px){
+  .app{grid-template-rows:52px 44px 40px minmax(0,1fr)}
+  .srvbar{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--ide-3);color:#e6edf5;box-shadow:0 1px 0 var(--ide-line);font-size:13px;min-width:0}
+  .srvbar .sp{flex:1}
+  .srvbar .srv{overflow:hidden;text-overflow:ellipsis}
+  .srvbar .btn{min-height:32px}
+  .topbar{gap:12px;padding:0 12px}
+  .lab-title,.progress .bar,.timer .i{display:none}
+  .progress{font-size:12px}
+  .tb-group{gap:10px}
+  .brand{flex:0 0 auto}
+  .taskmenu{flex:none;position:static}
+  .topbar{position:relative}
+  .pop,.pop.right{left:12px;right:12px;width:auto;transform-origin:top center}
+  .tasklist,.endpop{width:auto}
+  .mtabs{display:flex;background:var(--navy-2);padding:0 8px;gap:2px}
+  .mtab{flex:1;border:0;background:none;color:#b9c9db;font-size:14px;font-weight:600;height:44px;cursor:pointer;position:relative}
+  .mtab[aria-selected=true]{color:#fff;box-shadow:inset 0 -3px 0 var(--orange)}
+  .mtab .badge{position:absolute;top:8px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--orange)}
+  .mtab .badge[hidden]{display:none}
+  .main{display:flex;flex-direction:column;position:relative}
+  .task{display:contents}
+  .task-scroll{display:none;padding:16px 16px 56px}
+  .main[data-m=task] .task-scroll{display:block;flex:1;background:#fff}
+  .task-foot{order:9;position:relative;z-index:5;height:calc(72px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+  .more-cue{bottom:calc(84px + env(safe-area-inset-bottom,0px));right:16px}
+  .statusbar .sb-srv{display:none}
+  .toast{display:flex;align-items:center;gap:10px;position:absolute;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:12;padding:10px 10px 10px 12px;border-radius:var(--r-sm);background:var(--navy);color:#fff;font-size:14px;box-shadow:0 8px 24px rgb(0 0 0 / .35);border-left:4px solid var(--orange)}
+  .toast[data-k=pass]{border-color:#1cd991}.toast[data-k=fail]{border-color:#ff6b73}
+  .toast[hidden]{display:none}
+  .toast span{flex:1;min-width:0}
+  #panel-inspector{padding:8px}
+  .chrome{height:32px}
+  .addr em{display:none}
+  kbd.kh{display:none}
+  .ws{flex:1;display:none}
+  .main:not([data-m=task]) .ws{display:flex}
+  .ws-tabs{display:none}
+  .panels{flex:1}
+  .panel,.panel[data-active=true]{display:none}
+  .main[data-m=editor] #panel-editor,.main[data-m=terminal] #panel-editor{display:flex}
+  .main[data-m=requests] #panel-requests[data-active=true]{display:flex}
+  .explorer{display:none}
+  .ide{grid-template-rows:minmax(0,1fr);}
+  .gutter{display:none}
+  .main[data-m=editor] .term{display:none}
+  .main[data-m=terminal] .ide-top{display:none}
+  .seg.msub{display:inline-flex}
+  .win-bar{height:auto;min-height:48px;flex-wrap:wrap;padding:8px 12px;gap:8px}
+  .win-body{padding:12px 12px 20px}
+  .btn{min-height:44px}
+  .btn-sm{min-height:36px}
+  [data-tip]::after{display:none}
+  .finish{padding:28px 16px 40px;inset:136px 0 0}
+  .fin-grid{grid-template-columns:minmax(0,1fr)}
+  .fin,.fin-grid>div{min-width:0}
+  .fin .stats{gap:20px}
+  .fin h1{font-size:28px}
+  .term-body{padding-bottom:16px}
+}
+@media (min-width:1024px) and (max-height:850px){
+  .task-scroll{padding-top:14px}
+  .task h1{font-size:21px;margin-bottom:6px}
+  .diagram svg{max-height:112px}
+  .instr h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
+  .instr{margin-top:10px}
+}
+@media (max-width:520px){
+  .sb-opt{display:none}
+  .progress{display:none}
+  .term{font-size:12px}
+  .tb-group{gap:8px;margin-left:auto}
+  .timer{font-size:12px}
+  .chip .ct,.endlab-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .chip{padding:0 8px}
+  #endBtn{padding:0 10px}
+  .task h1{font-size:23px}
+}
+/* ---------- agent-loop additions ---------- */
+.simnote{flex:none;display:flex;gap:8px;align-items:flex-start;padding:7px 14px;background:#0b1a2b;box-shadow:0 1px 0 var(--ide-line);color:#cfe0f1;font-size:12.5px;line-height:1.45}
+.simnote .i{margin-top:2px;color:var(--orange);width:14px;height:14px}
+.dark-win .rlab{background:none;color:#93a9c0;padding:10px 12px 0}
+.dark-win .msg pre{border-radius:0 0 var(--r-sm) var(--r-sm)}
+.msg .badge-s{font:600 11px var(--mono);border-radius:99px;padding:1px 8px;background:#1e3552;color:#7ee0a8;white-space:nowrap}
+.msg .badge-s.bad{color:#ff9aa2;background:#3d1a22}
+.msg .dir{min-width:96px}
+.msg .method{font-size:12.5px}
+.msg.c2s .dir{color:#8ec5ff}
+.exp code{background:rgb(18 43 70 / .07)}
+@media (max-width:1023px){
+  .main:not([data-m=requests]) #simnote{display:none}
+  #panel-requests{flex-direction:column}
+}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
+  <symbol id="i-square" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="2"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+</svg>
+
+
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">TD</span>
+      <span class="lab-title">Build an agent loop by hand<small>Guided lab</small></span>
+    </div>
+    <div class="tb-group">
+      <div class="timer" role="timer" aria-label="Lab time"><svg class="i"><use href="#i-clock"/></svg><span id="timerTxt" class="tnum">00:00:00</span></div>
+      <div class="taskmenu">
+        <button class="taskbtn" id="taskBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="taskPop"><span id="taskLabel" class="tnum">Task 1 of 7</span><svg class="i"><use href="#i-down"/></svg></button>
+        <div class="pop" id="taskPop" data-open="false"><ul class="tasklist" id="taskList"></ul></div>
+      </div>
+      <div class="progress"><div class="bar" id="progBar" role="progressbar" aria-label="Lab progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progFill"></i></div><span id="progTxt" class="tnum">0%</span></div>
+      <div class="chip" id="chip" role="status"><span class="dot busy" id="chipDot" aria-hidden="true"></span><span class="ct" id="chipTxt">Starting Python...</span></div>
+      <div class="taskmenu">
+        <button class="btn btn-dark btn-sm" id="endBtn" type="button" aria-label="End lab" aria-haspopup="dialog" aria-expanded="false" aria-controls="endPop"><svg class="i"><use href="#i-power"/></svg><span class="endlab-txt">End lab</span></button>
+        <div class="pop right endpop" id="endPop" role="dialog" aria-labelledby="endTitle" data-open="false">
+          <h2 id="endTitle">End this lab?</h2>
+          <p>You see a summary of what you finished. Your code stays in this tab until you close it.</p>
+          <div class="row"><button class="btn btn-secondary btn-sm" id="endCancel" type="button">Keep working</button><button class="btn btn-danger btn-sm" id="endConfirm" type="button">End lab</button></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mtabs" role="tablist" aria-label="Lab sections" id="mtabs">
+    <button class="mtab" role="tab" id="mt-task" data-m="task" aria-selected="true" type="button">Task</button>
+    <button class="mtab" role="tab" id="mt-editor" data-m="editor" aria-selected="false" tabindex="-1" type="button">Editor</button>
+    <button class="mtab" role="tab" id="mt-terminal" data-m="terminal" aria-selected="false" tabindex="-1" type="button">Terminal</button>
+    <button class="mtab" role="tab" id="mt-requests" data-m="requests" aria-selected="false" tabindex="-1" type="button">Requests<span class="badge" id="mbadge" hidden></span></button>
+  </nav>
+
+  <div class="srvbar" id="srvBar"><span class="srv" id="srvM" data-s="off"><span class="srv-ico" aria-hidden="true"></span><span class="srv-txt" id="srvMTxt">Not run yet</span></span><span class="sp"></span><button class="btn btn-dark btn-sm srv-act" id="srvMAct" type="button" hidden>Run</button></div>
+
+  <main class="main" id="main" data-m="task">
+    <!-- ============ left: task panel ============ -->
+    <section class="task" aria-label="Task">
+      <div class="task-scroll" id="taskScroll" tabindex="-1"></div>
+      <div class="sr-only" id="liveMsg" role="status" aria-live="polite" aria-atomic="true"></div>
+      <button class="more-cue" id="moreCue" type="button" hidden>More below<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
+      <div class="task-foot">
+        <span class="sr-only" id="checkWhy"></span>
+        <div class="foot-row" id="footRow" data-done="false">
+          <button class="btn btn-primary btn-check" id="checkBtn" type="button" aria-keyshortcuts="Control+Enter" aria-describedby="checkWhy"><svg class="i" aria-hidden="true"><use href="#i-circle-check"/></svg><span id="checkLabel">Check</span><kbd class="kh" id="checkKbd" aria-hidden="true">Ctrl+Enter</kbd></button>
+          <button class="btn btn-secondary btn-icon" id="prevBtn" type="button" aria-label="Previous task"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
+          <button class="btn btn-secondary" id="nextBtn" type="button" aria-label="Next task"><span id="nextLabel">Next</span><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
+        </div>
+      </div>
+    </section>
+    <!-- ============ right: workspace ============ -->
+    <section class="ws dark" aria-label="Lab workspace">
+      <div class="ws-tabs" role="tablist" aria-label="Workspace" id="wsTabs">
+        <button class="ws-tab" role="tab" id="ws-editor" data-ws="editor" aria-selected="true" aria-controls="panel-editor" type="button"><svg class="i"><use href="#i-code"/></svg>Editor and terminal</button>
+        <button class="ws-tab" role="tab" id="ws-requests" data-ws="requests" aria-selected="false" tabindex="-1" aria-controls="panel-requests" type="button">Requests<span class="badge" id="msgBadge" hidden>0</span></button>
+        <span class="ws-spacer"></span>
+        <span class="srv" id="srv" data-s="off"><span class="srv-ico" aria-hidden="true"></span><span class="srv-txt" id="srvTxt">Not run yet</span></span>
+      </div>
+      <p class="simnote" id="simnote"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><span>Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.</span></p>
+      <div class="panels">
+        <!-- editor + terminal -->
+        <div class="panel" id="panel-editor" role="tabpanel" aria-labelledby="ws-editor" data-active="true">
+          <nav class="explorer" aria-label="Files">
+            <h2>Explorer</h2>
+            <div class="folder"><svg class="i"><use href="#i-folder"/></svg>study-agent</div>
+            <ul id="fileList"></ul>
+          </nav>
+          <div class="ide" id="ide">
+            <div class="ide-top">
+              <div class="etab-row"><div class="etabs" id="etabs" role="tablist" aria-label="Open files"></div><div class="etab-actions" id="eactions"></div></div>
+              <div class="rt" id="rt" data-show="true" data-kind="busy"><div><div class="rt-in"><span class="spin" aria-hidden="true"></span><span id="rtTxt" role="status">Loading Python...</span><span class="bar" id="rtBar" role="progressbar" aria-label="Lab setup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rtFill"></i></span><button class="btn btn-dark btn-sm" id="rtRetry" type="button" hidden>Try again</button></div></div></div>
+              <div class="editor-host" id="editorHost"><textarea id="fallback" aria-label="Python code for main.py. Press Escape then Tab to leave the editor." spellcheck="false"></textarea></div>
+              <div class="statusbar" id="statusbar" aria-label="Editor status"><span id="sbFile">main.py</span><span id="sbPos" class="tnum">Ln 1, Col 1</span><span class="sb-opt">Spaces: 4</span><span class="sb-opt">Python 3.13</span><span class="sp"></span><button class="sb-err" id="sbErr" type="button" hidden></button><span class="sb-srv" id="sbSrv" data-s="off"><span class="srv-ico" aria-hidden="true"></span><span id="sbSrvTxt">Not run yet</span></span></div>
+            </div>
+            <div class="gutter" id="gutter" role="separator" aria-orientation="horizontal" aria-label="Resize terminal. Use the up and down arrow keys." tabindex="0"></div>
+            <div class="term" id="term" aria-label="Terminal">
+              <div class="term-head">
+                <svg class="i"><use href="#i-term"/></svg><span>Terminal</span><span class="sp"></span>
+                <button class="btn btn-ghost btn-sm btn-icon" id="clearBtn" type="button" aria-label="Clear terminal" data-tip="Clear terminal" data-tip-right style="width:28px"><svg class="i"><use href="#i-trash"/></svg></button>
+              </div>
+              <div class="term-body" id="termBody">
+                <div class="tout" id="tout" role="log" aria-live="polite" aria-label="Terminal output"></div>
+                <div class="prompt-row" id="promptRow"><span class="ps1" id="ps1"><span>learner@lab</span>:<b>~/study-agent</b>$</span><input class="tin" id="tin" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Terminal input. Type help to list commands." placeholder="Waiting for the runtime..."></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- requests -->
+        <div class="panel win dark-win" id="panel-requests" role="tabpanel" aria-labelledby="ws-requests" data-active="false">
+          <div class="win-bar"><h2>Requests</h2><span class="pill" id="logCount">0 requests</span><span class="sp"></span>
+            <button class="btn btn-ghost btn-sm" id="logToggle" type="button">Expand all</button>
+            <button class="btn btn-ghost btn-sm" id="logClear" type="button">Clear</button></div>
+          <div class="win-body" id="logBody"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" data-k="" role="status" hidden><span id="toastTxt"></span><button class="btn btn-dark btn-sm" id="toastGo" type="button">View task</button></div>
+  <section class="finish" id="finish" hidden aria-labelledby="finTitle"></section>
+</div>
+
+<script type="module">
+/* CodeMirror 6 from esm.sh. If it fails to load, the page keeps a plain textarea. */
+const V = {state: "6.7.6", view: "6.44.3", language: "6.13.1", commands: "6.11.2", py: "6.2.1", hl: "1.2.5"};
+try {
+  const [S, W, L, C, P, H] = await Promise.all([
+    import(`https://esm.sh/@codemirror/state@${V.state}`), import(`https://esm.sh/@codemirror/view@${V.view}`),
+    import(`https://esm.sh/@codemirror/language@${V.language}`), import(`https://esm.sh/@codemirror/commands@${V.commands}`),
+    import(`https://esm.sh/@codemirror/lang-python@${V.py}`), import(`https://esm.sh/@lezer/highlight@${V.hl}`)]);
+  window.__cm = {S, W, L, C, P, H};
+  window.dispatchEvent(new Event("cm-ready"));
+} catch (e) { console.warn("CodeMirror did not load, using a plain editor.", e); window.dispatchEvent(new Event("cm-failed")); }
+</script>
+<script type="module">
+import { bootPyodide } from "../shared/pyodide-boot.js";
+const PYODIDE_VERSION = "0.29.3", ANTHROPIC_VERSION = "2.20.0";
+const LD = {"STARTER1": "# Task 1 is reading only.\n# You start writing code in task 2.\n", "TOOLS_SNIP": "TOOLS = [\n    {\n        \"name\": \"get_exam_info\",\n        \"description\": (\n            \"Look up one exam by its code, for example SAA-C03. \"\n            \"Returns the exam name, the number of questions and the minutes. \"\n            \"Use it when the user asks about the length or format of an exam. \"\n            \"It does not know exam dates.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example SAA-C03.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n    {\n        \"name\": \"days_until_exam\",\n        \"description\": (\n            \"Count the days from today until the booked date of one exam. \"\n            \"Returns the exam date and the number of days. \"\n            \"Use it when the user asks when an exam is or how many days are left. \"\n            \"It returns an error when no date is booked.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example CLF-C02.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n]", "FIRST_SNIP": "messages = [{\"role\": \"user\", \"content\": \"How many minutes is the SAA-C03 exam?\"}]\n\nresponse = client.messages.create(\n    model=MODEL,\n    max_tokens=1024,\n    tools=TOOLS,\n    messages=messages,\n)\n\nprint(\"stop_reason:\", response.stop_reason)\nfor block in response.content:\n    if block.type == \"text\":\n        print(\"text:\", block.text)\n    elif block.type == \"tool_use\":\n        print(\"tool_use:\", block.name, block.input)", "RUN_TOOL_SNIP": "def run_tool(name, tool_input):\n    if name == \"get_exam_info\":\n        return get_exam_info(**tool_input)\n    if name == \"days_until_exam\":\n        return days_until_exam(**tool_input)\n    raise ValueError(f\"Unknown tool: {name}\")", "SEND_SNIP": "tool_use = next(b for b in response.content if b.type == \"tool_use\")\nresult = run_tool(tool_use.name, tool_use.input)\n\nmessages.append({\"role\": \"assistant\", \"content\": response.content})\nmessages.append({\n    \"role\": \"user\",\n    \"content\": [\n        {\n            \"type\": \"tool_result\",\n            \"tool_use_id\": tool_use.id,\n            \"content\": json.dumps(result),\n        }\n    ],\n})\n\nresponse = client.messages.create(\n    model=MODEL,\n    max_tokens=1024,\n    tools=TOOLS,\n    messages=messages,\n)\nprint(\"stop_reason:\", response.stop_reason)\nprint(\"text:\", response.content[0].text)", "MTR_SAFE": "def make_tool_result(block):\n    try:\n        result = run_tool(block.name, block.input)\n        return {\n            \"type\": \"tool_result\",\n            \"tool_use_id\": block.id,\n            \"content\": json.dumps(result),\n        }\n    except Exception as error:\n        return {\n            \"type\": \"tool_result\",\n            \"tool_use_id\": block.id,\n            \"content\": f\"Error: {error}\",\n            \"is_error\": True,\n        }", "AGENT_PARTS_4": "def make_tool_result(block):\n    result = run_tool(block.name, block.input)\n    return {\n        \"type\": \"tool_result\",\n        \"tool_use_id\": block.id,\n        \"content\": json.dumps(result),\n    }\n\n\ndef run_agent(question):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    response = client.messages.create(\n        model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages\n    )\n    print(f\"stop_reason: {response.stop_reason}\")\n\n    while response.stop_reason == \"tool_use\":\n        messages.append({\"role\": \"assistant\", \"content\": response.content})\n        results = [\n            make_tool_result(block)\n            for block in response.content\n            if block.type == \"tool_use\"\n        ]\n        messages.append({\"role\": \"user\", \"content\": results})\n\n        response = client.messages.create(\n            model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages\n        )\n        print(f\"stop_reason: {response.stop_reason}\")\n\n    return \"\".join(b.text for b in response.content if b.type == \"text\")", "AGENT_LIMIT": "MAX_TURNS = 5\n\n\ndef run_agent(question):\n    messages = [{\"role\": \"user\", \"content\": question}]\n\n    for turn in range(1, MAX_TURNS + 1):\n        response = client.messages.create(\n            model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages\n        )\n        print(f\"turn {turn}: stop_reason={response.stop_reason}\")\n\n        if response.stop_reason != \"tool_use\":\n            return \"\".join(b.text for b in response.content if b.type == \"text\")\n\n        messages.append({\"role\": \"assistant\", \"content\": response.content})\n        results = [\n            make_tool_result(block)\n            for block in response.content\n            if block.type == \"tool_use\"\n        ]\n        messages.append({\"role\": \"user\", \"content\": results})\n\n    return f\"Stopped after {MAX_TURNS} turns without a final answer.\"", "MAIN4_SNIP": "if __name__ == \"__main__\":\n    print(run_agent(\"How long is the CLF-C02 exam, and how many days until I sit it?\"))", "STARTER2": "# Study helper agent. You build the loop one step at a time.\nimport json\nfrom datetime import date\n\nimport anthropic\n\n# In the lab this client talks to a built-in Claude simulator.\n# On your own machine the same line uses your ANTHROPIC_API_KEY.\nclient = anthropic.Anthropic()\nMODEL = \"claude-sonnet-5-5\"\nTODAY = date(2026, 3, 1)  # fixed, so every run gives the same answer\n\n# Sample data. Check the official exam pages before you rely on it.\nEXAMS = {\n    \"SAA-C03\": {\n        \"name\": \"AWS Certified Solutions Architect - Associate\",\n        \"questions\": 65,\n        \"minutes\": 130,\n    },\n    \"CLF-C02\": {\n        \"name\": \"AWS Certified Cloud Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n    \"AIF-C01\": {\n        \"name\": \"AWS Certified AI Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n}\nEXAM_DATES = {\"SAA-C03\": \"2026-05-15\", \"CLF-C02\": \"2026-04-20\"}\n\n\ndef get_exam_info(code):\n    if code not in EXAMS:\n        raise ValueError(f\"Unknown exam code: {code}\")\n    return EXAMS[code]\n\n\ndef days_until_exam(code):\n    if code not in EXAM_DATES:\n        raise ValueError(f\"No exam date is booked for {code}. Try again.\")\n    exam_date = date.fromisoformat(EXAM_DATES[code])\n    return {\"code\": code, \"exam_date\": EXAM_DATES[code], \"days\": (exam_date - TODAY).days}\n\n\n# TODO 2a: add the tool definitions here\n\n# TODO 2b: add the first request here\n", "SOL2": "# Study helper agent. You build the loop one step at a time.\nimport json\nfrom datetime import date\n\nimport anthropic\n\n# In the lab this client talks to a built-in Claude simulator.\n# On your own machine the same line uses your ANTHROPIC_API_KEY.\nclient = anthropic.Anthropic()\nMODEL = \"claude-sonnet-5-5\"\nTODAY = date(2026, 3, 1)  # fixed, so every run gives the same answer\n\n# Sample data. Check the official exam pages before you rely on it.\nEXAMS = {\n    \"SAA-C03\": {\n        \"name\": \"AWS Certified Solutions Architect - Associate\",\n        \"questions\": 65,\n        \"minutes\": 130,\n    },\n    \"CLF-C02\": {\n        \"name\": \"AWS Certified Cloud Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n    \"AIF-C01\": {\n        \"name\": \"AWS Certified AI Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n}\nEXAM_DATES = {\"SAA-C03\": \"2026-05-15\", \"CLF-C02\": \"2026-04-20\"}\n\n\ndef get_exam_info(code):\n    if code not in EXAMS:\n        raise ValueError(f\"Unknown exam code: {code}\")\n    return EXAMS[code]\n\n\ndef days_until_exam(code):\n    if code not in EXAM_DATES:\n        raise ValueError(f\"No exam date is booked for {code}. Try again.\")\n    exam_date = date.fromisoformat(EXAM_DATES[code])\n    return {\"code\": code, \"exam_date\": EXAM_DATES[code], \"days\": (exam_date - TODAY).days}\n\n\nTOOLS = [\n    {\n        \"name\": \"get_exam_info\",\n        \"description\": (\n            \"Look up one exam by its code, for example SAA-C03. \"\n            \"Returns the exam name, the number of questions and the minutes. \"\n            \"Use it when the user asks about the length or format of an exam. \"\n            \"It does not know exam dates.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example SAA-C03.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n    {\n        \"name\": \"days_until_exam\",\n        \"description\": (\n            \"Count the days from today until the booked date of one exam. \"\n            \"Returns the exam date and the number of days. \"\n            \"Use it when the user asks when an exam is or how many days are left. \"\n            \"It returns an error when no date is booked.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example CLF-C02.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n]\n\nmessages = [{\"role\": \"user\", \"content\": \"How many minutes is the SAA-C03 exam?\"}]\n\nresponse = client.messages.create(\n    model=MODEL,\n    max_tokens=1024,\n    tools=TOOLS,\n    messages=messages,\n)\n\nprint(\"stop_reason:\", response.stop_reason)\nfor block in response.content:\n    if block.type == \"text\":\n        print(\"text:\", block.text)\n    elif block.type == \"tool_use\":\n        print(\"tool_use:\", block.name, block.input)\n", "STARTER3": "# Study helper agent. You build the loop one step at a time.\nimport json\nfrom datetime import date\n\nimport anthropic\n\n# In the lab this client talks to a built-in Claude simulator.\n# On your own machine the same line uses your ANTHROPIC_API_KEY.\nclient = anthropic.Anthropic()\nMODEL = \"claude-sonnet-5-5\"\nTODAY = date(2026, 3, 1)  # fixed, so every run gives the same answer\n\n# Sample data. Check the official exam pages before you rely on it.\nEXAMS = {\n    \"SAA-C03\": {\n        \"name\": \"AWS Certified Solutions Architect - Associate\",\n        \"questions\": 65,\n        \"minutes\": 130,\n    },\n    \"CLF-C02\": {\n        \"name\": \"AWS Certified Cloud Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n    \"AIF-C01\": {\n        \"name\": \"AWS Certified AI Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n}\nEXAM_DATES = {\"SAA-C03\": \"2026-05-15\", \"CLF-C02\": \"2026-04-20\"}\n\n\ndef get_exam_info(code):\n    if code not in EXAMS:\n        raise ValueError(f\"Unknown exam code: {code}\")\n    return EXAMS[code]\n\n\ndef days_until_exam(code):\n    if code not in EXAM_DATES:\n        raise ValueError(f\"No exam date is booked for {code}. Try again.\")\n    exam_date = date.fromisoformat(EXAM_DATES[code])\n    return {\"code\": code, \"exam_date\": EXAM_DATES[code], \"days\": (exam_date - TODAY).days}\n\n\nTOOLS = [\n    {\n        \"name\": \"get_exam_info\",\n        \"description\": (\n            \"Look up one exam by its code, for example SAA-C03. \"\n            \"Returns the exam name, the number of questions and the minutes. \"\n            \"Use it when the user asks about the length or format of an exam. \"\n            \"It does not know exam dates.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example SAA-C03.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n    {\n        \"name\": \"days_until_exam\",\n        \"description\": (\n            \"Count the days from today until the booked date of one exam. \"\n            \"Returns the exam date and the number of days. \"\n            \"Use it when the user asks when an exam is or how many days are left. \"\n            \"It returns an error when no date is booked.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example CLF-C02.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n]\n\n# TODO 3a: add run_tool here\n\nmessages = [{\"role\": \"user\", \"content\": \"How many minutes is the SAA-C03 exam?\"}]\n\nresponse = client.messages.create(\n    model=MODEL,\n    max_tokens=1024,\n    tools=TOOLS,\n    messages=messages,\n)\n\nprint(\"stop_reason:\", response.stop_reason)\nfor block in response.content:\n    if block.type == \"text\":\n        print(\"text:\", block.text)\n    elif block.type == \"tool_use\":\n        print(\"tool_use:\", block.name, block.input)\n\n# TODO 3b: send the tool result back here\n", "SOL3": "# Study helper agent. You build the loop one step at a time.\nimport json\nfrom datetime import date\n\nimport anthropic\n\n# In the lab this client talks to a built-in Claude simulator.\n# On your own machine the same line uses your ANTHROPIC_API_KEY.\nclient = anthropic.Anthropic()\nMODEL = \"claude-sonnet-5-5\"\nTODAY = date(2026, 3, 1)  # fixed, so every run gives the same answer\n\n# Sample data. Check the official exam pages before you rely on it.\nEXAMS = {\n    \"SAA-C03\": {\n        \"name\": \"AWS Certified Solutions Architect - Associate\",\n        \"questions\": 65,\n        \"minutes\": 130,\n    },\n    \"CLF-C02\": {\n        \"name\": \"AWS Certified Cloud Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n    \"AIF-C01\": {\n        \"name\": \"AWS Certified AI Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n}\nEXAM_DATES = {\"SAA-C03\": \"2026-05-15\", \"CLF-C02\": \"2026-04-20\"}\n\n\ndef get_exam_info(code):\n    if code not in EXAMS:\n        raise ValueError(f\"Unknown exam code: {code}\")\n    return EXAMS[code]\n\n\ndef days_until_exam(code):\n    if code not in EXAM_DATES:\n        raise ValueError(f\"No exam date is booked for {code}. Try again.\")\n    exam_date = date.fromisoformat(EXAM_DATES[code])\n    return {\"code\": code, \"exam_date\": EXAM_DATES[code], \"days\": (exam_date - TODAY).days}\n\n\nTOOLS = [\n    {\n        \"name\": \"get_exam_info\",\n        \"description\": (\n            \"Look up one exam by its code, for example SAA-C03. \"\n            \"Returns the exam name, the number of questions and the minutes. \"\n            \"Use it when the user asks about the length or format of an exam. \"\n            \"It does not know exam dates.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example SAA-C03.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n    {\n        \"name\": \"days_until_exam\",\n        \"description\": (\n            \"Count the days from today until the booked date of one exam. \"\n            \"Returns the exam date and the number of days. \"\n            \"Use it when the user asks when an exam is or how many days are left. \"\n            \"It returns an error when no date is booked.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example CLF-C02.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n]\n\ndef run_tool(name, tool_input):\n    if name == \"get_exam_info\":\n        return get_exam_info(**tool_input)\n    if name == \"days_until_exam\":\n        return days_until_exam(**tool_input)\n    raise ValueError(f\"Unknown tool: {name}\")\n\n\nmessages = [{\"role\": \"user\", \"content\": \"How many minutes is the SAA-C03 exam?\"}]\n\nresponse = client.messages.create(\n    model=MODEL,\n    max_tokens=1024,\n    tools=TOOLS,\n    messages=messages,\n)\n\nprint(\"stop_reason:\", response.stop_reason)\nfor block in response.content:\n    if block.type == \"text\":\n        print(\"text:\", block.text)\n    elif block.type == \"tool_use\":\n        print(\"tool_use:\", block.name, block.input)\n\ntool_use = next(b for b in response.content if b.type == \"tool_use\")\nresult = run_tool(tool_use.name, tool_use.input)\n\nmessages.append({\"role\": \"assistant\", \"content\": response.content})\nmessages.append({\n    \"role\": \"user\",\n    \"content\": [\n        {\n            \"type\": \"tool_result\",\n            \"tool_use_id\": tool_use.id,\n            \"content\": json.dumps(result),\n        }\n    ],\n})\n\nresponse = client.messages.create(\n    model=MODEL,\n    max_tokens=1024,\n    tools=TOOLS,\n    messages=messages,\n)\nprint(\"stop_reason:\", response.stop_reason)\nprint(\"text:\", response.content[0].text)\n", "STARTER4": "# Study helper agent. You build the loop one step at a time.\nimport json\nfrom datetime import date\n\nimport anthropic\n\n# In the lab this client talks to a built-in Claude simulator.\n# On your own machine the same line uses your ANTHROPIC_API_KEY.\nclient = anthropic.Anthropic()\nMODEL = \"claude-sonnet-5-5\"\nTODAY = date(2026, 3, 1)  # fixed, so every run gives the same answer\n\n# Sample data. Check the official exam pages before you rely on it.\nEXAMS = {\n    \"SAA-C03\": {\n        \"name\": \"AWS Certified Solutions Architect - Associate\",\n        \"questions\": 65,\n        \"minutes\": 130,\n    },\n    \"CLF-C02\": {\n        \"name\": \"AWS Certified Cloud Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n    \"AIF-C01\": {\n        \"name\": \"AWS Certified AI Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n}\nEXAM_DATES = {\"SAA-C03\": \"2026-05-15\", \"CLF-C02\": \"2026-04-20\"}\n\n\ndef get_exam_info(code):\n    if code not in EXAMS:\n        raise ValueError(f\"Unknown exam code: {code}\")\n    return EXAMS[code]\n\n\ndef days_until_exam(code):\n    if code not in EXAM_DATES:\n        raise ValueError(f\"No exam date is booked for {code}. Try again.\")\n    exam_date = date.fromisoformat(EXAM_DATES[code])\n    return {\"code\": code, \"exam_date\": EXAM_DATES[code], \"days\": (exam_date - TODAY).days}\n\n\nTOOLS = [\n    {\n        \"name\": \"get_exam_info\",\n        \"description\": (\n            \"Look up one exam by its code, for example SAA-C03. \"\n            \"Returns the exam name, the number of questions and the minutes. \"\n            \"Use it when the user asks about the length or format of an exam. \"\n            \"It does not know exam dates.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example SAA-C03.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n    {\n        \"name\": \"days_until_exam\",\n        \"description\": (\n            \"Count the days from today until the booked date of one exam. \"\n            \"Returns the exam date and the number of days. \"\n            \"Use it when the user asks when an exam is or how many days are left. \"\n            \"It returns an error when no date is booked.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example CLF-C02.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n]\n\n\ndef run_tool(name, tool_input):\n    if name == \"get_exam_info\":\n        return get_exam_info(**tool_input)\n    if name == \"days_until_exam\":\n        return days_until_exam(**tool_input)\n    raise ValueError(f\"Unknown tool: {name}\")\n\n\n# TODO 4a: add make_tool_result and run_agent here\n\n\n# TODO 4b: add the main block here\n", "SOL4": "# Study helper agent. You build the loop one step at a time.\nimport json\nfrom datetime import date\n\nimport anthropic\n\n# In the lab this client talks to a built-in Claude simulator.\n# On your own machine the same line uses your ANTHROPIC_API_KEY.\nclient = anthropic.Anthropic()\nMODEL = \"claude-sonnet-5-5\"\nTODAY = date(2026, 3, 1)  # fixed, so every run gives the same answer\n\n# Sample data. Check the official exam pages before you rely on it.\nEXAMS = {\n    \"SAA-C03\": {\n        \"name\": \"AWS Certified Solutions Architect - Associate\",\n        \"questions\": 65,\n        \"minutes\": 130,\n    },\n    \"CLF-C02\": {\n        \"name\": \"AWS Certified Cloud Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n    \"AIF-C01\": {\n        \"name\": \"AWS Certified AI Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n}\nEXAM_DATES = {\"SAA-C03\": \"2026-05-15\", \"CLF-C02\": \"2026-04-20\"}\n\n\ndef get_exam_info(code):\n    if code not in EXAMS:\n        raise ValueError(f\"Unknown exam code: {code}\")\n    return EXAMS[code]\n\n\ndef days_until_exam(code):\n    if code not in EXAM_DATES:\n        raise ValueError(f\"No exam date is booked for {code}. Try again.\")\n    exam_date = date.fromisoformat(EXAM_DATES[code])\n    return {\"code\": code, \"exam_date\": EXAM_DATES[code], \"days\": (exam_date - TODAY).days}\n\n\nTOOLS = [\n    {\n        \"name\": \"get_exam_info\",\n        \"description\": (\n            \"Look up one exam by its code, for example SAA-C03. \"\n            \"Returns the exam name, the number of questions and the minutes. \"\n            \"Use it when the user asks about the length or format of an exam. \"\n            \"It does not know exam dates.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example SAA-C03.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n    {\n        \"name\": \"days_until_exam\",\n        \"description\": (\n            \"Count the days from today until the booked date of one exam. \"\n            \"Returns the exam date and the number of days. \"\n            \"Use it when the user asks when an exam is or how many days are left. \"\n            \"It returns an error when no date is booked.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example CLF-C02.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n]\n\n\ndef run_tool(name, tool_input):\n    if name == \"get_exam_info\":\n        return get_exam_info(**tool_input)\n    if name == \"days_until_exam\":\n        return days_until_exam(**tool_input)\n    raise ValueError(f\"Unknown tool: {name}\")\n\n\ndef make_tool_result(block):\n    result = run_tool(block.name, block.input)\n    return {\n        \"type\": \"tool_result\",\n        \"tool_use_id\": block.id,\n        \"content\": json.dumps(result),\n    }\n\n\ndef run_agent(question):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    response = client.messages.create(\n        model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages\n    )\n    print(f\"stop_reason: {response.stop_reason}\")\n\n    while response.stop_reason == \"tool_use\":\n        messages.append({\"role\": \"assistant\", \"content\": response.content})\n        results = [\n            make_tool_result(block)\n            for block in response.content\n            if block.type == \"tool_use\"\n        ]\n        messages.append({\"role\": \"user\", \"content\": results})\n\n        response = client.messages.create(\n            model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages\n        )\n        print(f\"stop_reason: {response.stop_reason}\")\n\n    return \"\".join(b.text for b in response.content if b.type == \"text\")\n\n\nif __name__ == \"__main__\":\n    print(run_agent(\"How long is the CLF-C02 exam, and how many days until I sit it?\"))\n", "STARTER5": "# Study helper agent. You build the loop one step at a time.\nimport json\nfrom datetime import date\n\nimport anthropic\n\n# In the lab this client talks to a built-in Claude simulator.\n# On your own machine the same line uses your ANTHROPIC_API_KEY.\nclient = anthropic.Anthropic()\nMODEL = \"claude-sonnet-5-5\"\nTODAY = date(2026, 3, 1)  # fixed, so every run gives the same answer\n\n# Sample data. Check the official exam pages before you rely on it.\nEXAMS = {\n    \"SAA-C03\": {\n        \"name\": \"AWS Certified Solutions Architect - Associate\",\n        \"questions\": 65,\n        \"minutes\": 130,\n    },\n    \"CLF-C02\": {\n        \"name\": \"AWS Certified Cloud Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n    \"AIF-C01\": {\n        \"name\": \"AWS Certified AI Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n}\nEXAM_DATES = {\"SAA-C03\": \"2026-05-15\", \"CLF-C02\": \"2026-04-20\"}\n\n\ndef get_exam_info(code):\n    if code not in EXAMS:\n        raise ValueError(f\"Unknown exam code: {code}\")\n    return EXAMS[code]\n\n\ndef days_until_exam(code):\n    if code not in EXAM_DATES:\n        raise ValueError(f\"No exam date is booked for {code}. Try again.\")\n    exam_date = date.fromisoformat(EXAM_DATES[code])\n    return {\"code\": code, \"exam_date\": EXAM_DATES[code], \"days\": (exam_date - TODAY).days}\n\n\nTOOLS = [\n    {\n        \"name\": \"get_exam_info\",\n        \"description\": (\n            \"Look up one exam by its code, for example SAA-C03. \"\n            \"Returns the exam name, the number of questions and the minutes. \"\n            \"Use it when the user asks about the length or format of an exam. \"\n            \"It does not know exam dates.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example SAA-C03.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n    {\n        \"name\": \"days_until_exam\",\n        \"description\": (\n            \"Count the days from today until the booked date of one exam. \"\n            \"Returns the exam date and the number of days. \"\n            \"Use it when the user asks when an exam is or how many days are left. \"\n            \"It returns an error when no date is booked.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example CLF-C02.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n]\n\n\ndef run_tool(name, tool_input):\n    if name == \"get_exam_info\":\n        return get_exam_info(**tool_input)\n    if name == \"days_until_exam\":\n        return days_until_exam(**tool_input)\n    raise ValueError(f\"Unknown tool: {name}\")\n\n\n# TODO 5: replace make_tool_result with the safer version (press Insert)\ndef make_tool_result(block):\n    result = run_tool(block.name, block.input)\n    return {\n        \"type\": \"tool_result\",\n        \"tool_use_id\": block.id,\n        \"content\": json.dumps(result),\n    }\n\n\ndef run_agent(question):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    response = client.messages.create(\n        model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages\n    )\n    print(f\"stop_reason: {response.stop_reason}\")\n\n    while response.stop_reason == \"tool_use\":\n        messages.append({\"role\": \"assistant\", \"content\": response.content})\n        results = [\n            make_tool_result(block)\n            for block in response.content\n            if block.type == \"tool_use\"\n        ]\n        messages.append({\"role\": \"user\", \"content\": results})\n\n        response = client.messages.create(\n            model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages\n        )\n        print(f\"stop_reason: {response.stop_reason}\")\n\n    return \"\".join(b.text for b in response.content if b.type == \"text\")\n\n\nif __name__ == \"__main__\":\n    print(run_agent(\"How long is the XYZ-999 exam?\"))\n", "SOL5": "# Study helper agent. You build the loop one step at a time.\nimport json\nfrom datetime import date\n\nimport anthropic\n\n# In the lab this client talks to a built-in Claude simulator.\n# On your own machine the same line uses your ANTHROPIC_API_KEY.\nclient = anthropic.Anthropic()\nMODEL = \"claude-sonnet-5-5\"\nTODAY = date(2026, 3, 1)  # fixed, so every run gives the same answer\n\n# Sample data. Check the official exam pages before you rely on it.\nEXAMS = {\n    \"SAA-C03\": {\n        \"name\": \"AWS Certified Solutions Architect - Associate\",\n        \"questions\": 65,\n        \"minutes\": 130,\n    },\n    \"CLF-C02\": {\n        \"name\": \"AWS Certified Cloud Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n    \"AIF-C01\": {\n        \"name\": \"AWS Certified AI Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n}\nEXAM_DATES = {\"SAA-C03\": \"2026-05-15\", \"CLF-C02\": \"2026-04-20\"}\n\n\ndef get_exam_info(code):\n    if code not in EXAMS:\n        raise ValueError(f\"Unknown exam code: {code}\")\n    return EXAMS[code]\n\n\ndef days_until_exam(code):\n    if code not in EXAM_DATES:\n        raise ValueError(f\"No exam date is booked for {code}. Try again.\")\n    exam_date = date.fromisoformat(EXAM_DATES[code])\n    return {\"code\": code, \"exam_date\": EXAM_DATES[code], \"days\": (exam_date - TODAY).days}\n\n\nTOOLS = [\n    {\n        \"name\": \"get_exam_info\",\n        \"description\": (\n            \"Look up one exam by its code, for example SAA-C03. \"\n            \"Returns the exam name, the number of questions and the minutes. \"\n            \"Use it when the user asks about the length or format of an exam. \"\n            \"It does not know exam dates.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example SAA-C03.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n    {\n        \"name\": \"days_until_exam\",\n        \"description\": (\n            \"Count the days from today until the booked date of one exam. \"\n            \"Returns the exam date and the number of days. \"\n            \"Use it when the user asks when an exam is or how many days are left. \"\n            \"It returns an error when no date is booked.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example CLF-C02.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n]\n\n\ndef run_tool(name, tool_input):\n    if name == \"get_exam_info\":\n        return get_exam_info(**tool_input)\n    if name == \"days_until_exam\":\n        return days_until_exam(**tool_input)\n    raise ValueError(f\"Unknown tool: {name}\")\n\n\ndef make_tool_result(block):\n    try:\n        result = run_tool(block.name, block.input)\n        return {\n            \"type\": \"tool_result\",\n            \"tool_use_id\": block.id,\n            \"content\": json.dumps(result),\n        }\n    except Exception as error:\n        return {\n            \"type\": \"tool_result\",\n            \"tool_use_id\": block.id,\n            \"content\": f\"Error: {error}\",\n            \"is_error\": True,\n        }\n\n\ndef run_agent(question):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    response = client.messages.create(\n        model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages\n    )\n    print(f\"stop_reason: {response.stop_reason}\")\n\n    while response.stop_reason == \"tool_use\":\n        messages.append({\"role\": \"assistant\", \"content\": response.content})\n        results = [\n            make_tool_result(block)\n            for block in response.content\n            if block.type == \"tool_use\"\n        ]\n        messages.append({\"role\": \"user\", \"content\": results})\n\n        response = client.messages.create(\n            model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages\n        )\n        print(f\"stop_reason: {response.stop_reason}\")\n\n    return \"\".join(b.text for b in response.content if b.type == \"text\")\n\n\nif __name__ == \"__main__\":\n    print(run_agent(\"How long is the XYZ-999 exam?\"))\n", "STARTER6": "# Study helper agent. You build the loop one step at a time.\nimport json\nfrom datetime import date\n\nimport anthropic\n\n# In the lab this client talks to a built-in Claude simulator.\n# On your own machine the same line uses your ANTHROPIC_API_KEY.\nclient = anthropic.Anthropic()\nMODEL = \"claude-sonnet-5-5\"\nTODAY = date(2026, 3, 1)  # fixed, so every run gives the same answer\n\n# Sample data. Check the official exam pages before you rely on it.\nEXAMS = {\n    \"SAA-C03\": {\n        \"name\": \"AWS Certified Solutions Architect - Associate\",\n        \"questions\": 65,\n        \"minutes\": 130,\n    },\n    \"CLF-C02\": {\n        \"name\": \"AWS Certified Cloud Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n    \"AIF-C01\": {\n        \"name\": \"AWS Certified AI Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n}\nEXAM_DATES = {\"SAA-C03\": \"2026-05-15\", \"CLF-C02\": \"2026-04-20\"}\n\n\ndef get_exam_info(code):\n    if code not in EXAMS:\n        raise ValueError(f\"Unknown exam code: {code}\")\n    return EXAMS[code]\n\n\ndef days_until_exam(code):\n    if code not in EXAM_DATES:\n        raise ValueError(f\"No exam date is booked for {code}. Try again.\")\n    exam_date = date.fromisoformat(EXAM_DATES[code])\n    return {\"code\": code, \"exam_date\": EXAM_DATES[code], \"days\": (exam_date - TODAY).days}\n\n\nTOOLS = [\n    {\n        \"name\": \"get_exam_info\",\n        \"description\": (\n            \"Look up one exam by its code, for example SAA-C03. \"\n            \"Returns the exam name, the number of questions and the minutes. \"\n            \"Use it when the user asks about the length or format of an exam. \"\n            \"It does not know exam dates.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example SAA-C03.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n    {\n        \"name\": \"days_until_exam\",\n        \"description\": (\n            \"Count the days from today until the booked date of one exam. \"\n            \"Returns the exam date and the number of days. \"\n            \"Use it when the user asks when an exam is or how many days are left. \"\n            \"It returns an error when no date is booked.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example CLF-C02.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n]\n\n\ndef run_tool(name, tool_input):\n    if name == \"get_exam_info\":\n        return get_exam_info(**tool_input)\n    if name == \"days_until_exam\":\n        return days_until_exam(**tool_input)\n    raise ValueError(f\"Unknown tool: {name}\")\n\n\ndef make_tool_result(block):\n    try:\n        result = run_tool(block.name, block.input)\n        return {\n            \"type\": \"tool_result\",\n            \"tool_use_id\": block.id,\n            \"content\": json.dumps(result),\n        }\n    except Exception as error:\n        return {\n            \"type\": \"tool_result\",\n            \"tool_use_id\": block.id,\n            \"content\": f\"Error: {error}\",\n            \"is_error\": True,\n        }\n\n\n# TODO 6: replace run_agent with the version that has a turn limit (press Insert)\ndef run_agent(question):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    response = client.messages.create(\n        model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages\n    )\n    print(f\"stop_reason: {response.stop_reason}\")\n\n    while response.stop_reason == \"tool_use\":\n        messages.append({\"role\": \"assistant\", \"content\": response.content})\n        results = [\n            make_tool_result(block)\n            for block in response.content\n            if block.type == \"tool_use\"\n        ]\n        messages.append({\"role\": \"user\", \"content\": results})\n\n        response = client.messages.create(\n            model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages\n        )\n        print(f\"stop_reason: {response.stop_reason}\")\n\n    return \"\".join(b.text for b in response.content if b.type == \"text\")\n\n\nif __name__ == \"__main__\":\n    print(run_agent(\"When is the AIF-C01 exam?\"))\n", "SOL6": "# Study helper agent. You build the loop one step at a time.\nimport json\nfrom datetime import date\n\nimport anthropic\n\n# In the lab this client talks to a built-in Claude simulator.\n# On your own machine the same line uses your ANTHROPIC_API_KEY.\nclient = anthropic.Anthropic()\nMODEL = \"claude-sonnet-5-5\"\nTODAY = date(2026, 3, 1)  # fixed, so every run gives the same answer\n\n# Sample data. Check the official exam pages before you rely on it.\nEXAMS = {\n    \"SAA-C03\": {\n        \"name\": \"AWS Certified Solutions Architect - Associate\",\n        \"questions\": 65,\n        \"minutes\": 130,\n    },\n    \"CLF-C02\": {\n        \"name\": \"AWS Certified Cloud Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n    \"AIF-C01\": {\n        \"name\": \"AWS Certified AI Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n}\nEXAM_DATES = {\"SAA-C03\": \"2026-05-15\", \"CLF-C02\": \"2026-04-20\"}\n\n\ndef get_exam_info(code):\n    if code not in EXAMS:\n        raise ValueError(f\"Unknown exam code: {code}\")\n    return EXAMS[code]\n\n\ndef days_until_exam(code):\n    if code not in EXAM_DATES:\n        raise ValueError(f\"No exam date is booked for {code}. Try again.\")\n    exam_date = date.fromisoformat(EXAM_DATES[code])\n    return {\"code\": code, \"exam_date\": EXAM_DATES[code], \"days\": (exam_date - TODAY).days}\n\n\nTOOLS = [\n    {\n        \"name\": \"get_exam_info\",\n        \"description\": (\n            \"Look up one exam by its code, for example SAA-C03. \"\n            \"Returns the exam name, the number of questions and the minutes. \"\n            \"Use it when the user asks about the length or format of an exam. \"\n            \"It does not know exam dates.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example SAA-C03.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n    {\n        \"name\": \"days_until_exam\",\n        \"description\": (\n            \"Count the days from today until the booked date of one exam. \"\n            \"Returns the exam date and the number of days. \"\n            \"Use it when the user asks when an exam is or how many days are left. \"\n            \"It returns an error when no date is booked.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example CLF-C02.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n]\n\n\ndef run_tool(name, tool_input):\n    if name == \"get_exam_info\":\n        return get_exam_info(**tool_input)\n    if name == \"days_until_exam\":\n        return days_until_exam(**tool_input)\n    raise ValueError(f\"Unknown tool: {name}\")\n\n\ndef make_tool_result(block):\n    try:\n        result = run_tool(block.name, block.input)\n        return {\n            \"type\": \"tool_result\",\n            \"tool_use_id\": block.id,\n            \"content\": json.dumps(result),\n        }\n    except Exception as error:\n        return {\n            \"type\": \"tool_result\",\n            \"tool_use_id\": block.id,\n            \"content\": f\"Error: {error}\",\n            \"is_error\": True,\n        }\n\n\nMAX_TURNS = 5\n\n\ndef run_agent(question):\n    messages = [{\"role\": \"user\", \"content\": question}]\n\n    for turn in range(1, MAX_TURNS + 1):\n        response = client.messages.create(\n            model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages\n        )\n        print(f\"turn {turn}: stop_reason={response.stop_reason}\")\n\n        if response.stop_reason != \"tool_use\":\n            return \"\".join(b.text for b in response.content if b.type == \"text\")\n\n        messages.append({\"role\": \"assistant\", \"content\": response.content})\n        results = [\n            make_tool_result(block)\n            for block in response.content\n            if block.type == \"tool_use\"\n        ]\n        messages.append({\"role\": \"user\", \"content\": results})\n\n    return f\"Stopped after {MAX_TURNS} turns without a final answer.\"\n\n\nif __name__ == \"__main__\":\n    print(run_agent(\"When is the AIF-C01 exam?\"))\n", "SOL7": "# Study helper agent. You build the loop one step at a time.\nimport json\nfrom datetime import date\n\nimport anthropic\n\n# In the lab this client talks to a built-in Claude simulator.\n# On your own machine the same line uses your ANTHROPIC_API_KEY.\nclient = anthropic.Anthropic()\nMODEL = \"claude-sonnet-5-5\"\nTODAY = date(2026, 3, 1)  # fixed, so every run gives the same answer\n\n# Sample data. Check the official exam pages before you rely on it.\nEXAMS = {\n    \"SAA-C03\": {\n        \"name\": \"AWS Certified Solutions Architect - Associate\",\n        \"questions\": 65,\n        \"minutes\": 130,\n    },\n    \"CLF-C02\": {\n        \"name\": \"AWS Certified Cloud Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n    \"AIF-C01\": {\n        \"name\": \"AWS Certified AI Practitioner\",\n        \"questions\": 65,\n        \"minutes\": 90,\n    },\n}\nEXAM_DATES = {\"SAA-C03\": \"2026-05-15\", \"CLF-C02\": \"2026-04-20\"}\n\n\ndef get_exam_info(code):\n    if code not in EXAMS:\n        raise ValueError(f\"Unknown exam code: {code}\")\n    return EXAMS[code]\n\n\ndef days_until_exam(code):\n    if code not in EXAM_DATES:\n        raise ValueError(f\"No exam date is booked for {code}. Try again.\")\n    exam_date = date.fromisoformat(EXAM_DATES[code])\n    return {\"code\": code, \"exam_date\": EXAM_DATES[code], \"days\": (exam_date - TODAY).days}\n\n\nTOOLS = [\n    {\n        \"name\": \"get_exam_info\",\n        \"description\": (\n            \"Look up one exam by its code, for example SAA-C03. \"\n            \"Returns the exam name, the number of questions and the minutes. \"\n            \"Use it when the user asks about the length or format of an exam. \"\n            \"It does not know exam dates.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example SAA-C03.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n    {\n        \"name\": \"days_until_exam\",\n        \"description\": (\n            \"Count the days from today until the booked date of one exam. \"\n            \"Returns the exam date and the number of days. \"\n            \"Use it when the user asks when an exam is or how many days are left. \"\n            \"It returns an error when no date is booked.\"\n        ),\n        \"input_schema\": {\n            \"type\": \"object\",\n            \"properties\": {\n                \"code\": {\"type\": \"string\", \"description\": \"The exam code, for example CLF-C02.\"},\n            },\n            \"required\": [\"code\"],\n        },\n    },\n]\n\n\ndef run_tool(name, tool_input):\n    if name == \"get_exam_info\":\n        return get_exam_info(**tool_input)\n    if name == \"days_until_exam\":\n        return days_until_exam(**tool_input)\n    raise ValueError(f\"Unknown tool: {name}\")\n\n\ndef make_tool_result(block):\n    try:\n        result = run_tool(block.name, block.input)\n        return {\n            \"type\": \"tool_result\",\n            \"tool_use_id\": block.id,\n            \"content\": json.dumps(result),\n        }\n    except Exception as error:\n        return {\n            \"type\": \"tool_result\",\n            \"tool_use_id\": block.id,\n            \"content\": f\"Error: {error}\",\n            \"is_error\": True,\n        }\n\n\nMAX_TURNS = 5\n\n\ndef run_agent(question):\n    messages = [{\"role\": \"user\", \"content\": question}]\n\n    for turn in range(1, MAX_TURNS + 1):\n        response = client.messages.create(\n            model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages\n        )\n        print(f\"turn {turn}: stop_reason={response.stop_reason}\")\n\n        if response.stop_reason != \"tool_use\":\n            return \"\".join(b.text for b in response.content if b.type == \"text\")\n\n        messages.append({\"role\": \"assistant\", \"content\": response.content})\n        results = [\n            make_tool_result(block)\n            for block in response.content\n            if block.type == \"tool_use\"\n        ]\n        messages.append({\"role\": \"user\", \"content\": results})\n\n    return f\"Stopped after {MAX_TURNS} turns without a final answer.\"\n\n\nif __name__ == \"__main__\":\n    print(run_agent(\"How long is the CLF-C02 exam, and how many days until I sit it?\"))\n    print(run_agent(\"When is the AIF-C01 exam?\"))\n", "CHECK2": "must_run()\nT = get(\"TOOLS\", \"The list {{TOOLS}} does not exist yet. Press Insert into main.py in step 1.\")\nneed(isinstance(T, list) and T, \"{{TOOLS}} must be a list with one dict for each tool.\")\nnames = [t.get(\"name\") for t in T if isinstance(t, dict)]\nneed(\"get_exam_info\" in names and \"days_until_exam\" in names, \"Define two tools named {{get_exam_info}} and {{days_until_exam}}. I found: %s.\" % (\", \".join(map(str, names)) or \"none\"))\nfor t in T:\n    n = t[\"name\"]\n    need(len((t.get(\"description\") or \"\").strip()) >= 40, \"The description of {{%s}} is missing or too short. Claude reads it to decide when to call the tool. Say what the tool does, when to use it and what it returns.\" % n)\n    s = t.get(\"input_schema\")\n    need(isinstance(s, dict) and s.get(\"type\") == \"object\", \"{{%s}} needs an {{input_schema}} that starts with type object.\" % n)\n    need(\"code\" in (s.get(\"properties\") or {}), \"The {{input_schema}} of {{%s}} needs a property called {{code}}.\" % n)\n    need(\"code\" in (s.get(\"required\") or []), \"Add {{required}} with {{code}} to the schema of {{%s}}, so Claude always sends the exam code.\" % n)\nbad = validate_messages_request({\"model\": MODEL_ID, \"max_tokens\": 1, \"messages\": [{\"role\": \"user\", \"content\": \"x\"}], \"tools\": T})\nneed(bad is None, \"The API would reject these tools: %s\" % (bad[2] if bad else \"\"))\nresp = get(\"response\", \"I do not see {{response}} yet. Add the first request: step 2, the # TODO 2b line.\")\nneed(isinstance(resp, anthropic.types.Message), \"{{response}} should be the result of {{client.messages.create(...)}}.\")\nneed(len(log) >= 1, \"No request reached the API. Add the first request (step 2).\")\nreq = log[0][\"request\"]\nneed(req.get(\"tools\"), \"The request has no tools, so Claude can only answer in text. Add {{tools=TOOLS}} to {{client.messages.create(...)}}.\")\nneed(resp.stop_reason == \"tool_use\", \"{{stop_reason}} is %r, not {{tool_use}}. Claude did not ask for a tool.\" % resp.stop_reason)\nuses = [b for b in resp.content if b.type == \"tool_use\"]\nneed(len(uses) == 1, \"I expected one {{tool_use}} block in {{response.content}} but found %d.\" % len(uses))\nneed(uses[0].name == \"get_exam_info\" and uses[0].input == {\"code\": \"SAA-C03\"}, \"Claude asked for {{%s}} with input %s. Use the question from step 2: How many minutes is the SAA-C03 exam?\" % (uses[0].name, uses[0].input))\nneed(ANSWER.strip().strip(\"`'\\\"\").lower() == uses[0].name, \"Look at the terminal line that starts with {{tool_use:}}. The first word after it is the tool name.\")\nok(\"Claude stopped with {{stop_reason: tool_use}} and asked for {{get_exam_info}} with code SAA-C03. Nothing has run yet. It is your turn.\")", "CHECK3": "must_run()\nmsgs = get(\"messages\", \"I do not see {{messages}}. Keep the first request from task 2.\")\nneed(isinstance(msgs, list) and len(msgs) >= 3, \"{{messages}} has %d item(s). It should hold the question, Claude's reply and your tool_result. Insert step 2 (the # TODO 3b line).\" % (len(msgs) if isinstance(msgs, list) else 0))\nneed([m[\"role\"] for m in msgs] == [\"user\", \"assistant\", \"user\"], \"The roles in {{messages}} should be user, assistant, user. Yours: %s.\" % \", \".join(m[\"role\"] for m in msgs))\nneed(len(log) == 2, \"I expected 2 requests (the question, then the tool result) but saw %d.\" % len(log))\nneed(log[1][\"status\"] == 200, \"The second request failed with HTTP %s.\" % log[1][\"status\"])\nids = [b[\"id\"] for b in log[0][\"response\"][\"content\"] if b[\"type\"] == \"tool_use\"]\nsent = log[1][\"request\"][\"messages\"][-1][\"content\"]\nneed(isinstance(sent, list) and sent and sent[0][\"type\"] == \"tool_result\", \"The last message must be a user message that holds a {{tool_result}} block.\")\nneed([b[\"tool_use_id\"] for b in sent] == ids, \"The {{tool_use_id}} in your tool_result must be the {{id}} of Claude's tool_use block. Use {{tool_use.id}}.\")\ntry:\n    data = json.loads(sent[0][\"content\"])\nexcept Exception:\n    data = None\nneed(isinstance(data, dict) and data.get(\"minutes\") == 130, \"The tool_result {{content}} should be the tool's answer as text. Use {{json.dumps(result)}}.\")\nneed(not sent[0].get(\"is_error\"), \"The tool worked, so do not set {{is_error}}.\")\nresp = get(\"response\", \"I do not see {{response}}.\")\nneed(resp.stop_reason == \"end_turn\", \"The second response has {{stop_reason}} %r. After a good tool_result it should be {{end_turn}}.\" % resp.stop_reason)\nneed(ANSWER.strip().strip(\"`'\\\"\").lower() == \"end_turn\", \"Look at the last {{stop_reason:}} line in the terminal output. Which value is it?\")\nok(\"You ran the tool and sent a {{tool_result}} with the matching {{tool_use_id}}. The second response ended with {{end_turn}}.\")", "CHECK4": "must_run()\nagent = get(\"run_agent\", \"I do not see a function called {{run_agent}}. Press Insert into main.py for step 1.\")\nneed(callable(agent), \"{{run_agent}} must be a function.\")\nfresh()\ntext, exc = call(agent, \"How long is the CLF-C02 exam, and how many days until I sit it?\")\nneed(exc is None, explain(exc) or \"{{run_agent}} raised an error: {{%s}}\" % short(exc))\nneed(isinstance(text, str) and text.strip(), \"{{run_agent}} should return the final text as a string.\")\nneed(log[-1][\"response\"][\"stop_reason\"] == \"end_turn\", \"{{run_agent}} returned while Claude still wanted a tool ({{stop_reason}} was %r after %d requests). Keep looping while {{stop_reason}} is {{tool_use}}.\" % (log[-1][\"response\"][\"stop_reason\"], len(log)))\nneed(len(log) == 3, \"This question needs 3 requests (get_exam_info, days_until_exam, final answer). {{run_agent}} sent %d.\" % len(log))\nfor i in (0, 1):\n    ids = [b[\"id\"] for b in log[i][\"response\"][\"content\"] if b[\"type\"] == \"tool_use\"]\n    sent = [b[\"tool_use_id\"] for b in log[i + 1][\"request\"][\"messages\"][-1][\"content\"] if b[\"type\"] == \"tool_result\"]\n    need(ids == sent, \"Every tool_use needs a tool_result with the same id, in the next user message.\")\nfresh()\ntext2, exc2 = call(agent, \"Compare SAA-C03 and CLF-C02: how many minutes is each exam?\")\nneed(exc2 is None, explain(exc2) or \"{{run_agent}} failed on a question that needs two tools at once: {{%s}}\" % short(exc2))\nneed(len(log) == 2, \"The compare question should take 2 requests. {{run_agent}} sent %d.\" % len(log))\nids = [b[\"id\"] for b in log[0][\"response\"][\"content\"] if b[\"type\"] == \"tool_use\"]\nneed(len(ids) == 2, \"The simulator asked for two tools at once, but I saw %d tool_use block(s).\" % len(ids))\nneed([b[\"tool_use_id\"] for b in log[1][\"request\"][\"messages\"][-1][\"content\"]] == ids, \"Claude asked for 2 tools in one reply. Send one {{tool_result}} for each, all in the same user message.\")\nneed(ANSWER.strip() == \"3\", \"Count the cards in the Requests tab after you run {{python main.py}}.\")\nok(\"{{run_agent}} loops until {{end_turn}}. The CLF-C02 question took 3 requests, and two parallel tool calls were answered in one message.\")", "CHECK5": "must_run()\nmk = get(\"make_tool_result\", \"I do not see {{make_tool_result}}. Keep the function from task 4.\")\nbad = NS(id=\"toolu_test_1\", name=\"get_exam_info\", input={\"code\": \"NOPE-000\"})\nr, exc = call(mk, bad)\nneed(exc is None, \"{{make_tool_result}} lets the error escape ({{%s}}), so the whole program would crash. Wrap the call in {{try}} and {{except}} and return a failed tool_result.\" % short(exc))\nneed(isinstance(r, dict) and r.get(\"type\") == \"tool_result\" and r.get(\"tool_use_id\") == \"toolu_test_1\", \"A failed call still needs a tool_result with the same {{tool_use_id}}.\")\nneed(r.get(\"is_error\") is True, \"Add {{\\\"is_error\\\": True}} to the failed tool_result. Without it Claude may read the error text as a normal answer.\")\nneed(isinstance(r.get(\"content\"), str) and r[\"content\"].strip(), \"Put the error message in {{content}}, so Claude can read what went wrong.\")\ngood = NS(id=\"toolu_test_2\", name=\"get_exam_info\", input={\"code\": \"SAA-C03\"})\nr2, exc2 = call(mk, good)\nneed(exc2 is None and isinstance(r2, dict), \"A good call should still work.\")\nneed(not r2.get(\"is_error\"), \"A successful call must not have {{is_error}}.\")\nneed(json.loads(r2[\"content\"])[\"minutes\"] == 130, \"A successful call should put the tool's answer in {{content}} with {{json.dumps(result)}}.\")\nagent = get(\"run_agent\", \"I do not see {{run_agent}}.\")\nfresh()\ntext, exc = call(agent, \"How long is the XYZ-999 exam?\")\nneed(exc is None, explain(exc) or \"{{run_agent}} crashed: {{%s}}\" % short(exc))\nneed(len(log) == 2, \"I expected 2 requests (the question, then the failed tool_result). {{run_agent}} sent %d.\" % len(log))\nsent = log[1][\"request\"][\"messages\"][-1][\"content\"][0]\nneed(sent.get(\"is_error\") is True, \"The second request should carry a tool_result with {{is_error}} true.\")\nneed(log[-1][\"response\"][\"stop_reason\"] == \"end_turn\", \"Claude should answer after reading the error.\")\nok(\"A failing tool no longer crashes the agent. The tool_result carries {{is_error: true}} and Claude explains the problem.\")", "CHECK6": "must_run()\nMT = get(\"MAX_TURNS\", \"I do not see {{MAX_TURNS}}. Press Insert into main.py for step 2.\")\nneed(isinstance(MT, int) and not isinstance(MT, bool), \"{{MAX_TURNS}} must be a whole number.\")\nneed(3 <= MT <= 10, \"{{MAX_TURNS}} is %s. Use a number from 3 to 10. The normal question needs 3 turns, and a larger limit wastes tokens.\" % MT)\nagent = get(\"run_agent\", \"I do not see {{run_agent}}.\")\nfresh()\ntext, exc = call(agent, \"When is the AIF-C01 exam?\")\nneed(exc is None, explain(exc) or \"{{run_agent}} crashed: {{%s}}\" % short(exc))\nneed(isinstance(text, str) and text.strip(), \"{{run_agent}} should return a message when it gives up.\")\nneed(len(log) <= MT, \"{{run_agent}} sent %d requests but {{MAX_TURNS}} is %d. The loop must stop after {{MAX_TURNS}} requests.\" % (len(log), MT))\nneed(len(log) == MT, \"The stuck question should use all %d turns, but {{run_agent}} stopped after %d.\" % (MT, len(log)))\nfresh()\ntext2, exc2 = call(agent, \"How long is the CLF-C02 exam, and how many days until I sit it?\")\nneed(exc2 is None, explain(exc2) or \"The normal question failed: {{%s}}\" % short(exc2))\nneed(log[-1][\"response\"][\"stop_reason\"] == \"end_turn\" and len(log) == 3, \"A normal question must still finish with {{end_turn}} after 3 requests. {{run_agent}} sent %d.\" % len(log))\nneed(ANSWER.strip() == str(MT), \"Run {{python main.py}} and count the cards in the Requests tab.\")\nok(\"The stuck agent now stops after %d turns and returns a message. A normal question still finishes with {{end_turn}}.\" % MT)", "CHECK7": "must_run()\nc = get(\"client\", \"I do not see {{client}}.\")\nneed(isinstance(c, anthropic.Anthropic), \"{{client}} should be {{anthropic.Anthropic()}}.\")\nneed(c.api_key == DEFAULT_KEY, \"Do not put an API key in the file. Use {{anthropic.Anthropic()}} with no arguments. It reads {{ANTHROPIC_API_KEY}} from your environment.\")\nMT = get(\"MAX_TURNS\", \"The file needs {{MAX_TURNS}}.\")\nagent = get(\"run_agent\", \"The file needs {{run_agent}}.\")\nneed(get(\"TOOLS\", \"The file needs {{TOOLS}}.\"), \"{{TOOLS}} is empty.\")\nfresh()\ntext, exc = call(agent, \"How long is the CLF-C02 exam, and how many days until I sit it?\")\nneed(exc is None and log[-1][\"response\"][\"stop_reason\"] == \"end_turn\", \"The normal question should finish with {{end_turn}}.\")\nfresh()\ntext, exc = call(agent, \"When is the AIF-C01 exam?\")\nneed(exc is None and len(log) <= MT, \"The stuck question should stop after {{MAX_TURNS}} requests.\")\nok(\"Your final {{main.py}} is ready. It has tools, a loop, error results and a turn limit. Run it on your own machine with a real key.\")"};
+const GLUE = "\nimport ast, contextlib, io, json, re, textwrap\nfrom types import SimpleNamespace as NS\nimport anthropic\nimport claude_sim\nfrom claude_sim.validate import validate_messages_request\n\nclass _Fail(Exception): pass\nclass _Pass(Exception): pass\n\ndef _last_line(err):\n    lines = [l for l in (err or \"\").strip().splitlines() if l.strip()]\n    return lines[-1] if lines else \"unknown error\"\n\ndef _short(x, n=170):\n    s = str(x).replace(\"\\n\", \" \")\n    return s if len(s) <= n else s[:n] + \"...\"\n\ndef _explain(text):\n    t = str(text or \"\")\n    if \"Lab safety stop\" in t:\n        return \"Your agent kept asking for tools until the lab stopped it after 20 requests. A real API would not stop it. Add a turn limit of 3 to 10 turns (task 6) and make sure the loop really ends after it.\"\n    if \"unexpected `tool_use_id`\" in t:\n        return \"The {{tool_use_id}} in your tool_result does not match the {{id}} of Claude's tool_use block. Use {{block.id}} (or {{tool_use.id}}) exactly.\"\n    if \"without `tool_result` blocks\" in t:\n        return \"Claude asked for tools, and your next message did not answer every one. Send one {{tool_result}} for each {{tool_use}} block, all in the same user message.\"\n    if \"roles must alternate\" in t:\n        return \"Two messages in a row have the same role. Add Claude's reply to {{messages}} as an assistant message before the tool_result.\"\n    if \"NameError\" in t:\n        return \"A name is not defined yet: {{%s}}. Insert the earlier steps first.\" % _short(_last_line(t), 120)\n    return None\n\ndef lab_check(src, code, answer):\n    claude_sim.reset()\n    out, err, ran = _run_user_code(code, \"main.py\")\n    ns = globals()[\"_user_ns\"]\n    log = claude_sim.log\n    state = {\"line\": None, \"errmsg\": None}\n\n    def need(cond, hint):\n        if not cond: raise _Fail(hint)\n    def ok(msg): raise _Pass(msg)\n    def get(name, hint):\n        need(name in ns, hint)\n        return ns[name]\n    def fresh(): claude_sim.reset()\n    def short(x): return _short(x)\n    def explain(exc): return _explain(exc) if exc is not None else None\n    def call(fn, *a):\n        buf = io.StringIO()\n        try:\n            with contextlib.redirect_stdout(buf):\n                return fn(*a), None\n        except BaseException as e:\n            return None, \"%s: %s\" % (type(e).__name__, e)\n    def must_run():\n        if ran: return\n        lines = re.findall(r'File \"main.py\", line (\\d+)', err or \"\")\n        last = _last_line(err)\n        state[\"line\"] = int(lines[-1]) if lines else None\n        state[\"errmsg\"] = _short(last, 140)\n        why = _explain(err)\n        raise _Fail((why + \" \" if why else \"Your program stopped with an error. \") + \"The error: {{%s}}%s\" % (_short(last), (\" (main.py, line %s)\" % lines[-1]) if lines else \"\"))\n    env = dict(ns=ns, out=out, err=err, ran=ran, CODE=code, ANSWER=answer or \"\", log=log, sim=claude_sim, anthropic=anthropic,\n               json=json, ast=ast, re=re, NS=NS, need=need, ok=ok, get=get, fresh=fresh, short=short, explain=explain, call=call, must_run=must_run,\n               validate_messages_request=validate_messages_request, MODEL_ID=ns.get(\"MODEL\", \"claude-sonnet-5-5\"), DEFAULT_KEY=claude_sim.DEFAULT_API_KEY)\n    exec(\"def __chk():\\n\" + textwrap.indent(src, \"    \"), env)\n    try:\n        env[\"__chk\"]()\n        return json.dumps({\"ok\": True, \"msg\": \"Done.\"})\n    except _Pass as p:\n        return json.dumps({\"ok\": True, \"msg\": str(p)})\n    except _Fail as f:\n        return json.dumps({\"ok\": False, \"hint\": str(f), \"line\": state[\"line\"], \"errmsg\": state[\"errmsg\"]})\n    except Exception as e:\n        return json.dumps({\"ok\": False, \"hint\": \"The check hit an error: %s: %s\" % (type(e).__name__, _short(e))})\n";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ic = (n, cls = "") => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || "");
+const MOD = MAC ? "Cmd" : "Ctrl";
+
+/* ======================= lab content ======================= */
+const RUN = "python main.py";
+const cmd = (t, run) => `<div class="cmd"><code>${esc(t)}</code><span class="cmd-act"><button class="btn btn-ghost btn-sm copy" type="button" data-copy="${esc(t)}" aria-label="Copy: ${esc(t)}">${ic("copy")}<span>Copy</span></button>${run ? `<button class="btn btn-dark btn-sm run-term" type="button" data-run="${esc(t)}">${ic("play")}<span>Run in terminal</span></button>` : ""}</span></div>`;
+const tcmd = t => cmd(t, true);
+const snip = t => `<div class="cmd snip"><pre><code>${esc(t)}</code></pre><span class="cmd-act"><button class="btn btn-ghost btn-sm copy" type="button" data-copy="${esc(t)}" aria-label="Copy this code">${ic("copy")}<span>Copy</span></button></span></div>`;
+/* a code block with Copy and "Insert into main.py". marker = the TODO line to replace. replace = also replace the function under the marker */
+const snipIns = (t, marker, replace) => `<div class="cmd snip block"><pre><code>${esc(t.trim())}</code></pre><span class="cmd-act"><button class="btn btn-ghost btn-sm copy" type="button" data-copy="${esc(t.trim())}" aria-label="Copy this code">${ic("copy")}<span>Copy</span></button><button class="btn btn-dark btn-sm ins" type="button" data-ins="${esc(t.trim())}" data-marker="${esc(marker || "")}" data-replace="${replace ? "def" : ""}">${ic("code")}<span>Insert into main.py</span></button></span></div>`;
+const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+
+const DIAGRAM = `
+<div class="diagram"><svg viewBox="0 0 340 192" role="img" aria-labelledby="dgT dgD" xmlns="http://www.w3.org/2000/svg">
+  <title id="dgT">Agent loop diagram</title>
+  <desc id="dgD">Your code sends a request with messages and tools to the Claude API. Claude replies with stop_reason tool_use or end_turn. On tool_use your code runs the tool and sends a tool_result back in a new request.</desc>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#122b46"/></marker></defs>
+  <rect x="4" y="6" width="120" height="180" rx="10" fill="#fff" stroke="#122b46" stroke-width="1.5"/>
+  <text x="64" y="26" text-anchor="middle" font-family="Inter,Arial" font-weight="700" font-size="12" fill="#122b46">Your code</text>
+  <text x="64" y="40" text-anchor="middle" font-family="Inter,Arial" font-size="10" fill="#4a596a">the loop in main.py</text>
+  <rect x="16" y="64" width="96" height="46" rx="7" fill="#eaf3ff" stroke="#0063cc" stroke-width="1.5"/>
+  <text x="64" y="84" text-anchor="middle" font-family="Inter,Arial" font-weight="700" font-size="12" fill="#0063cc">Run the tool</text>
+  <text x="64" y="99" text-anchor="middle" font-family="Inter,Arial" font-size="10" fill="#1c2733">your function</text>
+  <rect x="16" y="126" width="96" height="46" rx="7" fill="#fff6ea" stroke="#f09a3e" stroke-width="1.5"/>
+  <text x="64" y="146" text-anchor="middle" font-family="Inter,Arial" font-weight="700" font-size="12" fill="#122b46">tool_result</text>
+  <text x="64" y="161" text-anchor="middle" font-family="Inter,Arial" font-size="10" fill="#1c2733">goes back to Claude</text>
+  <line x1="124" y1="56" x2="212" y2="56" stroke="#122b46" stroke-width="1.8" marker-end="url(#ar)"/>
+  <rect x="136" y="38" width="64" height="16" rx="8" fill="#fff6ea" stroke="#f09a3e"/>
+  <text x="168" y="49.5" text-anchor="middle" font-family="Inter,Arial" font-size="9.5" font-weight="700" fill="#122b46">request</text>
+  <line x1="212" y1="150" x2="124" y2="150" stroke="#122b46" stroke-width="1.8" marker-end="url(#ar)"/>
+  <rect x="134" y="132" width="68" height="16" rx="8" fill="#fff6ea" stroke="#f09a3e"/>
+  <text x="168" y="143.5" text-anchor="middle" font-family="Inter,Arial" font-size="9.5" font-weight="700" fill="#122b46">response</text>
+  <rect x="212" y="6" width="124" height="180" rx="10" fill="#fff" stroke="#122b46" stroke-width="1.5"/>
+  <text x="274" y="26" text-anchor="middle" font-family="Inter,Arial" font-weight="700" font-size="12" fill="#122b46">Claude API</text>
+  <text x="274" y="40" text-anchor="middle" font-family="Inter,Arial" font-size="10" fill="#4a596a">says what happens next</text>
+  <g font-family="Inter,Arial" text-anchor="middle">
+    <rect x="224" y="64" width="100" height="46" rx="7" fill="#fff6ea" stroke="#f09a3e" stroke-width="1.5"/><text x="274" y="84" font-size="12" font-weight="700" fill="#122b46">tool_use</text><text x="274" y="99" font-size="10" fill="#1c2733">asks you for a tool</text>
+    <rect x="224" y="126" width="100" height="46" rx="7" fill="#e7f7ef" stroke="#0b7a52" stroke-width="1.5"/><text x="274" y="146" font-size="12" font-weight="700" fill="#0b7a52">end_turn</text><text x="274" y="161" font-size="10" fill="#1c2733">the final answer</text>
+  </g>
+</svg></div>`;
+
+const DOCS = [
+  ["https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls", "Handle tool calls", "tool_use blocks, tool_result blocks and is_error."],
+  ["https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools", "Define tools", "Names, descriptions and input schemas."],
+  ["https://platform.claude.com/docs/en/agents-and-tools/tool-use/build-a-tool-using-agent", "Tutorial: build a tool-using agent", "From one tool call to a full agent loop."],
+  ["https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner", "Tool runner (SDK)", "Let the SDK run the loop for you."],
+  ["https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons", "Handling stop reasons", "end_turn, tool_use, max_tokens and more."]
+];
+
+const STEPS = [
+ { n:1, title:"How an agent loop works", ws:"editor", diagram:true, readonly:true,
+   ctx:`<p>An agent is a loop. Your code sends a request to Claude. Claude either answers, or asks your code to run a tool. You run the tool, send the result back, and ask again. You stop when Claude answers.</p><p><strong>Exam domain:</strong> Agents and Workflows, 17% of the Claude Certified Developer, Foundations (CCDV-F) exam. About 20 minutes.</p><p class="exp">Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.</p>`,
+   actions:[`Study the diagram. It shows who runs the tool.`, `Pick an answer, then press <strong>Check</strong>.`],
+   hint:`Claude cannot run your functions. It only asks for them. Your code runs the tool, and Claude needs the result to continue.`,
+   question:{type:"radio", legend:"A response has stop_reason tool_use. What does your code do next?", options:[["show","Show the reply to the user and stop"],["run","Run the tool, send a tool_result, and call the API again"],["retry","Send the same request again"]]},
+   js: ans => ans === "run"
+     ? {ok:true, msg:"Right. {{tool_use}} means Claude is waiting for you. You run the tool, send a {{tool_result}} and ask again. You build that now."}
+     : {ok:false, hint:"Not quite. With {{tool_use}} Claude has not finished. It waits for your tool result, so showing the reply or repeating the request does not help."},
+   starter: LD.STARTER1 },
+
+ { n:2, title:"Define two tools and make the first call", ws:"editor",
+   ctx:`<p>A tool definition has three parts: a <code>name</code>, a <code>description</code> and an <code>input_schema</code> (a JSON Schema object). Claude reads the description to decide when to call the tool, so write it with care.</p><p>The functions <code>get_exam_info</code> and <code>days_until_exam</code> are plain Python. Claude never runs them. It only asks you to.</p>`,
+   actions:[`Add the tool definitions. Press <strong>Insert into main.py</strong>. They go where <code># TODO 2a</code> is.${snipIns(LD.TOOLS_SNIP, "# TODO 2a")}<ul class="explain"><li><code>name</code> is what Claude sends back when it wants the tool.</li><li><code>description</code> says what the tool does and when to use it.</li><li><code>input_schema</code> lists the inputs. <code>required</code> makes <code>code</code> mandatory.</li></ul>`,
+     `Add the first request where <code># TODO 2b</code> is. It sends a question and the tools, then prints what came back:${snipIns(LD.FIRST_SNIP, "# TODO 2b")}`,
+     `Run it in the terminal:${tcmd(RUN)}Open the <strong>Requests</strong> tab and expand the response. Find <code>stop_reason</code> and the <code>tool_use</code> block.`,
+     `Answer below and press <strong>Check</strong>.`],
+   hint:`The terminal prints a line that starts with <code>tool_use:</code>. The tool name comes right after it. If <code>stop_reason</code> is <code>end_turn</code>, check that you passed <code>tools=TOOLS</code>.`,
+   question:{type:"text", legend:"Which tool did Claude ask for?", placeholder:"tool name"},
+   starter: LD.STARTER2, solution: LD.SOL2, answer:"get_exam_info", check: LD.CHECK2 },
+
+ { n:3, title:"Run the tool and send back the result", ws:"editor",
+   ctx:`<p>When <code>stop_reason</code> is <code>tool_use</code>, Claude waits for you. Do three things, then call the API again with the same tools:</p><p>1. Add Claude's reply to <code>messages</code> as an <code>assistant</code> message, unchanged.<br>2. Run the tool yourself.<br>3. Add a <code>user</code> message with a <code>tool_result</code> block. Its <code>tool_use_id</code> must match the <code>id</code> of the <code>tool_use</code> block.</p>`,
+   actions:[`Add a function that runs the right Python function for a tool name. It goes where <code># TODO 3a</code> is:${snipIns(LD.RUN_TOOL_SNIP, "# TODO 3a")}`,
+     `Send the result back where <code># TODO 3b</code> is:${snipIns(LD.SEND_SNIP, "# TODO 3b")}<ul class="explain"><li>The <code>assistant</code> message keeps Claude's reply in the history.</li><li>The <code>user</code> message holds one <code>tool_result</code>.</li><li><code>tool_use_id</code> is copied from Claude's block, so Claude knows which call this answers.</li><li><code>content</code> is the tool's answer as text.</li></ul>`,
+     `Run it:${tcmd(RUN)}In the Requests tab, compare the <code>id</code> in the first response with the <code>tool_use_id</code> in the second request.`,
+     `Answer below and press <strong>Check</strong>.`],
+   hint:`Copy the id from Claude's block: <code>tool_use.id</code>. The order of the messages must be user, assistant, user. A 400 error about <code>tool_use_id</code> or roles means one of those is wrong.`,
+   question:{type:"text", legend:"What is the stop_reason of the second response?", placeholder:"stop reason"},
+   starter: LD.STARTER3, solution: LD.SOL3, answer:"end_turn", check: LD.CHECK3 },
+
+ { n:4, title:"Loop until Claude is done", ws:"editor",
+   ctx:`<p>Some questions need more than one tool. "How long is CLF-C02, and how many days until I sit it?" needs two steps, and you cannot know the number of steps up front. So put the steps in a loop that runs while <code>stop_reason</code> is <code>tool_use</code>.</p><p>One reply can also ask for several tools at once. Answer all of them in the same <code>user</code> message, one <code>tool_result</code> for each <code>tool_use</code> block.</p><p>The file starts fresh here. The one-step code from tasks 2 and 3 is replaced by a function that works for any number of steps.</p>`,
+   actions:[`Add the loop where <code># TODO 4a</code> is:${snipIns(LD.AGENT_PARTS_4, "# TODO 4a")}<ul class="explain"><li><code>make_tool_result</code> runs one tool and builds its <code>tool_result</code>.</li><li><code>while response.stop_reason == "tool_use"</code> keeps going until Claude stops asking.</li><li>The list answers every <code>tool_use</code> block in the reply, in one <code>user</code> message.</li><li>The last line returns the text of the final answer.</li></ul>`,
+     `Add the main block where <code># TODO 4b</code> is:${snipIns(LD.MAIN4_SNIP, "# TODO 4b")}`,
+     `Run it:${tcmd(RUN)}Count the cards in the <strong>Requests</strong> tab.`,
+     `Answer below and press <strong>Check</strong>.`],
+   hint:`Each trip to Claude is one request. Claude asked for the exam info, then for the days left, then answered. That is the number of cards in the Requests tab.`,
+   question:{type:"text", legend:"How many requests did run_agent send?", placeholder:"number"},
+   starter: LD.STARTER4, solution: LD.SOL4, answer:"3", check: LD.CHECK4 },
+
+ { n:5, title:"Report tool failures with is_error", ws:"editor",
+   ctx:`<p>Tools fail. A code can be wrong, or a date can be missing. If your tool raises an error, your whole program crashes and Claude never learns what happened.</p><p>Catch the error and send it back as a <code>tool_result</code> with <code>"is_error": True</code>. Put a message in <code>content</code> that says what went wrong. Claude reads it and explains the problem or tries something else.</p>`,
+   actions:[`Run the file first and watch it crash. The question uses an exam code that does not exist:${tcmd(RUN)}`,
+     `Replace <code>make_tool_result</code> with the safer version. Press <strong>Insert into main.py</strong>. It replaces the whole function:${snipIns(LD.MTR_SAFE, "# TODO 5", true)}<ul class="explain"><li><code>try</code> runs the tool as before.</li><li><code>except</code> catches any error from the tool.</li><li><code>"is_error": True</code> tells Claude the call failed. <code>content</code> holds the message.</li></ul>`,
+     `Run it again. In the <strong>Requests</strong> tab, open the second request and find the <code>tool_result</code> with <code>is_error</code>. Then press <strong>Check</strong>.`],
+   hint:`The failed result still needs the same <code>tool_use_id</code>. Claude cannot continue unless every <code>tool_use</code> has a <code>tool_result</code>, even when the tool failed.`,
+   starter: LD.STARTER5, solution: LD.SOL5, check: LD.CHECK5 },
+
+ { n:6, title:"Stop a runaway loop", ws:"editor",
+   ctx:`<p>Models can get stuck. Here the date tool answers "Try again", so the simulated Claude calls it again and again. Your loop never ends, and every turn costs tokens. A real API does not stop you.</p><p>Always keep a stop condition you control. Count the turns and give up after a maximum. The loop still ends early when <code>stop_reason</code> is not <code>tool_use</code>. A clearer error message helps too: say what to do instead of "Try again".</p>`,
+   actions:[`Run the agent as it is. It asks for the date of an exam that has none booked:${tcmd(RUN)}Watch the <strong>Requests</strong> tab fill with the same call. The lab stops it at 20 requests so your browser tab survives. A real API would keep going.`,
+     `Replace <code>run_agent</code> with a version that has a turn limit. Press <strong>Insert into main.py</strong>:${snipIns(LD.AGENT_LIMIT, "# TODO 6", true)}<ul class="explain"><li><code>MAX_TURNS</code> caps the number of requests.</li><li><code>for turn in range(...)</code> ends after the last turn, whatever Claude wants.</li><li>The <code>if</code> inside is the normal exit: Claude answered.</li><li>The last line is what the agent returns when it gives up.</li></ul>`,
+     `Run it again:${tcmd(RUN)}Count the cards in the Requests tab. Answer below and press <strong>Check</strong>.`],
+   hint:`The agent now stops by itself. The number of requests equals <code>MAX_TURNS</code>. Count the cards in the Requests tab.`,
+   question:{type:"text", legend:"How many requests did the stuck agent send before it stopped?", placeholder:"number"},
+   starter: LD.STARTER6, solution: LD.SOL6, answer:"5", check: LD.CHECK6 },
+
+ { n:7, title:"Run it for real", ws:"editor",
+   ctx:`<p>The file you wrote is a normal Python program. On your own machine, install the SDK, set your key and run it:</p>${cmd("pip install anthropic")}${cmd('export ANTHROPIC_API_KEY="your-key"')}<p class="exp">That line is for macOS and Linux. In Windows PowerShell:</p>${cmd('$env:ANTHROPIC_API_KEY = "your-key"')}${cmd("python main.py")}<p>Real Claude words its answers in its own way and may call the tools in another order. Real requests cost tokens, so keep <code>MAX_TURNS</code>. Never put a key in the file: <code>anthropic.Anthropic()</code> reads <code>ANTHROPIC_API_KEY</code> by itself.</p><ul class="explain">${DOCS.map(d => `<li>${link(d[0], d[1])}: ${d[2]}</li>`).join("")}</ul>`,
+   actions:[`Copy the commands you need and run them on your machine.`, `Download your <code>main.py</code>: <button class="btn btn-secondary btn-sm" id="dlBtn" type="button" style="vertical-align:middle;margin-left:4px">${ic("download")}Download</button>`, `Press <strong>Finish lab</strong>.`],
+   hint:`Nothing to fix here. The final check runs your agent on a normal question and on the stuck question.`,
+   starter: LD.SOL7, solution: LD.SOL7, check: LD.CHECK7 }
+];
+const TOTAL = STEPS.length;
+const STARTERS = Object.fromEntries(STEPS.map(s => [s.n, s.starter]));
+const SOLS = Object.fromEntries(STEPS.filter(s => s.solution).map(s => [s.n, s.solution]));
+const ANSWERS = Object.fromEntries(STEPS.filter(s => s.answer).map(s => [s.n, s.answer]));
+const SIM_NOTE = "Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.";
+
+/* ======================= state ======================= */
+const state = {current: 1, passed: new Set(), code: {}, answers: {}, hint: new Set(), solOK: new Set(), msg: {},
+  busy: false, ready: false, ranCode: null, lastRun: null, ws: "editor", m: "task", unseen: 0, finished: false, checking: false,
+  elapsedBase: 0, runStart: Date.now(), timerOn: true, err: null, res: null, boot: {step: 0}, fatal: false};
+let rt = null, P = {};
+const isNarrow = () => matchMedia("(max-width:1023px)").matches;
+
+/* ======================= editor (CodeMirror 6, files) ======================= */
+const FB = $("#fallback"), HOST = $("#editorHost");
+let cmv = null, tabEscape = false;
+let activeFile = "main.py", openTabs = ["main.py"];
+let codeText = "", codeRO = true, scenariosText = "# scenarios.py could not be loaded.\n";
+const FILE_META = {"main.py": {ro: false}, "scenarios.py": {ro: true}, "README.md": {ro: true}};
+const readOnlyText = {
+  "scenarios.py": () => scenariosText,
+  "README.md": () => "# Study helper agent (lab project)\n\nYour agent lives in main.py.\n\n## Terminal commands\n\n    python main.py   run the file\n    ls               list files\n    cat <file>       show a file\n    clear            clear the screen\n    help             list every command\n\n## Runtime\n\nThe real anthropic SDK " + ANTHROPIC_VERSION + " runs in this tab on Pyodide " + PYODIDE_VERSION + ".\n" + SIM_NOTE + "\nscenarios.py shows how the simulated Claude decides what to do.\n"
+};
+const docFor = f => f === "main.py" ? codeText : readOnlyText[f]();
+const roFor = f => f === "main.py" ? codeRO : true;
+
+/* ---- error marker in the editor (gutter mark, line tint, message under the line) + status bar ---- */
+let ERR = null;
+function errKit(S, W) {
+  if (ERR) return ERR;
+  const fx = S.StateEffect.define();
+  class ErrMsg extends W.WidgetType {
+    constructor(m) { super(); this.m = m; }
+    eq(o) { return o.m === this.m; }
+    toDOM() { const d = document.createElement("div"); d.className = "cm-errmsg"; d.setAttribute("role", "alert"); d.textContent = this.m; return d; }
+  }
+  class Mark extends W.GutterMarker {
+    toDOM() { const s = document.createElement("span"); s.className = "cm-errmark"; s.textContent = "!"; s.title = "Error on this line"; return s; }
+  }
+  const mark = new Mark();
+  const build = (doc, e) => {
+    if (!e || e.line < 1 || e.line > doc.lines) return {pos: -1, deco: W.Decoration.none};
+    const ln = doc.line(e.line);
+    return {pos: ln.from, deco: W.Decoration.set([
+      W.Decoration.line({class: "cm-errline"}).range(ln.from),
+      W.Decoration.widget({widget: new ErrMsg(e.msg), block: true, side: 1}).range(ln.to)], true)};
+  };
+  const field = S.StateField.define({
+    create: st => build(st.doc, activeFile === "main.py" ? state.err : null),
+    update(v, tr) {
+      for (const e of tr.effects) if (e.is(fx)) return build(tr.state.doc, e.value);
+      return tr.docChanged ? build(tr.state.doc, null) : v;
+    },
+    provide: f => W.EditorView.decorations.from(f, v => v.deco)
+  });
+  const gutter = W.gutter({class: "cm-errgutter", lineMarker: (view, line) => view.state.field(field).pos === line.from ? mark : null, initialSpacer: () => mark});
+  return (ERR = {fx, field, gutter});
+}
+/* green highlight on lines the "Insert into main.py" button just added. Any later edit clears it. */
+let INS = null;
+function insKit(S, W) {
+  if (INS) return INS;
+  const fx = S.StateEffect.define();
+  const build = (doc, r) => {
+    if (!r) return W.Decoration.none;
+    const d = [];
+    for (let i = doc.lineAt(r.from).number; i <= doc.lineAt(r.to).number; i++) d.push(W.Decoration.line({class: "cm-insline"}).range(doc.line(i).from));
+    return W.Decoration.set(d);
+  };
+  const field = S.StateField.define({
+    create: () => W.Decoration.none,
+    update(v, tr) { for (const e of tr.effects) if (e.is(fx)) return build(tr.state.doc, e.value); return tr.docChanged ? W.Decoration.none : v; },
+    provide: f => W.EditorView.decorations.from(f)
+  });
+  return (INS = {fx, field});
+}
+/* Where the code under a marker ends: the end of the def block that follows it (0 if none). */
+function defEnd(doc, from) {
+  const rest = doc.slice(from).split("\n");
+  let cursor = from, end = from, seen = false;
+  for (let i = 1; i < rest.length; i++) {
+    cursor += rest[i - 1].length + 1;
+    const ln = rest[i];
+    if (!seen) { if (/^def /.test(ln)) { seen = true; end = cursor + ln.length; continue; } break; }
+    if (ln.trim() === "") continue;
+    if (/^\s/.test(ln)) { end = cursor + ln.length; continue; }
+    break;
+  }
+  return end;
+}
+/* Put a code snippet into main.py: over the TODO line (marker, plus the function under it when replace is set), else above the main block, else at the end. Returns "ok", "dup" or "ro". */
+function insertSnippet(text, marker, replace) {
+  if (codeRO) return "ro";
+  const {W} = window.__cm || {};
+  if (activeFile !== "main.py") showFile("main.py");
+  const doc = editorValue(), at = doc.indexOf(text);
+  let a, b, ins, from;
+  if (at >= 0) { a = b = at; ins = ""; from = at; }
+  else {
+    const mk = marker ? new RegExp("^" + marker + ".*$", "m").exec(doc) : null, mn = /^if __name__ == ["']__main__["']:/m.exec(doc);
+    if (mk) { a = mk.index; b = a + mk[0].length; if (replace) b = defEnd(doc, b); ins = text; from = a; }
+    else if (mn) { a = doc.slice(0, mn.index).replace(/\s*$/, "").length; b = mn.index; ins = "\n\n\n" + text + "\n\n\n"; from = a + 3; }
+    else { a = doc.replace(/\s*$/, "").length; b = doc.length; ins = "\n\n\n" + text + "\n"; from = a + 3; }
+  }
+  const to = from + text.length;
+  if (cmv) cmv.dispatch({changes: {from: a, to: b, insert: ins}, selection: {anchor: from}, effects: [INS.fx.of({from, to}), W.EditorView.scrollIntoView(from, {y: "center"})]});
+  else { FB.value = doc.slice(0, a) + ins + doc.slice(b); codeText = FB.value; onCodeChange(); FB.setSelectionRange(from, to); }
+  if (isNarrow()) setM("editor"); else showWs("editor");
+  return at >= 0 ? "dup" : "ok";
+}
+function markErr(line, msg) {
+  state.err = {line, msg};
+  if (cmv && ERR && activeFile === "main.py") cmv.dispatch({effects: ERR.fx.of(state.err)});
+  updateStatusbar();
+}
+/* Error marker from a Python traceback: the last frame in main.py and the last line of the message. */
+function markErrFromTrace(trace) {
+  const lines = [...String(trace || "").matchAll(/File "main\.py", line (\d+)/g)];
+  const last = String(trace || "").trim().split("\n").filter(Boolean).pop() || "Error";
+  if (lines.length) markErr(+lines[lines.length - 1][1], last.length > 160 ? last.slice(0, 160) + "..." : last);
+}
+function clearErr() {
+  if (!state.err) return;
+  state.err = null;
+  if (cmv && ERR && cmv.state.field(ERR.field).pos >= 0) cmv.dispatch({effects: ERR.fx.of(null)});
+  updateStatusbar();
+}
+function goLine(n) {
+  if (isNarrow()) setM("editor"); else showWs("editor");
+  if (activeFile !== "main.py") showFile("main.py");
+  if (cmv) { const d = cmv.state.doc, l = d.line(Math.min(Math.max(n, 1), d.lines)); cmv.dispatch({selection: {anchor: l.from}, scrollIntoView: true}); cmv.focus(); }
+  else { FB.focus(); }
+}
+function setPos(st) {
+  const h = st.selection.main.head, l = st.doc.lineAt(h);
+  $("#sbPos").textContent = `Ln ${l.number}, Col ${h - l.from + 1}`;
+}
+function setPosFallback() {
+  const v = FB.value.slice(0, FB.selectionStart), ln = v.split("\n");
+  $("#sbPos").textContent = `Ln ${ln.length}, Col ${ln[ln.length - 1].length + 1}`;
+}
+function updateStatusbar() {
+  $("#sbFile").textContent = activeFile + (roFor(activeFile) ? " (read-only)" : "");
+  const e = $("#sbErr"), has = state.err && activeFile === "main.py";
+  e.hidden = !has; if (has) e.textContent = `1 error, line ${state.err.line}`;
+  if (cmv) setPos(cmv.state); else setPosFallback();
+}
+$("#sbErr").addEventListener("click", () => { if (state.err) goLine(state.err.line); });
+
+function makeState(text, ro, f) {
+  const {S, W, L, C, P: PY, H} = window.__cm, t = H.tags, ek = errKit(S, W), ik = insKit(S, W);
+  const hl = L.HighlightStyle.define([
+    {tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.operatorKeyword, t.moduleKeyword], color: "#ffb454"},
+    {tag: [t.string, t.special(t.string)], color: "#85e3b8"},
+    {tag: [t.number], color: "#9fd0ff"},
+    {tag: [t.bool, t.null, t.atom], color: "#ffb454"},
+    {tag: [t.comment], color: "#93a9c0", fontStyle: "italic"},
+    {tag: [t.meta], color: "#ffcf8a"},
+    {tag: [t.function(t.variableName), t.definition(t.variableName), t.className], color: "#8ec5ff"},
+    {tag: [t.self, t.standard(t.variableName)], color: "#d2b4ff"},
+    {tag: [t.propertyName], color: "#bcd7f2"},
+    {tag: [t.operator, t.punctuation], color: "#c5d3e2"},
+    {tag: t.heading, color: "#ffcf8a", fontWeight: "700"}
+  ]);
+  const theme = W.EditorView.theme({
+    "&": {color: "#e6edf5", backgroundColor: "#0f2237", height: "100%", fontSize: "14px"},
+    ".cm-scroller": {fontFamily: '"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace', lineHeight: "1.65", overflow: "auto"},
+    ".cm-content": {caretColor: "#f09a3e", padding: "12px 0"},
+    ".cm-cursor,.cm-dropCursor": {borderLeftColor: "#f09a3e", borderLeftWidth: "2px"},
+    "&.cm-focused": {outline: "none"},
+    ".cm-gutters": {backgroundColor: "#0f2237", color: "#7f97b0", border: "none", paddingLeft: "8px"},
+    ".cm-activeLine": {backgroundColor: "rgb(255 255 255 / .04)"},
+    ".cm-activeLineGutter": {backgroundColor: "transparent", color: "#cfe0f1"},
+    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground": {backgroundColor: "#27496f"},
+    ".cm-matchingBracket": {backgroundColor: "rgb(240 154 62 / .25)", outline: "none"}
+  }, {dark: true});
+  const keys = W.keymap.of([
+    {key: "Escape", run: () => { tabEscape = true; return true; }},
+    {key: "Tab", run: v => { if (tabEscape) { tabEscape = false; return false; } return C.indentMore(v); }},
+    {key: "Shift-Tab", run: v => { if (tabEscape) { tabEscape = false; return false; } return C.indentLess(v); }},
+    ...C.defaultKeymap, ...C.historyKeymap]);
+  return S.EditorState.create({doc: text, extensions: [
+    ek.gutter, ek.field, ik.field, W.EditorView.lineWrapping, W.lineNumbers(), W.highlightActiveLineGutter(), W.highlightActiveLine(), W.drawSelection(), C.history(),
+    L.indentOnInput(), L.bracketMatching(), L.indentUnit.of("    "), S.EditorState.tabSize.of(4),
+    f === "README.md" ? [] : PY.python(), L.syntaxHighlighting(hl), theme, keys,
+    S.EditorState.readOnly.of(!!ro),
+    W.EditorView.contentAttributes.of({"aria-label": `${f}${ro ? ", read-only" : ""}. Press Escape then Tab to leave the editor.`}),
+    W.EditorView.domEventHandlers({keydown: e => { if (e.key !== "Escape" && e.key !== "Tab") tabEscape = false; }, blur: () => { tabEscape = false; }}),
+    W.EditorView.updateListener.of(u => { if (u.docChanged && f === "main.py") { codeText = u.state.doc.toString(); onCodeChange(); } if (u.selectionSet || u.docChanged) setPos(u.state); })
+  ]});
+}
+function mountCM() {
+  const {W} = window.__cm;
+  cmv = new W.EditorView({parent: HOST, state: makeState(docFor(activeFile), roFor(activeFile), activeFile)});
+  FB.hidden = true;
+}
+if (window.__cm) mountCM(); else window.addEventListener("cm-ready", mountCM, {once: true});
+FB.addEventListener("input", () => { if (activeFile === "main.py") { codeText = FB.value; onCodeChange(); } setPosFallback(); });
+FB.addEventListener("keyup", () => setPosFallback()); FB.addEventListener("click", () => setPosFallback());
+
+function loadIntoEditor() {
+  const text = docFor(activeFile), ro = roFor(activeFile);
+  if (cmv) cmv.setState(makeState(text, ro, activeFile)); else { FB.value = text; FB.readOnly = ro; }
+  updateStatusbar();
+}
+const currentEditorText = () => cmv ? cmv.state.doc.toString() : FB.value;
+function editorValue() { if (activeFile === "main.py") codeText = currentEditorText(); return codeText; }
+function setEditor(v, ro) {
+  codeText = v; codeRO = !!ro; state.err = null;
+  if (activeFile !== "main.py") showFile("main.py"); else { loadIntoEditor(); renderEditorTabs(); }
+  onCodeChange();
+}
+function showFile(f) {
+  if (activeFile === "main.py") codeText = currentEditorText();
+  activeFile = f; if (!openTabs.includes(f)) openTabs.push(f);
+  loadIntoEditor(); renderEditorTabs(); renderFiles();
+}
+function renderFiles() {
+  $("#fileList").innerHTML = Object.keys(FILE_META).map(f => `<li><button class="fbtn" type="button" data-file="${f}" title="${f}" aria-current="${f === activeFile}">${ic("file")}${f}${FILE_META[f].ro ? `<span class="ro" title="Read-only">${ic("lock")}<span class="sr-only">read-only</span></span>` : ""}</button></li>`).join("");
+}
+function renderEditorTabs() {
+  $("#etabs").innerHTML = openTabs.map(f => `<button class="etab" role="tab" type="button" data-file="${f}" aria-selected="${f === activeFile}" tabindex="${f === activeFile ? 0 : -1}">${f}${f === "main.py" && codeRO ? '<span class="tagro">read-only in task 1</span>' : ""}</button>`).join("") +
+    "";
+  $("#eactions").innerHTML = `<button class="btn btn-dark btn-sm" id="resetBtn" type="button" data-tip="Reset main.py for this task" data-tip-down data-tip-right>${ic("reset")}Reset</button>` +
+    `<button class="btn btn-dark btn-sm" id="runBtn" type="button" aria-keyshortcuts="Control+Shift+Enter" data-tip="Same as: python main.py  ${MOD}+Shift+Enter" data-tip-down data-tip-right>${ic("play")}<span id="runLbl">Run</span></button>`;
+  updateUi();
+}
+function initialCode(n) { return STARTERS[n]; }
+
+/* ======================= runtime chip, banner, timer ======================= */
+function setRuntime(kind, text, tip) {
+  $("#chipDot").className = "dot " + kind; $("#chipTxt").textContent = text; $("#chip").title = tip || "";
+}
+function setBanner(kind, text, retry) {
+  const rt = $("#rt"); rt.dataset.kind = kind; rt.dataset.show = kind === "ready" ? "false" : "true";
+  $("#rtTxt").textContent = text; $("#rtRetry").hidden = !retry;
+}
+const pad = n => String(n).padStart(2, "0");
+function tickTimer() {
+  const ms = state.elapsedBase + (state.timerOn ? Date.now() - state.runStart : 0), s = Math.floor(ms / 1000);
+  $("#timerTxt").textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+}
+function pauseTimer() { if (state.timerOn) { state.elapsedBase += Date.now() - state.runStart; state.timerOn = false; tickTimer(); } }
+function resumeTimer() { if (!state.timerOn) { state.runStart = Date.now(); state.timerOn = true; } }
+setInterval(tickTimer, 1000);
+
+/* ======================= top bar ======================= */
+function maxUnlocked() { return Math.min(TOTAL, Math.max(0, ...state.passed) + 1); }
+function renderTopbar() {
+  $("#taskLabel").textContent = `Task ${state.current} of ${TOTAL}`;
+  const pct = Math.round(state.passed.size / TOTAL * 100);
+  $("#progTxt").textContent = pct + "%"; $("#progFill").style.width = pct + "%"; $("#progBar").setAttribute("aria-valuenow", pct);
+  $("#taskList").innerHTML = STEPS.map(s => {
+    const done = state.passed.has(s.n), locked = s.n > maxUnlocked();
+    return `<li><button type="button" data-n="${s.n}" data-done="${done}" ${s.n === state.current ? 'aria-current="step"' : ""} ${locked ? 'aria-disabled="true"' : ""}>
+      <span class="n" aria-hidden="true">${done ? ic("check") : s.n}</span><span>${esc(s.title)}</span><span class="st">${done ? "Done" : locked ? ic("lock") + '<span class="sr-only">Locked</span>' : s.n === state.current ? "Current" : ""}</span></button></li>`;
+  }).join("");
+}
+function setPop(btn, pop, open) {
+  pop.dataset.open = open; btn.setAttribute("aria-expanded", open);
+  if (open) { const f = pop.querySelector("[aria-current=step],button:not([aria-disabled=true])"); if (f) setTimeout(() => f.focus(), 0); }
+}
+function closePops(except) { $$(".taskmenu").forEach(m => { const b = m.querySelector("button"), p = m.querySelector(".pop"); if (m !== except && p.dataset.open === "true") setPop(b, p, false); }); }
+$$(".taskmenu").forEach(m => {
+  const b = m.querySelector("button"), p = m.querySelector(".pop");
+  b.addEventListener("click", () => { closePops(m); setPop(b, p, p.dataset.open !== "true"); });
+  m.addEventListener("keydown", e => { if (e.key === "Escape" && p.dataset.open === "true") { setPop(b, p, false); b.focus(); } });
+});
+document.addEventListener("click", e => { if (!e.target.closest(".taskmenu")) closePops(); });
+$("#taskList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-n]"); if (!b || b.getAttribute("aria-disabled") === "true") return;
+  setPop($("#taskBtn"), $("#taskPop"), false); gotoStep(+b.dataset.n, {focus: true});
+});
+$("#taskList").addEventListener("keydown", e => {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return; e.preventDefault();
+  const items = $$("#taskList button"), i = items.indexOf(document.activeElement);
+  items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+});
+
+/* ======================= task panel ======================= */
+const REDUCED = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* {{text}} in a message is shown as code */
+const fmtMsg = m => esc(m).replace(/\{\{(.+?)\}\}/g, "<code>$1</code>");
+function questionHtml(s) {
+  const q = s.question, v = state.answers[s.n] || "";
+  const note = "";
+  if (q.type === "radio") return `<fieldset class="q"><legend>${esc(q.legend)}</legend>${q.options.map(([val, label]) =>
+    `<label class="opt"><input type="radio" name="q${s.n}" value="${val}" ${v === val ? "checked" : ""}><span>${esc(label)}</span></label>`).join("")}${note}</fieldset>`;
+  return `<div class="q"><label class="ql" for="q${s.n}">${esc(q.legend)}</label><input class="txt" type="text" id="q${s.n}" autocomplete="off" spellcheck="false" placeholder="${esc(q.placeholder || "")}" value="${esc(v)}">${note}</div>`;
+}
+function renderTask(still) {
+  const s = STEPS[state.current - 1], done = state.passed.has(s.n), hint = state.hint.has(s.n);
+  const el = $("#taskScroll"), top = el.scrollTop;
+  el.innerHTML = `<article class="task-body${still ? " still" : ""}" aria-labelledby="exTitle">
+    <p class="eyebrow"><span>Task ${s.n} of ${TOTAL}</span>${done ? `<span class="pill-done">${ic("check")}Completed</span>` : ""}</p>
+    <h1 id="exTitle" tabindex="-1">${esc(s.title)}</h1>
+    <div class="ctx">${s.ctx}</div>${s.diagram ? DIAGRAM : ""}
+    <section class="instr" data-done="${done}" aria-labelledby="instrH"><h2 id="instrH">${ic("list")}Instructions</h2>
+      <ol>${s.actions.map(a => `<li><div>${a}</div></li>`).join("")}</ol>${s.question ? questionHtml(s) : ""}</section>
+    <div class="result" id="result" data-state="" hidden>
+      <div class="result-row"><span class="result-ico" id="resIco"></span>
+        <div class="result-text"><strong id="resTitle"></strong><span class="rm" id="resMsg"></span><div class="result-acts" id="resActs"></div></div>
+        <button class="x" id="resClose" type="button" aria-label="Dismiss message">${ic("x")}</button></div>
+    </div>
+    <div class="help">
+      <button class="btn btn-ghost" id="hintBtn" type="button" aria-expanded="${hint}" aria-controls="hintBox">${ic("bulb")}<span>${hint ? "Hide hint" : "Take hint"}</span></button>
+      ${s.n === TOTAL ? "" : `<button class="btn btn-ghost" id="solBtn" type="button">${ic("code")}Show solution</button>`}
+    </div>
+    <div class="hintbox" id="hintBox" data-open="${hint}" ${hint ? "" : "inert"}><div><div class="in">${ic("bulb")}<div>${s.hint}</div></div></div></div>
+    <div class="confirm" id="solConfirm" hidden role="group" aria-label="Confirm showing the solution">
+      <p>This replaces the code in <code>main.py</code> with the solution.</p>
+      <div class="row"><button class="btn btn-secondary btn-sm" id="solYes" type="button">Show solution</button><button class="btn btn-ghost btn-sm" id="solNo" type="button">Keep my code</button></div></div>
+    ${s.bonus ? `<details class="bonus"><summary>Bonus (not checked): add a prompt</summary><div class="bonus-body">${s.bonus}</div></details>` : ""}
+  </article>`;
+  el.scrollTop = top;
+  moreRO.observe(el.firstElementChild);
+  paintResult(false);
+  updateFoot(); renderTopbar(); updateUi(); updateMore();
+}
+/* "More below" cue when the task text is taller than the panel */
+function updateMore() {
+  const el = $("#taskScroll"), cue = $("#moreCue");
+  cue.hidden = !(el.offsetParent !== null && el.scrollHeight - el.scrollTop - el.clientHeight > 64);
+}
+const moreRO = new ResizeObserver(updateMore); moreRO.observe($("#taskScroll"));
+$("#taskScroll").addEventListener("scroll", updateMore, {passive: true});
+$("#taskScroll").addEventListener("transitionend", updateMore);
+$("#moreCue").addEventListener("click", () => { const el = $("#taskScroll"); el.scrollBy({top: Math.round(el.clientHeight * .8), behavior: REDUCED ? "auto" : "smooth"}); });
+
+function updateFoot() {
+  const n = state.current, done = state.passed.has(n), chk = $("#checkBtn"), nx = $("#nextBtn");
+  $("#footRow").dataset.done = done;
+  $("#checkLabel").textContent = done ? "Check again" : n === TOTAL ? "Finish lab" : "Check";
+  $("#checkKbd").textContent = MOD + "+Enter";
+  chk.className = "btn btn-check " + (done ? "btn-secondary" : "btn-primary");
+  nx.className = "btn " + (done ? "btn-primary" : "btn-secondary");
+  $("#nextLabel").textContent = done ? (n === TOTAL ? "See summary" : "Next task") : "Next";
+  nx.setAttribute("aria-label", done ? (n === TOTAL ? "See summary" : "Next task") : "Next task");
+  setDis(nx, !done, "Pass this task to continue");
+  setDis($("#prevBtn"), n === 1);
+}
+function setDis(btn, dis, tip) {
+  btn.setAttribute("aria-disabled", dis ? "true" : "false");
+  if (dis && tip) btn.dataset.tip = tip; else delete btn.dataset.tip;
+}
+/* Result of a check: kept in state, painted inline under the question */
+function paintResult(fresh) {
+  const r = $("#result"); if (!r) return;
+  const s = state.res;
+  if (!s) { r.hidden = true; r.dataset.state = ""; r.className = "result"; return; }
+  r.hidden = false; r.dataset.state = s.kind; r.className = "result" + (fresh ? " fresh" : "");
+  $("#resIco").innerHTML = ic(s.kind === "pass" ? "circle-check" : s.kind === "fail" ? "circle-alert" : "info");
+  $("#resTitle").textContent = s.title; $("#resMsg").innerHTML = fmtMsg(s.msg);
+  const step = STEPS[state.current - 1], acts = [];
+  if (s.kind === "fail" && step.hint && !state.hint.has(step.n)) acts.push(`<button class="btn btn-secondary btn-sm" type="button" data-act="hint">${ic("bulb")}Take hint</button>`);
+  if (s.kind === "fail" && s.line) acts.push(`<button class="btn btn-secondary btn-sm" type="button" data-act="goto" data-line="${s.line}">${ic("code")}Show line ${s.line}</button>`);
+  $("#resActs").innerHTML = acts.join(""); $("#resActs").hidden = !acts.length;
+}
+let toastT = null;
+function toast(kind, text) {
+  if (!isNarrow() || state.m === "task") return;
+  const t = $("#toast"); t.dataset.k = kind; $("#toastTxt").textContent = text; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 8000);
+}
+function setResult(kind, title, msg, line, errmsg) {
+  state.res = {kind, title, msg, line: line || null};
+  if (kind === "fail" && line && errmsg) markErr(line, errmsg);
+  paintResult(true);
+  $("#liveMsg").textContent = title + ". " + msg.replace(/\{\{|\}\}/g, "");
+  toast(kind, kind === "pass" ? "Task complete" : kind === "fail" ? "Not yet" : title);
+  // keep the result AND the hint links in view, never scroll the answer away
+  requestAnimationFrame(() => {
+    const r = $("#result"), h = $(".help"), box = $("#taskScroll"); if (!r || r.hidden) return;
+    const behavior = REDUCED ? "auto" : "smooth";
+    (h || r).scrollIntoView({block: "nearest", behavior});
+    setTimeout(() => { if (r.getBoundingClientRect().top < box.getBoundingClientRect().top) r.scrollIntoView({block: "start", behavior}); }, REDUCED ? 0 : 350);
+  });
+}
+function clearResult() { state.res = null; paintResult(false); updateMore(); }
+function setHint(open) {
+  const n = state.current; open ? state.hint.add(n) : state.hint.delete(n);
+  $("#hintBox").dataset.open = open; $("#hintBox").toggleAttribute("inert", !open);
+  $("#hintBtn").setAttribute("aria-expanded", open); $("#hintBtn span").textContent = open ? "Hide hint" : "Take hint";
+  paintResult(false);
+  if (open) setTimeout(() => $("#hintBox").scrollIntoView({block: "nearest", behavior: REDUCED ? "auto" : "smooth"}), 120);
+}
+
+function gotoStep(n, opts = {}) {
+  if (STEPS[state.current - 1] && state.current !== n) state.code[state.current] = editorValue();
+  const changed = state.current !== n;
+  state.current = n;
+  if (state.code[n] == null) state.code[n] = initialCode(n);
+  if (changed) { state.res = null; $("#taskScroll").scrollTop = 0; }
+  renderTask();
+  setEditor(state.code[n], STEPS[n - 1].readonly);
+  hideFinish();
+  if (changed || opts.focus) { showWs(STEPS[n - 1].ws); if (isNarrow() && changed) setM("task"); }
+  if (opts.focus) $("#exTitle").focus({preventScroll: true});
+}
+function currentAnswer(n) {
+  const q = STEPS[n - 1].question; if (!q) return "";
+  if (q.type === "radio") { const r = document.querySelector(`input[name=q${n}]:checked`); return r ? r.value : ""; }
+  const i = $(`#q${n}`); return i ? i.value : "";
+}
+async function runCheck(n) {
+  n = n || state.current;
+  const step = STEPS[n - 1];
+  if (state.busy || (!state.ready && !step.js)) return;
+  const code = editorValue(); state.code[n] = code;
+  state.answers[n] = currentAnswer(n);
+  if (n === TOTAL) {
+    const missing = [2, 3, 4, 5, 6].filter(k => !state.passed.has(k));
+    if (missing.length) { setResult("fail", "Not yet", `Finish task ${missing[0]} first. Tasks not done yet: ${missing.join(", ")}.`); return; }
+  }
+  if (step.question && !state.answers[n].trim()) { setResult("fail", "Not yet", "Answer the question above, then check again."); return; }
+  setBusy(true); state.checking = true;
+  try {
+    let r;
+    if (step.js) r = step.js(state.answers[n]);
+    else { await sleep(30); r = JSON.parse(P.check(step.check, code, state.answers[n])); }
+    if (r.ok) {
+      state.passed.add(n); state.code[n] = code; state.msg[n] = r.msg;
+      setResult("pass", n === TOTAL ? "Lab complete" : "Task complete", r.msg);
+      renderTask(true);
+      if (n === TOTAL) showFinish(false);
+    } else setResult("fail", "Not yet", r.hint, r.line, r.errmsg);
+  } catch (e) { setResult("fail", "Not yet", "The check could not run: " + e); }
+  finally { state.checking = false; setBusy(false); }
+}
+function showSolution(n) {
+  state.solOK.add(n);
+  if (n === 1) { const r = document.querySelector('input[name=q1][value="run"]'); if (r) { r.checked = true; state.answers[1] = "run"; } }
+  else { state.code[n] = SOLS[n]; setEditor(SOLS[n], false); }
+  const ans = ANSWERS[n];
+  if (ans) { state.answers[n] = ans; const i = $(`#q${n}`); if (i) i.value = ans; }
+  setResult("info", "Solution loaded", n === 1 ? "The answer is selected. Press Check." : "Read the code in main.py. Run it in the terminal to see the result, then press Check.");
+  if (n !== 1) showWs("editor");
+  updateUi();
+}
+/* Why Check is not available right now ("" when it is) */
+function checkBlock() {
+  const n = state.current, s = STEPS[n - 1];
+  if (state.busy) return "Checking your work";
+  if (!state.ready && !s.js) return "Check turns on when the lab has finished loading";
+  if (s.question && !currentAnswer(n).trim()) return s.question.type === "radio" ? "Pick an answer to turn on Check" : "Type your answer to turn on Check";
+  return "";
+}
+/* Run state: icon shape + words, never color alone */
+function srvInfo() {
+  if (state.fatal) return {s: "err", txt: "Lab failed to start"};
+  if (!state.ready) return {s: "busy", txt: state.boot.step ? `Setting up the lab, step ${state.boot.step} of ${state.boot.steps || 3}` : "Starting the lab"};
+  if (state.ranCode == null) return {s: "off", txt: "Not run yet", act: "Run"};
+  if (state.ranCode.trim() !== editorValue().trim()) return {s: "stale", txt: "Code changed since the last run", act: "Run"};
+  return state.lastRun === "ok" ? {s: "on", txt: "Last run finished", act: "Run"} : {s: "err", txt: "Last run failed", act: "Run"};
+}
+function updateUi() {
+  const ready = state.ready, step = STEPS[state.current - 1];
+  const run = $("#runBtn"), reset = $("#resetBtn");
+  const canEdit = ready && !state.busy && !step.readonly;
+  if (run) { run.setAttribute("aria-disabled", canEdit ? "false" : "true"); }
+  if (reset) reset.setAttribute("aria-disabled", canEdit ? "false" : "true");
+  $$(".run-term").forEach(b => b.setAttribute("aria-disabled", ready && !state.busy && !T.busy ? "false" : "true"));
+  const why = checkBlock(), chk = $("#checkBtn");
+  chk.setAttribute("aria-disabled", why ? "true" : "false");
+  if (why) chk.dataset.tip = why; else delete chk.dataset.tip;
+  $("#checkWhy").textContent = why;
+  const sv = srvInfo();
+  for (const [box, txt] of [["#srv", "#srvTxt"], ["#srvM", "#srvMTxt"], ["#sbSrv", "#sbSrvTxt"]]) { $(box).dataset.s = sv.s; $(txt).textContent = sv.txt; }
+  const act = $("#srvMAct");
+  act.hidden = !sv.act || step.readonly;
+  if (sv.act) { act.textContent = sv.act; act.dataset.act = sv.act; act.setAttribute("aria-label", "Run python main.py"); }
+}
+function onCodeChange() { if (state.err) clearErr(); updateUi(); }
+function setBusy(b) { state.busy = b; updateUi(); }
+
+
+/* ======================= terminal ======================= */
+const T = {hist: [], hi: 0, busy: false};
+const PS1 = '<span class="ps1"><span>learner@lab</span>:<b>~/study-agent</b>$</span> ';
+function tWrite(text, cls) {
+  const out = $("#tout");
+  for (const line of String(text).replace(/\s+$/, "").split("\n")) {
+    const d = document.createElement("span"); d.className = "ln " + (cls || "");
+    const em = cls === "err" && /^(.*)File "main\.py", line (\d+)(.*)$/.exec(line);
+    if (em) { const b = document.createElement("button"); b.type = "button"; b.className = "tlink"; b.dataset.line = em[2]; b.textContent = "main.py, line " + em[2]; d.append(em[1] + 'File "', b, '"' + em[3].replace(/^"?/, "")); } else d.textContent = line || " ";
+    out.appendChild(d);
+  }
+  const b = $("#termBody"); b.scrollTop = b.scrollHeight;
+}
+function tEcho(line) { const d = document.createElement("span"); d.className = "ln cmdline"; d.innerHTML = PS1 + esc(line); $("#tout").appendChild(d); }
+function setPrompt() { $("#tin").placeholder = state.ready ? "" : "Waiting for the runtime..."; $("#tin").value = ""; updateUi(); }
+const FILES_LS = () => Object.keys(FILE_META);
+const HELP = `Commands:
+  python main.py   run your file
+  ls, cat <file>, pwd, echo   look around
+  pip install anthropic       (already installed here)
+  clear            clear the screen
+  help             show this list
+Tab completes file names.`;
+
+async function execLine(line) {
+  const parts = line.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return;
+  const [c, ...a] = parts;
+  if (!state.ready && !["help", "clear", "ls", "pwd", "echo", "cat"].includes(c)) { tWrite("The runtime is still loading. Try again in a moment.", "err"); return; }
+  switch (c) {
+    case "help": tWrite(HELP); return;
+    case "clear": $("#tout").innerHTML = ""; return;
+    case "ls": tWrite(FILES_LS().join("  ")); return;
+    case "pwd": tWrite("/home/learner/study-agent"); return;
+    case "whoami": tWrite("learner"); return;
+    case "echo": tWrite(a.join(" ")); return;
+    case "cat": {
+      if (!a[0]) { tWrite("cat: missing file name", "err"); return; }
+      if (!FILE_META[a[0]]) { tWrite(`cat: ${a[0]}: No such file or directory`, "err"); return; }
+      tWrite(a[0] === "main.py" ? editorValue() : docFor(a[0])); return;
+    }
+    case "pip": case "pip3": tWrite(a[0] === "install" ? `Requirement already satisfied: anthropic==${ANTHROPIC_VERSION}` : "Usage: pip install <package>"); return;
+    case "export": tWrite("No key is needed in the lab. On your own machine you set ANTHROPIC_API_KEY (task 7).", "dim"); return;
+    case "exit": tWrite("This is a lab shell. Use End lab in the top bar when you are done.", "dim"); return;
+    case "python": case "python3": {
+      if (!a[0]) { tWrite("The Python prompt is not available in this lab. Try: python main.py", "dim"); return; }
+      if (!FILE_META[a[0]]) { tWrite(`python: can't open file '${a[0]}': [Errno 2] No such file or directory`, "err"); return; }
+      if (a[0] !== "main.py") { tWrite(`${a[0]} is part of the lab runtime. It is not meant to run here.`, "dim"); return; }
+      return runMain();
+    }
+    default: tWrite(`bash: ${c}: command not found. Type help to see what this lab supports.`, "err");
+  }
+}
+async function runMain() {
+  if (!state.ready || state.busy) return;
+  setBusy(true);
+  try {
+    const code = editorValue(); state.code[state.current] = code;
+    clearRequests(); rt.simReset();
+    await sleep(30);
+    const r = rt.runUserCode(code, "main.py");
+    if (r.stdout) tWrite(r.stdout);
+    state.ranCode = code; state.lastRun = r.ok ? "ok" : "err";
+    if (!r.ok) { tWrite(r.stderr, "err"); markErrFromTrace(r.stderr); tWrite("Process exited with code 1.", "dim"); }
+    else { clearErr(); if (r.stderr) tWrite(r.stderr, "dim"); }
+    if (state.ws !== "requests" && !(isNarrow() && state.m === "requests")) { /* new requests are counted by the log listener */ }
+  } catch (e) { tWrite(String(e), "err"); }
+  finally { setBusy(false); }
+}
+async function runCommand(line, opts = {}) {
+  if (T.busy) return;
+  T.busy = true;
+  try {
+    tEcho(line); if (line.trim()) { T.hist.push(line); T.hi = T.hist.length; }
+    await execLine(line);
+  } finally { T.busy = false; updateUi(); const b = $("#termBody"); b.scrollTop = b.scrollHeight; if (opts.focus !== false && !isNarrow()) $("#tin").focus({preventScroll: true}); }
+}
+async function runFromButton() {
+  if (!state.ready || state.busy || STEPS[state.current - 1].readonly) return;
+  if (T.busy) return;
+  if (isNarrow()) setM("terminal");
+  await runCommand(RUN, {focus: false});
+}
+const tin = $("#tin");
+tin.addEventListener("keydown", async e => {
+  if (e.ctrlKey && e.key.toLowerCase() === "c") { e.preventDefault(); tWrite("^C", "dim"); tin.value = ""; return; }
+  if (e.ctrlKey && e.key.toLowerCase() === "l") { e.preventDefault(); $("#tout").innerHTML = ""; return; }
+  if (e.key === "Enter") { e.preventDefault(); const v = tin.value; tin.value = ""; await runCommand(v); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); if (T.hi > 0) tin.value = T.hist[--T.hi]; }
+  else if (e.key === "ArrowDown") { e.preventDefault(); tin.value = T.hi < T.hist.length - 1 ? T.hist[++T.hi] : (T.hi = T.hist.length, ""); }
+  else if (e.key === "Tab") {
+    const v = tin.value, m = /(\S*)$/.exec(v), pre = m ? m[1] : "";
+    if (!v.trim()) return;
+    const hits = FILES_LS().filter(f => f.startsWith(pre));
+    if (v.includes(" ") && hits.length) { e.preventDefault(); if (hits.length === 1) tin.value = v.slice(0, v.length - pre.length) + hits[0] + " "; else { tEcho(v); tWrite(hits.join("  ")); } }
+  }
+});
+$("#termBody").addEventListener("click", e => { if (!getSelection().toString() && !e.target.closest("button")) tin.focus(); });
+$("#clearBtn").addEventListener("click", () => { $("#tout").innerHTML = ""; });
+
+/* ======================= requests (every simulator request and response) ======================= */
+let reqCount = 0;
+const REQ_EMPTY = `<div class="empty"><strong>No requests yet</strong>Run your file in the terminal with <code>python main.py</code>. Every request your code sends to Claude, and every reply, appears here with its HTTP status. Newest first.</div>`;
+function clearRequests() { reqCount = 0; $("#logBody").innerHTML = REQ_EMPTY; $("#logCount").textContent = "0 requests"; state.unseen = 0; updateBadges(); }
+function updateBadges() {
+  const b = $("#msgBadge"); b.hidden = !state.unseen; b.textContent = state.unseen > 99 ? "99+" : state.unseen;
+  $("#mbadge").hidden = !state.unseen;
+}
+const STATUS = {200: "OK", 400: "Bad Request", 404: "Not Found", 429: "Too Many Requests", 500: "Server Error", 529: "Overloaded"};
+function addRequest(e) {
+  if (state.checking) return;                      // requests made by Check are not shown
+  if (!$("#logList")) $("#logBody").innerHTML = '<ul class="log" id="logList"></ul>';
+  const list = $("#logList"), rq = e.request || {}, rs = e.response || {}, bad = !e.ok;
+  const uses = (rs.content || []).filter(b => b.type === "tool_use").map(b => b.name);
+  const sub = bad ? ((rs.error && rs.error.type) || "error") : `stop_reason: ${rs.stop_reason}${uses.length ? " · asks for " + uses.join(", ") : ""}`;
+  const meta = `${(rq.messages || []).length} message${(rq.messages || []).length === 1 ? "" : "s"}, ${(rq.tools || []).length} tool${(rq.tools || []).length === 1 ? "" : "s"}`;
+  const li = document.createElement("li");
+  li.className = "msg " + (bad ? "err" : "c2s");
+  li.innerHTML = `<details><summary><span class="dir">Request #${e.n}</span><span class="method">${esc(e.method)} ${esc(e.path)}</span><span class="badge-s ${bad ? "bad" : ""}">${e.status} ${STATUS[e.status] || ""}</span><span class="sub">${esc(sub)} &middot; sent ${meta}</span></summary>
+    <div class="rlab">Request body</div><pre>${esc(JSON.stringify(rq, null, 2))}</pre><div class="rlab">Response body</div><pre>${esc(JSON.stringify(rs, null, 2))}</pre></details>`;
+  list.prepend(li); reqCount++;
+  $("#logCount").textContent = reqCount + " request" + (reqCount === 1 ? "" : "s");
+  const viewing = state.ws === "requests" && (!isNarrow() || state.m === "requests");
+  if (!viewing) { state.unseen++; updateBadges(); }
+}
+$("#logClear").addEventListener("click", clearRequests);
+$("#logToggle").addEventListener("click", e => { const open = e.currentTarget.textContent === "Expand all"; $$("#logList details").forEach(d => d.open = open); e.currentTarget.textContent = open ? "Collapse all" : "Expand all"; });
+
+/* ======================= workspace and mobile tabs ======================= */
+function showWs(ws) {
+  state.ws = ws;
+  $$("#wsTabs .ws-tab").forEach(b => { const on = b.dataset.ws === ws; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+  $$(".panel").forEach(p => p.dataset.active = p.id === "panel-" + ws);
+  if (ws === "requests") state.unseen = 0;
+  if (isNarrow()) { if (ws === "editor" && state.m !== "terminal" && state.m !== "editor") state.m = "editor"; if (ws !== "editor") state.m = "requests"; syncM(); }
+  updateBadges();
+}
+function syncM() {
+  $("#main").dataset.m = state.m;
+  $$("#mtabs .mtab").forEach(b => { const on = b.dataset.m === state.m; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+}
+function setM(m) {
+  state.m = m; syncM(); if (m === "task") $("#toast").hidden = true;
+  if (m === "editor" || m === "terminal") { state.ws = "editor"; $$(".panel").forEach(p => p.dataset.active = p.id === "panel-editor"); $$("#wsTabs .ws-tab").forEach(b => b.setAttribute("aria-selected", b.dataset.ws === "editor")); }
+  if (m === "requests") { state.ws = "requests"; showWs("requests"); }
+}
+$("#wsTabs").addEventListener("click", e => { const b = e.target.closest(".ws-tab"); if (b) showWs(b.dataset.ws); });
+$("#mtabs").addEventListener("click", e => { const b = e.target.closest(".mtab"); if (b) setM(b.dataset.m); });
+function roving(container, sel, activate) {
+  container.addEventListener("keydown", e => {
+    const keys = ["ArrowRight", "ArrowLeft", "Home", "End", "ArrowDown", "ArrowUp"];
+    if (!keys.includes(e.key) || !e.target.matches(sel)) return;
+    const items = $$(sel, container); if (!items.length) return;
+    let i = items.indexOf(e.target);
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") i = (i + 1) % items.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") i = (i - 1 + items.length) % items.length;
+    else if (e.key === "Home") i = 0; else i = items.length - 1;
+    e.preventDefault(); items[i].focus(); activate(items[i]);
+  });
+}
+roving($("#wsTabs"), ".ws-tab", b => showWs(b.dataset.ws));
+roving($("#mtabs"), ".mtab", b => setM(b.dataset.m));
+roving($("#etabs"), ".etab", b => showFile(b.dataset.file));
+$("#etabs").addEventListener("click", e => { const b = e.target.closest(".etab"); if (b) showFile(b.dataset.file); });
+$("#eactions").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.getAttribute("aria-disabled") === "true") return;
+  if (b.id === "runBtn") return runFromButton();
+  const n = state.current; if (STEPS[n - 1].readonly || !state.ready || state.busy) return; state.code[n] = initialCode(n); setEditor(state.code[n], false);
+});
+$("#fileList").addEventListener("click", e => { const b = e.target.closest("[data-file]"); if (b) showFile(b.dataset.file); });
+
+/* ======================= buttons and keyboard ======================= */
+$("#taskScroll").addEventListener("click", e => {
+  const act = e.target.closest("[data-act]");
+  if (e.target.closest("#hintBtn")) setHint(!state.hint.has(state.current));
+  else if (act && act.dataset.act === "hint") setHint(true);
+  else if (act && act.dataset.act === "goto") goLine(+act.dataset.line);
+  else if (e.target.closest("#resClose")) clearResult();
+  else if (e.target.closest("#solBtn")) {
+    const n = state.current;
+    if (n === 1 || state.solOK.has(n)) return showSolution(n);
+    const c = $("#solConfirm"); c.hidden = false; $("#solYes").focus(); c.scrollIntoView({block: "nearest"});
+  }
+  else if (e.target.closest("#solYes")) { $("#solConfirm").hidden = true; showSolution(state.current); $("#solBtn").focus(); }
+  else if (e.target.closest("#solNo")) { $("#solConfirm").hidden = true; $("#solBtn").focus(); }
+  else if (e.target.closest("#dlBtn")) downloadCode();
+});
+/* a changed answer makes the old "Not yet" message stale */
+function answerChanged(n, v) {
+  state.answers[n] = v;
+  if (state.res && state.res.kind !== "pass") { state.res = null; paintResult(false); }
+  updateUi();
+}
+$("#taskScroll").addEventListener("input", e => { if (e.target.id && /^q\d$/.test(e.target.id)) answerChanged(+e.target.id.slice(1), e.target.value); });
+$("#taskScroll").addEventListener("change", e => { if (e.target.name && /^q\d$/.test(e.target.name)) answerChanged(+e.target.name.slice(1), e.target.value); });
+$("#taskScroll").addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("#solConfirm").hidden) { $("#solConfirm").hidden = true; $("#solBtn").focus(); }
+  if (e.key === "Enter" && e.target.classList.contains("txt")) { e.preventDefault(); runCheck(); }
+});
+/* "Run in terminal": type the command into the lab terminal and run it */
+async function runInTerminal(line) {
+  if (!state.ready || state.busy || T.busy) return;
+  if (isNarrow()) setM("terminal"); else showWs("editor");
+  if (!REDUCED && !isNarrow()) { for (const ch of line) { tin.value += ch; await sleep(10); } await sleep(140); tin.value = ""; }
+  await runCommand(line, {focus: false});
+}
+document.addEventListener("click", e => {
+  const rb = e.target.closest(".run-term");
+  if (rb && rb.getAttribute("aria-disabled") !== "true") runInTerminal(rb.dataset.run);
+  const sa = e.target.closest("#srvMAct");
+  if (sa) runFromButton();
+  const tl = e.target.closest(".tlink");
+  if (tl) goLine(+tl.dataset.line);
+});
+$("#toastGo").addEventListener("click", () => { $("#toast").hidden = true; setM("task"); setTimeout(() => { const r = $("#result"); if (r && !r.hidden) r.scrollIntoView({block: "nearest"}); }, 60); });
+document.addEventListener("click", e => {
+  const ib = e.target.closest(".ins");
+  if (ib) {
+    const r = insertSnippet(ib.dataset.ins, ib.dataset.marker, ib.dataset.replace), lb = ib.lastChild;
+    lb.textContent = r === "dup" ? "Already in main.py" : r === "ro" ? "Editor is read-only" : "Inserted";
+    setTimeout(() => lb.textContent = "Insert into main.py", 2000);
+    return;
+  }
+  const cp = e.target.closest(".copy"); if (!cp) return;
+  const t = cp.dataset.copy, label = cp.lastChild;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { label.textContent = "Copied"; setTimeout(() => label.textContent = "Copy", 1500); }, () => { label.textContent = "Select and copy"; });
+});
+function downloadCode() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([editorValue()], {type: "text/x-python"})); a.download = "main.py"; a.click(); URL.revokeObjectURL(a.href); }
+function guard(btn, fn) { btn.addEventListener("click", () => { if (btn.getAttribute("aria-disabled") === "true") return; fn(); }); }
+$("#checkBtn").addEventListener("click", () => runCheck());
+guard($("#prevBtn"), () => gotoStep(state.current - 1, {focus: true}));
+guard($("#nextBtn"), () => { if (state.current === TOTAL) showFinish(false); else gotoStep(state.current + 1, {focus: true}); });
+$("#endBtn").addEventListener("click", () => {});
+$("#endCancel").addEventListener("click", () => { setPop($("#endBtn"), $("#endPop"), false); $("#endBtn").focus(); });
+$("#endConfirm").addEventListener("click", () => { setPop($("#endBtn"), $("#endPop"), false); showFinish(true); });
+document.addEventListener("keydown", e => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (e.shiftKey) runFromButton(); else runCheck(); }
+  else if (mod && e.key === "`") { e.preventDefault(); if (isNarrow()) setM("terminal"); else showWs("editor"); setTimeout(() => $("#tin").focus(), 0); }
+}, true);
+
+/* ======================= finish / end screen ======================= */
+function hideFinish() { if (!state.finished) return; state.finished = false; $("#finish").hidden = true; if (state.passed.size < TOTAL) resumeTimer(); }
+function showFinish(ended) {
+  state.finished = true; pauseTimer();
+  const done = state.passed.size, complete = done === TOTAL, code = editorValue();
+  const item = (ok, t) => `<li data-done="${ok}">${ic(ok ? "circle-check" : "circle-alert")}<span>${t}</span></li>`;
+  $("#finish").innerHTML = `<div class="fin">
+    <p class="eyebrow">${complete ? "Lab complete" : "Lab ended"}</p>
+    <h1 id="finTitle" tabindex="-1">${complete ? "You built an agent loop by hand" : `You finished ${done} of ${TOTAL} tasks`}</h1>
+    <p class="lead">${complete ? "Your agent defines tools, runs them, answers every call, reports failures and stops on its own. Here is what you made and how to run it on your own machine." : "You can go back and finish the rest, or take what you have so far."}</p>
+    <p class="exp" style="max-width:60ch;margin:-12px 0 24px">${esc(SIM_NOTE)}</p>
+    <div class="stats"><div><b class="tnum">${$("#timerTxt").textContent}</b>Lab time</div><div><b>${done} of ${TOTAL}</b>Tasks completed</div><div><b>${code.split("\n").length} lines</b>in main.py</div></div>
+    <div class="fin-grid">
+      <div>
+        <section><h2>What you built</h2><ul class="built">
+          ${item(state.passed.has(2), 'Two tool definitions with a name, a description and an <code>input_schema</code>, and the first call that returns <code>stop_reason: tool_use</code>')}
+          ${item(state.passed.has(3), 'A <code>tool_result</code> with the matching <code>tool_use_id</code>, sent back after you ran the tool')}
+          ${item(state.passed.has(4), 'A loop that runs while <code>stop_reason</code> is <code>tool_use</code> and answers parallel tool calls in one message')}
+          ${item(state.passed.has(5), 'Failed tools reported with <code>is_error</code> instead of a crash')}
+          ${item(state.passed.has(6), state.msg[6] ? fmtMsg(state.msg[6]) : "A turn limit that stops a runaway agent")}
+        </ul></section>
+        <section><h2>Run it on your machine</h2>${cmd("pip install anthropic")}${cmd('export ANTHROPIC_API_KEY="your-key"')}${cmd("python main.py")}
+          <p style="font-size:14px;color:var(--ink-2);margin-top:8px">Keep <code>MAX_TURNS</code> when you use a real key. Real requests cost tokens.</p></section>
+      </div>
+      <div>
+        <section><div class="codeblock"><header><span>main.py</span><span class="sp"></span><button class="btn btn-ghost btn-sm copy" type="button" data-copy="${esc(code)}">${ic("copy")}Copy</button></header><pre><code style="background:none;padding:0;font-size:inherit">${esc(code)}</code></pre></div></section>
+        <section><h2>What to learn next</h2><ul class="next-links">
+          ${DOCS.map(d => `<li><a href="${d[0]}" target="_blank" rel="noopener"><div>${d[1]}<span>${d[2]}</span></div>${ic("ext")}</a></li>`).join("")}</ul></section>
+      </div>
+    </div>
+    <div class="actions"><button class="btn btn-primary" id="finDl" type="button">${ic("download")}Download main.py</button><button class="btn btn-secondary" id="finBack" type="button">${complete ? "Review the tasks" : "Back to the lab"}</button><button class="btn btn-ghost" id="finRestart" type="button">${ic("reset")}Restart lab</button></div></div>`;
+  $("#finish").hidden = false; $("#finTitle").focus({preventScroll: true});
+  $("#finDl").onclick = downloadCode; $("#finBack").onclick = () => { hideFinish(); $("#exTitle").focus({preventScroll: true}); }; $("#finRestart").onclick = () => location.reload();
+}
+
+/* ======================= boot ======================= */
+async function boot() {
+  let lastStage = "";
+  rt = await bootPyodide({
+    onProgress: p => {
+      state.boot.step = p.step; state.boot.steps = p.steps;
+      setBanner("busy", p.text);
+      const f = $("#rtFill"); f.style.transitionDuration = "250ms"; f.style.width = p.percent + "%";
+      $("#rtBar").setAttribute("aria-valuenow", p.percent);
+      setRuntime("busy", `Setting up ${p.step}/${p.steps}`, p.text);
+      if (p.stage !== lastStage && p.stage !== "ready") { lastStage = p.stage; tWrite("lab> " + p.text, "dim"); }
+      updateUi();
+    },
+    onStdout: () => {}, onStderr: () => {}
+  });
+  scenariosText = await (await fetch("./scenarios.py")).text();
+  rt.writeFile("scenarios.py", scenariosText);
+  rt.runPython("import sys\nif '/home/pyodide' not in sys.path:\n    sys.path.insert(0, '/home/pyodide')\nimport scenarios");
+  await rt.runPythonAsync(GLUE);
+  rt.onSimLog(addRequest);
+  P = {check: rt.pyodide.globals.get("lab_check")};
+  state.ready = true; state.boot.step = 0;
+  const f = $("#rtFill"); f.style.width = "100%";
+  setRuntime("ready", `Ready: anthropic ${ANTHROPIC_VERSION}`, `The real anthropic ${ANTHROPIC_VERSION} SDK on Pyodide ${PYODIDE_VERSION} (Python 3.13), running in this browser tab. ${SIM_NOTE}`);
+  setBanner("ready", "Ready");
+  tWrite(`lab> Ready. The real anthropic ${ANTHROPIC_VERSION} SDK runs in this tab on Pyodide ${PYODIDE_VERSION} (Python 3.13).`, "good");
+  tWrite("lab> " + SIM_NOTE, "dim");
+  tWrite("Type help to see the commands.", "dim");
+  if (cmv) loadIntoEditor();
+  setPrompt(); updateUi();
+}
+$("#rtRetry").addEventListener("click", () => location.reload());
+state.code[1] = STEPS[0].starter; codeText = state.code[1]; codeRO = true;
+renderFiles(); renderEditorTabs(); loadIntoEditor(); renderTask(); clearRequests(); showWs("editor"); setM("task"); tickTimer(); updateUi();
+tWrite("lab> Starting the lab...", "dim");
+boot().catch(err => {
+  console.error(err); state.fatal = true; updateUi();
+  setRuntime("error", "Runtime failed to start", String(err && err.message || err));
+  setBanner("error", "The runtime could not start. Check your connection to cdn.jsdelivr.net and pypi.org, then try again.", true);
+  tWrite("lab> The runtime could not start: " + String(err && err.message || err).slice(-300), "err");
+});
+
+/* hooks so the headless tests can drive the page */
+window.__lab = { markErr, clearErr, goLine, runInTerminal, srvInfo, checkBlock, updateMore, state, STEPS, SOLS, STARTERS, gotoStep, runCheck, runMain, runCommand, setEditor, editorValue, showWs, setM, showFile, showFinish, insertSnippet };
+
+
+</script>
+</body>
+</html>

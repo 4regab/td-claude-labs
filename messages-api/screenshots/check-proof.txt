@@ -1,0 +1,103 @@
+PASS  lab boots and is ready
+
+=== Task 1 ===
+PASS  on task 1
+title: Send your first request
+PASS  starter code has the TODO marker
+PASS  check fails before the code is inserted  -> There is no variable named response yet. Press Insert into main.py to add the code where # TODO 1 is.
+PASS  Insert puts the code in once and replaces the TODO line
+PASS  after Insert main.py equals the solution for this task
+requests after run: 1 request
+PASS  terminal shows "block types: ['thinking', 'text']"
+PASS  no traceback in the last run
+PASS  T1 wrong version: max_tokens left out  -> [fail] Your code stops with an error, so I cannot check it yet: TypeError: Missing required arguments; Expected either ('max_tokens', 'messages' and 'model') or ('max_tokens', '
+PASS  T1 wrong version: system prompt sent as a message  -> [fail] Your code stops with an error, so I cannot check it yet: BadRequestError: 400 messages.0.role: Input should be 'user' or 'assistant' (request_id: req_01WkrXtgjWSj1W7eN7dR
+PASS  T1 wrong version: no system parameter  -> [fail] The request has no system prompt. Pass system=SYSTEM. The system prompt is its own parameter, not a message.
+PASS  T1 passes with the shown code  -> The request had a model, max_tokens, a system prompt and one user message. Claude's reply is a Message with 2 content block(s): thinking, text.
+
+=== Task 2 ===
+PASS  on task 2
+title: Read the reply: content blocks and usage
+PASS  starter code has the TODO marker
+PASS  Insert puts the code in once and replaces the TODO line
+PASS  after Insert main.py equals the solution for this task
+requests after run: 1 request
+PASS  terminal shows "Tokens in / out:"
+PASS  no traceback in the last run
+PASS  T2 wrong version: reads content[0].text  -> [fail] Your code stops with an error, so I cannot check it yet: AttributeError: 'ThinkingBlock' object has no attribute 'text' (main.py, line 30). That block is not a text block
+PASS  T2 wrong version: get_text does not filter by type  -> [fail] get_text returned None for a reply with a thinking block, two text blocks and a tool_use block. It should skip every block that is not a text block and return Hello there
+PASS  T2 wrong version: wrong token answer  -> [fail] That is not the output token count. Run the file and read the second number on the Tokens in / out line.
+PASS  T2 passes with the shown code  -> get_text skips non-text blocks. The reply used 27 input tokens and 32 output tokens.
+
+=== Task 3 ===
+PASS  on task 3
+title: Keep the conversation going
+PASS  starter code has the TODO marker
+PASS  check fails before the code is inserted  -> There is no variable named follow_up. Press Insert into main.py to add the code where # TODO 3 is.
+PASS  Insert puts the code in once and replaces the TODO line
+PASS  after Insert main.py equals the solution for this task
+requests after run: 2 requests
+PASS  terminal shows "Follow-up:"
+PASS  no traceback in the last run
+PASS  T3 wrong version: assistant turn left out (two user turns in a row)  -> [fail] The second request has two user messages in a row. The API merges them into one turn, so Claude never sees its own first answer. Append Claude's reply with the role assis
+PASS  T3 wrong version: assistant turn holds the wrong text  -> [fail] The assistant turn should hold Claude's first reply. Use response.content as the content.
+PASS  T3 wrong version: new user question left out (ends on assistant)  -> [fail] Your code stops with an error, so I cannot check it yet: BadRequestError: 400 This model does not support assistant message prefill. The conversation must end with a user
+PASS  T3 passes with the shown code  -> The second request sent 3 turns: user, assistant, user. Claude saw the whole chat, so the follow-up fits the first answer.
+
+=== Task 4 ===
+PASS  on task 4
+title: Stop a reply on purpose
+PASS  starter code has the TODO marker
+PASS  Insert puts the code in once and replaces the TODO line
+PASS  after Insert main.py equals the solution for this task
+requests after run: 4 requests
+PASS  terminal shows "stop_sequence | 'END'"
+PASS  no traceback in the last run
+PASS  T4 wrong version: max_tokens too big  -> [fail] short.stop_reason is 'end_turn'. The reply finished before the limit. Ask for a small limit, such as max_tokens=20.
+PASS  T4 wrong version: stop_sequences left out  -> [fail] stopped.stop_reason is 'end_turn'. Pass stop_sequences=["END"] so Claude stops when it writes END.
+PASS  T4 wrong version: wrong answer  -> [fail] Look at the last line of the output. The value is the text inside the quotes.
+PASS  T4 passes with the shown code  -> short ended with max_tokens after 20 output tokens. stopped ended with stop_sequence, and the sequence that fired was END.
+
+=== Task 5 ===
+PASS  on task 5
+title: Handle every stop_reason
+PASS  starter code has the TODO marker
+PASS  Insert puts the code in once and replaces the TODO line
+PASS  after Insert main.py equals the solution for this task
+requests after run: 10 requests
+PASS  terminal shows "refusal        -> refused"
+PASS  no traceback in the last run
+PASS  T5 wrong version: pause_turn branch missing  -> [fail] handle() returned 'unknown' for the stop reason pause_turn. It should return continue.
+PASS  T5 wrong version: refusal treated as done  -> [fail] handle() returned 'done' for the stop reason refusal. It should return refused.
+PASS  T5 wrong version: no default branch  -> [fail] handle() should return unknown for a stop reason it does not know. Add case _: at the end.
+PASS  T5 wrong version: wrong pause_turn answer  -> [fail] Not quite. pause_turn is not a final answer. A server tool loop reached its limit. Send the reply back as an assistant turn, with the same tools, and Claude continues.
+PASS  T5 passes with the shown code  -> handle() returned the right action for all six live replies and for model_context_window_exceeded. Unknown values fall into unknown.
+
+=== Task 6 ===
+PASS  on task 6
+title: Read a 400 error
+PASS  starter code has the TODO marker
+PASS  Insert puts the code in once and replaces the TODO line
+PASS  after Insert main.py equals the solution for this task
+requests after run: 11 requests
+PASS  terminal shows "request id: req_"
+PASS  no traceback in the last run
+PASS  T6 wrong version: no error happens (user turn added)  -> [fail] Nothing was caught. Press Insert into main.py to add the code where # TODO 6 is. The request in it should fail with a 400.
+PASS  T6 wrong version: wrong retry answer  -> [fail] Not quite. A 400 means the request is wrong, so the same request fails again. Fix it, then send it.
+PASS  T6 wrong version: caught is not kept  -> [fail] Nothing was caught. Press Insert into main.py to add the code where # TODO 6 is. The request in it should fail with a 400.
+PASS  T6 passes with the shown code  -> The API returned 400 invalid_request_error. Read the cause in api_message. Keep request_id (req_01RynAaIjatuuDonNgaelG0M) when you ask for help.
+
+=== Task 7 ===
+PASS  on task 7
+title: Run it for real
+requests after run: 11 requests
+PASS  T7 wrong version: API key typed into the code  -> [fail] Remove the API key from main.py. Set the environment variable ANTHROPIC_API_KEY instead.
+PASS  T7 wrong version: api_key argument  -> [fail] Remove api_key=... from the code. The SDK reads ANTHROPIC_API_KEY by itself, and a key in code can leak.
+PASS  T7 passes with the shown code  -> Your main.py is complete and has no key in it. With a real key the same code calls the real API.
+PASS  finish screen shows after the last check
+PASS  download copy drops the demo loop and keeps the rest
+
+console/network problems (a favicon.ico 404 is ignored): []
+PASS  no console errors
+
+RESULT: ALL PASSED

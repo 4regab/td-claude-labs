@@ -1,0 +1,2029 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Structured output you can trust | Guided lab demo</title>
+<meta name="description" content="Proposal demo of a guided, in-browser hands-on lab for the Claude Certified Developer exam. Real anthropic SDK in your browser, with a built-in Claude simulator, an editor, a terminal and a Requests tab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Colors follow Tutorials Dojo (see README.md). Light task panel, dark IDE workspace. */
+:root{
+  --navy:#122b46; --navy-2:#1b3a5c; --navy-3:#27496f;
+  --orange:#f09a3e; --orange-hover:#f6ab5c; --orange-50:#fff6ea;
+  --blue:#0063cc; --blue-50:#eaf3ff; --focus:#0063cc;
+  --ink:#1c2733; --ink-2:#4a596a; --line:#e3e8ee; --line-2:#cdd6e0; --bg:#f2f5f9; --white:#fff;
+  --ok:#0b7a52; --ok-bg:#e7f7ef; --ok-ink:#064d34; --bad:#b4232c; --bad-bg:#fdeced; --bad-ink:#7d1219;
+  --ide:#0f2237; --ide-2:#0b1a2b; --ide-3:#08131f; --ide-line:#1e3552; --ide-ink:#e6edf5; --ide-dim:#93a9c0;
+  --r-sm:8px; --r-md:12px;
+  --shadow:0 1px 2px rgb(18 43 70 / .06),0 4px 12px rgb(18 43 70 / .08);
+  --ease:cubic-bezier(.23,1,.32,1);
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow-x:hidden}
+body{font:400 16px/1.6 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,p{margin:0}
+code,pre,kbd{font-family:var(--mono)}
+button{font:inherit;color:inherit}
+a{color:var(--blue)}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+.dark :focus-visible,.topbar :focus-visible{--focus:#8cc2ff}
+.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.tnum{font-variant-numeric:tabular-nums}
+code,pre,kbd,.cm-editor,.term,.tin,.cmd,.txt,.field input,.field select,.field textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid transparent;background:none;font-weight:600;font-size:14px;line-height:1;white-space:nowrap;cursor:pointer;position:relative;transition:transform 120ms var(--ease),background-color 150ms,border-color 150ms,color 150ms}
+.btn:active:not([aria-disabled=true]){transform:scale(.96)}
+.btn[aria-disabled=true],.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--orange);color:var(--navy)}
+@media (hover:hover){.btn-primary:hover:not([aria-disabled=true]){background:var(--orange-hover)}}
+.btn-ok{background:var(--ok);color:#fff}
+@media (hover:hover){.btn-ok:hover:not([aria-disabled=true]){background:#096844}}
+.btn-secondary{background:#fff;border-color:var(--line-2);color:var(--navy)}
+@media (hover:hover){.btn-secondary:hover:not([aria-disabled=true]){background:#f4f7fb}}
+.btn-ghost{color:var(--ink-2);padding:0 10px}
+@media (hover:hover){.btn-ghost:hover:not([aria-disabled=true]){background:rgb(18 43 70 / .06);color:var(--navy)}}
+.btn-dark{background:rgb(255 255 255 / .08);border-color:rgb(255 255 255 / .16);color:#fff}
+@media (hover:hover){.btn-dark:hover:not([aria-disabled=true]){background:rgb(255 255 255 / .16)}}
+.btn-sm{height:28px;padding:0 10px;font-size:13px;gap:6px}
+.btn-icon{width:36px;padding:0}
+.btn-blue{background:var(--blue);color:#fff}
+@media (hover:hover){.btn-blue:hover:not([aria-disabled=true]){background:#0052ab}}
+/* tooltips (keyboard hints) */
+[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translate(-50%,4px);background:#0b1a2b;color:#fff;font:500 12px/1.3 var(--sans);padding:6px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 120ms,transform 120ms var(--ease);z-index:30;box-shadow:var(--shadow)}
+[data-tip][data-tip-down]::after{bottom:auto;top:calc(100% + 8px);transform:translate(-50%,-4px)}
+@media (hover:hover){[data-tip]:hover::after{opacity:1;transform:translate(-50%,0);transition-delay:350ms}}
+[data-tip]:focus-visible::after{opacity:1;transform:translate(-50%,0)}
+[data-tip-right]::after{left:auto;right:0;transform:translate(0,4px)}
+@media (hover:hover){[data-tip-right]:hover::after{transform:translate(0,0)}}
+[data-tip-right]:focus-visible::after{transform:translate(0,0)}
+kbd{font:500 11px var(--mono);background:rgb(255 255 255 / .16);border-radius:4px;padding:1px 5px;margin-left:4px}
+kbd.kh{font:500 11px var(--mono);border-radius:4px;padding:2px 6px;margin-left:6px}
+.btn-primary kbd.kh{background:rgb(18 43 70 / .14);color:var(--navy)}
+.btn-secondary kbd.kh{background:var(--bg);color:var(--ink-2)}
+kbd.k{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 1px var(--line-2);margin:0;font-size:12px}
+
+/* ---------- app shell ---------- */
+.app{overflow:hidden;overflow:clip;height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:52px minmax(0,1fr);position:relative}
+.topbar{display:flex;align-items:center;gap:20px;padding:0 16px;background:var(--navy);color:#fff;min-width:0}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 auto}
+.mark{width:28px;height:28px;border-radius:7px;background:var(--orange);color:var(--navy);font:700 13px var(--sans);display:grid;place-items:center;flex:none;letter-spacing:-.02em}
+.lab-title{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lab-title small{font-weight:400;color:#b9c9db;margin-left:8px;font-size:13px}
+.tb-group{display:flex;align-items:center;gap:16px;flex:none}
+.timer{display:flex;align-items:center;gap:8px;font:500 13px var(--mono);color:#dbe6f2}
+.timer .i{color:#9db3ca}
+.taskmenu{position:relative}
+.taskbtn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px 0 12px;border-radius:var(--r-sm);background:rgb(255 255 255 / .1);border:1px solid rgb(255 255 255 / .14);color:#fff;font-weight:600;font-size:13px;cursor:pointer;transition:background-color 150ms}
+@media (hover:hover){.taskbtn:hover{background:rgb(255 255 255 / .18)}}
+.progress{display:flex;align-items:center;gap:10px;font-size:13px;color:#dbe6f2}
+.progress .bar{width:104px;height:6px;border-radius:99px;background:rgb(255 255 255 / .18);overflow:hidden}
+.progress .bar i{display:block;height:100%;width:0;background:var(--orange);border-radius:99px;transition:width 400ms var(--ease)}
+.chip{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:99px;font-size:13px;font-weight:500;background:rgb(255 255 255 / .1);color:#fff;white-space:nowrap}
+.dot{width:16px;height:16px;border-radius:50%;background:#f7ba45;flex:none;display:inline-grid;place-items:center;font:700 10px/1 var(--sans);color:var(--ide-3)}
+.dot.ready{background:#1cd991}.dot.ready::after{content:"\2713"}
+.dot.error{background:#ff6b73}.dot.error::after{content:"!"}
+.dot.busy{background:none;border:2px solid rgb(255 255 255 / .3);border-top-color:var(--orange);animation:spin .8s linear infinite}
+.srv,.sb-srv{display:inline-flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}
+.srv-ico{width:14px;height:14px;flex:none;display:inline-grid;place-items:center;border-radius:50%;font:700 9px/1 var(--sans);color:var(--ide-3)}
+[data-s=off]>.srv-ico{box-shadow:inset 0 0 0 2px #93a9c0}
+[data-s=off]>.srv-ico::after{content:"";width:5px;height:5px;background:#93a9c0;border-radius:1px}
+[data-s=on]>.srv-ico{background:#1cd991}
+[data-s=on]>.srv-ico::after{content:"";border-left:6px solid var(--ide-3);border-top:4px solid transparent;border-bottom:4px solid transparent;margin-left:2px}
+[data-s=stale]>.srv-ico{background:#f7ba45}[data-s=stale]>.srv-ico::after{content:"!"}
+[data-s=err]>.srv-ico{background:#ff6b73}[data-s=err]>.srv-ico::after{content:"!"}
+[data-s=busy]>.srv-ico{border:2px solid rgb(255 255 255 / .3);border-top-color:var(--orange);animation:spin .8s linear infinite}
+.pop{position:absolute;top:calc(100% + 8px);z-index:40;background:#fff;color:var(--ink);border-radius:var(--r-md);box-shadow:0 8px 28px rgb(18 43 70 / .22),0 0 0 1px rgb(18 43 70 / .06);padding:8px;opacity:0;visibility:hidden;transform:translateY(-4px) scale(.98);transform-origin:top left;pointer-events:none;transition:opacity 160ms var(--ease),transform 160ms var(--ease),visibility 0s linear 160ms}
+.pop[data-open=true]{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition-delay:0s}
+.pop.right{right:0;left:auto;transform-origin:top right}
+.tasklist{list-style:none;margin:0;padding:0;width:320px}
+.tasklist button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:24px 1fr auto;gap:12px;align-items:center;width:100%;padding:8px 10px;border-radius:var(--r-sm);cursor:pointer;font-size:14px;color:var(--navy);font-weight:500}
+.tasklist button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+@media (hover:hover){.tasklist button:hover:not([aria-disabled=true]){background:var(--bg)}}
+.tasklist button[aria-current=step]{background:var(--orange-50)}
+.tasklist button[aria-disabled=true]{color:#5f6e7f;cursor:not-allowed}
+.tasklist .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--line);color:var(--navy)}
+.tasklist [data-done=true] .n{background:var(--ok);color:#fff}
+.tasklist .st{font-size:12px;color:var(--ink-2);font-weight:400}
+.endpop{width:300px;padding:16px}
+.endpop h2{font-size:15px;font-weight:600;color:var(--navy);margin-bottom:4px}
+.endpop p{font-size:14px;color:var(--ink-2);margin-bottom:16px;line-height:1.5}
+.endpop .row{display:flex;gap:8px;justify-content:flex-end}
+.btn-danger{background:var(--bad);color:#fff}
+@media (hover:hover){.btn-danger:hover{background:#951c24}}
+
+.main{display:grid;grid-template-columns:minmax(400px,36%) minmax(0,1fr);min-height:0;position:relative}
+
+/* ---------- task panel (left, light) ---------- */
+.task{background:var(--white);display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;box-shadow:1px 0 0 var(--line)}
+.task{font-size:15px;line-height:1.5}
+.task-scroll{flex:1;min-height:0;overflow:auto;padding:20px 28px 56px;scrollbar-gutter:stable}
+.task-body{max-width:70ch;animation:rise 220ms var(--ease)}
+.task-body.still{animation:none}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin-bottom:4px}
+.pill-done{display:inline-flex;align-items:center;gap:4px;font-size:12px;letter-spacing:0;text-transform:none;background:var(--ok-bg);color:var(--ok-ink);border-radius:99px;padding:1px 8px 1px 6px;font-weight:600}
+.task h1{font-size:23px;line-height:1.25;font-weight:650;letter-spacing:-.015em;color:var(--navy);margin-bottom:8px;outline:none}
+.ctx p{margin-bottom:8px}
+.ctx p:last-child{margin-bottom:0}
+code{font-size:.875em;background:rgb(18 43 70 / .07);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+.diagram{background:#f6f8fb;border-radius:var(--r-md);padding:6px 12px;margin:10px 0 0}
+.diagram svg{display:block;width:100%;height:auto;max-height:150px;margin:0 auto}
+/* code blocks in the instructions: copy, and run in the lab terminal */
+.cmd{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;background:var(--ide);color:var(--ide-ink);border-radius:var(--r-sm);padding:6px 6px 6px 12px;margin:8px 0 2px;font:400 13px/1.5 var(--mono)}
+.cmd code,.cmd pre{flex:1 1 150px;min-width:0;margin:0;background:none;padding:0;color:inherit;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd pre code{flex:none}
+.cmd.snip{align-items:flex-start;padding-top:8px}
+.cmd.block pre{flex-basis:100%}
+.cmd.block .cmd-act{flex-wrap:wrap;max-width:100%}
+.exp{font-size:13px;color:var(--ink-2);margin:6px 0 0}
+.explain{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--ink-2);display:flex;flex-direction:column;gap:3px}
+.bonus{margin:14px 0 0;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--line-2);background:#fff}
+.bonus summary{cursor:pointer;padding:10px 12px;font-weight:600;font-size:14px;color:var(--navy);border-radius:var(--r-sm)}
+.bonus summary:focus-visible{outline:2px solid var(--focus)}
+.bonus-body{padding:0 12px 12px;font-size:14px}
+.bonus-body p{margin:0}
+.cm-insline{box-shadow:inset 3px 0 0 #3ddc97;background:rgb(61 220 151 / .16)}
+.cmd-act{display:flex;gap:4px;margin-left:auto;flex:none}
+.cmd .btn{color:#cfe0f1}
+.cmd .btn-dark{color:#fff}
+.instr{margin-top:12px;padding:0 0 0 16px;border-left:3px solid var(--orange)}
+.instr[data-done=true]{border-left-color:var(--ok)}
+.instr h2{display:flex;align-items:center;gap:8px;font:650 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin-bottom:10px}
+.instr ol{list-style:none;margin:0;padding:0;counter-reset:a;display:flex;flex-direction:column;gap:10px}
+.instr ol>li{counter-increment:a;display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start}
+.instr ol>li::before{content:counter(a);width:22px;height:22px;border-radius:50%;background:var(--bg);color:var(--navy);box-shadow:inset 0 0 0 1px var(--line-2);font-size:12px;font-weight:700;display:grid;place-items:center;margin-top:1px;transition:background-color 200ms}
+.instr[data-done=true] ol>li::before{content:"";box-shadow:none;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/13px no-repeat}
+.q{margin:10px 0 0;padding:12px 0 0;border:0;min-width:0;background:linear-gradient(var(--line),var(--line)) top/100% 1px no-repeat}
+.q legend,.q .ql{display:block;font-weight:600;color:var(--navy);font-size:15px;padding:0;margin-bottom:6px}
+.q-note{font-size:13px;color:var(--ink-2);margin:8px 0 0}
+.opt{display:flex;align-items:center;gap:10px;padding:6px 12px;margin-top:6px;background:#fff;border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--line-2);cursor:pointer;transition:box-shadow 150ms,background-color 150ms}
+.opt:has(input:checked){box-shadow:inset 0 0 0 2px var(--blue);background:var(--blue-50)}
+.opt:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+.opt input{accent-color:var(--blue);width:16px;height:16px;margin:0}
+.txt{width:100%;height:40px;border:0;border-radius:var(--r-sm);padding:0 12px;font:400 14px var(--mono);color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1px var(--line-2)}
+.txt:focus-visible{outline:2px solid var(--focus);outline-offset:0;box-shadow:none}
+/* result: inline, right under the question */
+.result{margin:14px 0 0;scroll-margin-bottom:20px}
+.result.fresh{animation:rise 200ms var(--ease)}
+.result-row{display:flex;gap:10px;align-items:flex-start;border-radius:var(--r-sm);padding:10px 8px 10px 12px;font-size:14px;line-height:1.5;border-left:4px solid}
+.result[data-state=pass] .result-row{background:var(--ok-bg);color:var(--ok-ink);border-color:var(--ok)}
+.result[data-state=fail] .result-row{background:var(--bad-bg);color:var(--bad-ink);border-color:var(--bad)}
+.result[data-state=info] .result-row{background:var(--blue-50);color:#0f3a6b;border-color:var(--blue)}
+.result-ico{margin-top:2px}
+.result-text{flex:1;min-width:0}
+.result-text strong{display:block;font-weight:650;font-size:14px}
+.result-text .rm{display:block;overflow-wrap:break-word}
+.result code{background:rgb(0 0 0 / .08)}
+.result-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.result .x{all:unset;cursor:pointer;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;flex:none}
+@media (hover:hover){.result .x:hover{background:rgb(0 0 0 / .08)}}
+.result .x:focus-visible{outline:2px solid var(--focus)}
+.help{display:flex;gap:4px;flex-wrap:wrap;margin:12px -10px 0;scroll-margin-bottom:16px}
+.hintbox{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 220ms var(--ease),opacity 180ms}
+.hintbox[data-open=true]{grid-template-rows:1fr;opacity:1}
+.hintbox>div{overflow:hidden}
+.hintbox .in{margin-top:10px;background:var(--blue-50);color:#0f3a6b;border-radius:var(--r-md);padding:12px 14px;display:flex;gap:12px;font-size:14px;line-height:1.55}
+.hintbox .in .i{margin-top:3px}
+.confirm{margin-top:12px;background:#f6f8fb;border-radius:var(--r-md);padding:14px 16px;font-size:14px}
+.confirm[hidden]{display:none}
+.confirm p{margin-bottom:12px}
+.confirm .row{display:flex;gap:8px}
+/* footer: fixed height, only Check / Previous / Next */
+.task-foot{flex:none;position:relative;height:72px;padding:0 16px;display:flex;align-items:center;background:#fff;box-shadow:0 -1px 0 var(--line)}
+.foot-row{display:flex;gap:8px;width:100%}
+.foot-row .btn{height:44px;font-size:15px}
+.foot-row .btn-check{flex:1}
+.foot-row .btn-icon{width:44px}
+.foot-row[data-done=true] .btn-check{flex:0 0 auto;font-size:14px}
+.foot-row[data-done=true] #nextBtn{flex:1}
+.more-cue{position:absolute;right:20px;bottom:84px;z-index:6;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 14px;border:0;border-radius:99px;background:var(--navy);color:#fff;font:600 12px var(--sans);cursor:pointer;box-shadow:var(--shadow)}
+.more-cue[hidden]{display:none}
+.toast{display:none}
+
+/* ---------- workspace (right, dark IDE) ---------- */
+.ws{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--ide-2);color:var(--ide-ink)}
+.ws-tabs{flex:none;display:flex;align-items:flex-end;gap:4px;padding:8px 12px 0;background:var(--ide-3);min-height:44px;box-shadow:0 1px 0 var(--ide-line)}
+.ws-tab{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:8px 8px 0 0;border:0;background:none;color:#a9bdd2;font-size:13px;font-weight:500;cursor:pointer;position:relative;transition:background-color 150ms,color 150ms}
+@media (hover:hover){.ws-tab:hover{color:#fff;background:rgb(255 255 255 / .05)}}
+.ws-tab[aria-selected=true]{color:#fff;font-weight:600;box-shadow:inset 0 -2px 0 var(--orange)}
+.ws-tab .badge{min-width:18px;height:18px;border-radius:99px;background:var(--orange);color:var(--navy);font-size:11px;font-weight:700;display:inline-grid;place-items:center;padding:0 5px}
+.ws-tab .badge[hidden]{display:none}
+.ws-tab .badge.dotb{min-width:8px;width:8px;height:8px;padding:0;background:#1cd991}
+.ws-spacer{flex:1}
+.ws-tabs .srv{align-self:center;font-size:12px;color:#e6edf5;padding-bottom:8px}
+.srvbar{display:none}
+.panels{flex:1;min-height:0;position:relative}
+.panel{position:absolute;inset:0;display:none;min-height:0}
+.panel[data-active=true]{display:flex}
+/* editor panel */
+#panel-editor{flex-direction:row}
+.explorer{flex:none;width:160px;background:var(--ide-3);padding:12px 8px;font-size:13px;overflow:auto}
+.explorer h2{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#8da4bc;padding:0 8px 8px}
+.explorer .folder{display:flex;align-items:center;gap:6px;padding:4px 8px;color:#c3d3e4;font-weight:500}
+.explorer ul{list-style:none;margin:0;padding:0 0 0 12px}
+.fbtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:5px 8px;border-radius:6px;color:#c3d3e4;cursor:pointer;font:400 13px var(--mono)}
+@media (hover:hover){.fbtn:hover{background:rgb(255 255 255 / .06)}}
+.fbtn[aria-current=true]{background:rgb(255 255 255 / .1);color:#fff}
+.fbtn:focus-visible{outline:2px solid #8cc2ff;outline-offset:-2px}
+.fbtn .ro{margin-left:auto;color:#8da4bc;display:inline-flex}.fbtn .ro .i{width:12px;height:12px}
+.ide{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(120px,1fr) 12px var(--term-h,38%);padding:0}
+.ide-top{min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--ide)}
+.etab-row{flex:none;display:flex;align-items:center;background:var(--ide-2);padding-right:8px;min-height:40px}
+.etabs{flex:1;min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none}
+.etab{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 14px;color:#a9bdd2;font:400 13px var(--mono);background:none;border:0;cursor:pointer;position:relative;white-space:nowrap}
+.etab[aria-selected=true]{background:var(--ide);color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255 / .28)}
+@media (hover:hover){.etab:hover{color:#fff}}
+.etab .tagro{font:500 10px var(--sans);background:rgb(255 255 255 / .1);border-radius:4px;padding:1px 6px;color:#c3d3e4}
+.etab-actions{display:flex;gap:6px;padding-left:12px;flex:none}
+.rt{flex:none;display:grid;grid-template-rows:0fr;transition:grid-template-rows 220ms var(--ease)}
+.rt[data-show=true]{grid-template-rows:1fr}
+.rt>div{overflow:hidden}
+.rt-in{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:10px 16px;font-size:13px;background:rgb(255 255 255 / .05);color:#d5e2f0}
+.rt-in .bar{flex:1 1 120px;max-width:200px;height:6px;border-radius:99px;background:rgb(255 255 255 / .16);overflow:hidden}
+.rt-in .bar i{display:block;height:100%;width:0;background:var(--orange);border-radius:99px;transition-property:width;transition-timing-function:linear}
+.rt[data-kind=error] .rt-in{background:#4a1a22;color:#ffd5d8}
+.rt[data-kind=error] .bar,.rt[data-kind=ready] .bar{display:none}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid rgb(255 255 255 / .25);border-top-color:var(--orange);animation:spin .8s linear infinite;flex:none}
+.rt[data-kind=error] .spin{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.editor-host{flex:1;min-height:0;position:relative}
+.editor-host textarea{width:100%;height:100%;border:0;resize:none;background:var(--ide);color:var(--ide-ink);font:400 14px/1.65 var(--mono);padding:12px 16px;tab-size:4}
+.editor-host .cm-editor{height:100%}
+.cm-scroller{scrollbar-color:#34506f transparent}
+.cm-scroller::-webkit-scrollbar{width:10px;height:10px}
+.cm-scroller::-webkit-scrollbar-thumb{background:#34506f;border-radius:99px;border:2px solid transparent;background-clip:content-box}
+.cm-errline{box-shadow:inset 3px 0 0 #ff6b73;background:rgb(255 107 115 / .14)}
+.cm-errmark{color:#ff6b73;font-weight:700;padding:0 4px}
+.cm-errmsg{display:block;padding:4px 12px 6px 16px;background:#3d1a22;color:#ffc9cd;font:500 12.5px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:break-word;box-shadow:inset 3px 0 0 #ff6b73}
+.statusbar{flex:none;display:flex;align-items:center;gap:16px;height:26px;padding:0 12px;background:var(--ide-3);box-shadow:0 -1px 0 var(--ide-line);font:500 12px var(--sans);color:#b9c9db;white-space:nowrap;overflow:hidden}
+.statusbar .sp{flex:1}
+.sb-err{all:unset;cursor:pointer;color:#ffb3b8;font:600 12px var(--sans);padding:0 4px;border-radius:4px}
+.sb-err[hidden]{display:none}
+.sb-err:focus-visible{outline:2px solid #8cc2ff}
+.statusbar .sb-srv{font-size:12px;color:#e6edf5}
+.gutter{position:relative;background:var(--ide-3);cursor:row-resize;touch-action:none;outline:none}
+.gutter::after{content:"";position:absolute;left:50%;top:50%;width:40px;height:4px;margin:-2px 0 0 -20px;border-radius:99px;background:#34506f;transition:background-color 150ms}
+@media (hover:hover){.gutter:hover::after{background:#5a7b9f}}
+.gutter:focus-visible::after{background:#8cc2ff}
+/* terminal */
+.term{min-height:0;background:var(--ide-3);display:flex;flex-direction:column;font:400 13px/1.6 var(--mono)}
+.term-head{flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;height:34px;font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#a9bdd2;background:var(--ide-3);box-shadow:0 1px 0 var(--ide-line)}
+.term-head .sp{flex:1}
+.term-head .btn{color:#c3d3e4;text-transform:none;letter-spacing:0}
+.term-body{flex:1;min-height:0;overflow:auto;padding:10px 16px 12px;cursor:text;color:#d5e2f0}
+.tout{white-space:pre-wrap;overflow-wrap:anywhere}
+.tout .ln{display:block}
+.tout .dim{color:#8da4bc}.tout .err{color:#ff9aa2}.tout .good{color:#7ee0a8}.tout .acc{color:#ffcf8a}.tout .cmdline{color:#fff}
+.ps1{color:#7ee0a8;white-space:nowrap}.ps1 b{color:#8ec5ff;font-weight:500}
+.prompt-row{display:flex;align-items:center;gap:8px}
+.tin{flex:1;min-width:0;background:none;border:0;outline:none;color:#fff;font:inherit;padding:0;caret-color:var(--orange)}
+.tin::placeholder{color:#7a91a9}
+.prompt-row[data-fg=true] .ps1{display:none}
+.prompt-row:focus-within .cursor-hint{display:none}
+/* light "app windows" in the workspace */
+.win{flex:1;min-width:0;flex-direction:column;background:var(--ide-2);color:var(--ide-ink)}
+#panel-inspector{padding:12px}
+.browser{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px rgb(255 255 255 / .08),0 12px 32px rgb(0 0 0 / .35)}
+.chrome{flex:none;display:flex;align-items:center;gap:14px;height:36px;padding:0 12px;background:#dfe5ec;box-shadow:0 1px 0 #cdd6e0}
+.dots{display:flex;gap:6px}
+.dots i{width:10px;height:10px;border-radius:50%;background:#ff6b73}
+.dots i:nth-child(2){background:#f7ba45}.dots i:nth-child(3){background:#1cd991}
+.addr{flex:1;max-width:440px;display:flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;background:#fff;font:500 12px var(--mono);color:var(--ink-2);min-width:0}
+.addr .i{width:12px;height:12px}
+.addr em{margin-left:auto;font:500 11px var(--sans);font-style:normal;color:#5f6e7f;white-space:nowrap}
+.panel.win[data-active=true]{display:flex}
+.win-bar{flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;height:48px;background:#f6f8fb;box-shadow:0 1px 0 var(--line)}
+.win-bar h2{font-size:14px;font-weight:650;color:var(--navy)}
+.win-bar .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--line);color:var(--ink-2)}
+.pill.on{background:var(--ok-bg);color:var(--ok-ink)}
+.pill.stale{background:#fff3d6;color:#6b4a00}
+.seg.msub{display:none;margin:0}
+.win-body{flex:1;min-height:0;overflow:auto;padding:16px 20px 24px;container-type:inline-size}
+.empty{max-width:46ch;margin:32px auto 0;text-align:center;color:var(--ink-2);font-size:15px}
+.empty strong{display:block;color:var(--navy);font-size:16px;margin-bottom:4px}
+.empty .btn{margin-top:16px}
+.seg{display:inline-flex;background:var(--bg);border-radius:var(--r-sm);padding:2px;gap:2px;margin-bottom:16px}
+.seg button{border:0;background:none;height:28px;padding:0 14px;border-radius:6px;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer;transition:background-color 150ms,color 150ms}
+.seg button[aria-checked=true]{background:#fff;color:var(--navy);font-weight:600;box-shadow:0 1px 2px rgb(18 43 70 / .12)}
+.igrid{display:grid;gap:24px}
+@container (min-width:680px){.igrid{grid-template-columns:minmax(260px,340px) minmax(0,1fr)}}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--navy);margin-bottom:4px}
+.field label .t{font:400 11px var(--mono);color:var(--ink-2);margin-left:8px}
+.field label .req{color:var(--bad)}
+.field input[type=text],.field input[type=number],.field select,.field textarea{width:100%;height:36px;border:0;border-radius:var(--r-sm);padding:0 10px;font:400 13px var(--mono);color:var(--ink);background:#fff;box-shadow:inset 0 0 0 1px var(--line-2)}
+.field textarea{height:auto;padding:8px 10px}
+.field select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a596a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 10px center/16px no-repeat;padding-right:32px;cursor:pointer}
+.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{outline:2px solid var(--focus);outline-offset:0;box-shadow:none}
+.desc{font-size:14px;color:var(--ink-2);margin:0 0 16px;line-height:1.5}
+.rcard{border-radius:var(--r-md);box-shadow:inset 0 0 0 1px var(--line-2);overflow:hidden;animation:rise 200ms var(--ease)}
+.rcard .rh{display:flex;align-items:center;gap:8px;padding:8px 14px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase}
+.rcard .rh.good{background:var(--ok-bg);color:var(--ok-ink)}.rcard .rh.bad{background:var(--bad-bg);color:var(--bad-ink)}
+.rcard pre{white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;margin:0;padding:8px 14px 12px;font-size:13px;line-height:1.6;overflow:auto;max-height:220px;background:#fbfcfd}
+.rsec+.rsec{box-shadow:0 -1px 0 var(--line)}
+.rlab{font:600 11px var(--mono);color:var(--ink-2);padding:8px 14px 0;background:#fbfcfd}
+.hist{list-style:none;margin:16px 0 0;padding:0;font-size:13px}
+.hist ul{list-style:none;margin:0;padding:0}
+.q-note:empty{display:none}
+.tlink{all:unset;color:#8ec5ff;text-decoration:underline;cursor:pointer}
+.tlink:focus-visible{outline:2px solid #8cc2ff;outline-offset:1px;border-radius:2px}
+.hist h3{font:650 12px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin:0 0 6px}
+.hist li{display:flex;gap:8px;align-items:center;padding:4px 0;color:var(--ink-2);box-shadow:0 1px 0 var(--line)}
+.hist code{color:var(--navy)}
+.hist .st{margin-left:auto;font-weight:600;white-space:nowrap}
+.rph{border-radius:var(--r-md);background:var(--bg);padding:32px 20px;text-align:center;color:var(--ink-2);font-size:14px}
+details.schema{margin-top:16px;font-size:14px}
+details.schema summary{cursor:pointer;font-weight:600;color:var(--navy);padding:4px 0}
+details.schema pre{margin:8px 0 0;background:var(--bg);border-radius:var(--r-sm);padding:12px;font-size:12px;overflow:auto;max-height:200px}
+.itemrow+.itemrow{margin-top:20px}
+/* messages (dark, like a dev log) */
+.dark-win .win-bar{background:var(--ide-3);box-shadow:0 1px 0 var(--ide-line)}
+.dark-win .win-bar h2{color:#fff}
+.dark-win .pill{background:#1e3552;color:#cfe0f1}
+.dark-win .btn-ghost{color:#c3d3e4}
+@media (hover:hover){.dark-win .btn-ghost:hover:not([aria-disabled=true]){background:rgb(255 255 255 / .08);color:#fff}}
+.dark-win .win-body{background:var(--ide-2)}
+.dark-win .empty{color:#b9c9db}
+.dark-win .empty strong{color:#fff}
+.dark-win code{background:rgb(255 255 255 / .1)}
+.dark-win .seg{background:var(--ide-3)}
+.dark-win .seg button{color:#b9c9db}
+.dark-win .seg button[aria-checked=true]{background:#1e3552;color:#fff;box-shadow:none}
+.dark-win .msg{background:var(--ide);box-shadow:inset 0 0 0 1px var(--ide-line)}
+.dark-win .msg .method{color:#fff}
+.dark-win .msg .sub{color:#93a9c0}
+.dark-win .msg.c2s .dir{color:#8ec5ff}.dark-win .msg.s2c .dir{color:#7ee0a8}.dark-win .msg.err .dir{color:#ff9aa2}
+.dark-win .msg pre{background:var(--ide-3);color:#d5e2f0}
+.dark-win .msg[open] summary,.dark-win .msg details[open] summary{box-shadow:0 1px 0 var(--ide-line)}
+ul.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.msg{border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px var(--line)}
+.msg summary{cursor:pointer;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;padding:8px 12px;font-size:13px;list-style:none}
+.msg summary::-webkit-details-marker{display:none}
+.msg .dir{display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:12px;min-width:132px}
+.msg.c2s .dir{color:var(--blue)}.msg.s2c .dir{color:var(--ok)}.msg.err .dir{color:var(--bad)}
+.msg .method{font:600 13px var(--mono);color:var(--navy)}
+.msg .sub{color:var(--ink-2);font-size:12px}
+.msg pre{margin:0;padding:12px;background:#f6f8fb;font-size:12px;overflow:auto;max-height:260px;border-radius:0 0 var(--r-sm) var(--r-sm)}
+.msg[open] summary,.msg details[open] summary{box-shadow:0 1px 0 var(--line)}
+/* finish / end overlay */
+.codeblock pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.finish{position:absolute;inset:52px 0 0;background:var(--bg);overflow:auto;z-index:20;padding:48px 32px 64px;animation:rise 260ms var(--ease)}
+.finish[hidden]{display:none}
+.fin{max-width:1040px;margin:0 auto}
+.fin .eyebrow{color:var(--ok)}
+.fin h1{font-size:34px;line-height:1.2;font-weight:700;letter-spacing:-.02em;color:var(--navy);margin-bottom:12px}
+.fin .lead{font-size:18px;color:var(--ink-2);max-width:60ch;margin-bottom:24px}
+.fin .stats{display:flex;gap:32px;margin-bottom:32px;flex-wrap:wrap}
+.fin .stats div{font-size:13px;color:var(--ink-2)}
+.fin .stats b{display:block;font-size:20px;color:var(--navy);font-weight:650}
+.fin-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+.fin h2{font-size:16px;font-weight:650;color:var(--navy);margin:0 0 12px}
+.fin section+section{margin-top:32px}
+.built{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.built li{display:flex;gap:12px;align-items:flex-start;font-size:15px}
+.built .i{color:var(--ok);margin-top:4px}
+.built li[data-done=false]{color:#5f6e7f}
+.built li[data-done=false] .i{color:#b3bfcc}
+.codeblock{background:var(--ide);color:var(--ide-ink);border-radius:var(--r-md);overflow:hidden}
+.codeblock header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 16px;background:var(--ide-2);font:400 12px var(--mono);color:#a9bdd2}
+.codeblock header .sp{flex:1}
+.codeblock header .btn{color:#cfe0f1}
+.codeblock pre{margin:0;padding:14px 16px;font-size:12.5px;line-height:1.65;overflow:auto;max-height:340px}
+.next-links{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.next-links a{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fff;border-radius:var(--r-sm);box-shadow:var(--shadow);text-decoration:none;font-weight:600;font-size:15px;color:var(--navy)}
+.next-links a span{display:block;font-weight:400;font-size:13px;color:var(--ink-2)}
+.next-links a>div{flex:1}
+@media (hover:hover){.next-links a:hover{box-shadow:var(--shadow),inset 0 0 0 1px var(--blue)}}
+.fin .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.fin .actions .btn{height:40px}
+
+/* mobile tab bar (hidden on desktop) */
+.mtabs{display:none}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .spin,.dot.busy,[data-s=busy]>.srv-ico{animation:none!important}
+}
+
+/* ---------- narrow desktop ---------- */
+@media (max-width:1180px){
+  .lab-title small{display:none}
+  .progress .bar{width:64px}
+  .explorer{width:44px;padding:12px 4px}
+  .explorer h2,.explorer .folder,.fbtn .ro{display:none}
+  .fbtn{font-size:0;justify-content:center;padding:8px 0}
+  .fbtn .i{width:18px;height:18px}
+}
+/* ---------- tablet / phone: one column ---------- */
+@media (max-width:1023px){
+  .app{grid-template-rows:52px 44px minmax(0,1fr)}
+  .srvbar{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--ide-3);color:#e6edf5;box-shadow:0 1px 0 var(--ide-line);font-size:13px;min-width:0}
+  .srvbar .sp{flex:1}
+  .srvbar .srv{overflow:hidden;text-overflow:ellipsis}
+  .srvbar .btn{min-height:32px}
+  .topbar{gap:12px;padding:0 12px}
+  .lab-title,.progress .bar,.timer .i{display:none}
+  .progress{font-size:12px}
+  .tb-group{gap:10px}
+  .brand{flex:0 0 auto}
+  .taskmenu{flex:none;position:static}
+  .topbar{position:relative}
+  .pop,.pop.right{left:12px;right:12px;width:auto;transform-origin:top center}
+  .tasklist,.endpop{width:auto}
+  .mtabs{display:flex;background:var(--navy-2);padding:0 8px;gap:2px}
+  .mtab{flex:1;border:0;background:none;color:#b9c9db;font-size:14px;font-weight:600;height:44px;cursor:pointer;position:relative}
+  .mtab[aria-selected=true]{color:#fff;box-shadow:inset 0 -3px 0 var(--orange)}
+  .mtab .badge{position:absolute;top:8px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--orange)}
+  .mtab .badge[hidden]{display:none}
+  .main{display:flex;flex-direction:column;position:relative}
+  .task{display:contents}
+  .task-scroll{display:none;padding:16px 16px 56px}
+  .main[data-m=task] .task-scroll{display:block;flex:1;background:#fff}
+  .task-foot{order:9;position:relative;z-index:5;height:calc(72px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+  .more-cue{bottom:calc(84px + env(safe-area-inset-bottom,0px));right:16px}
+  .statusbar .sb-srv{display:none}
+  .toast{display:flex;align-items:center;gap:10px;position:absolute;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:12;padding:10px 10px 10px 12px;border-radius:var(--r-sm);background:var(--navy);color:#fff;font-size:14px;box-shadow:0 8px 24px rgb(0 0 0 / .35);border-left:4px solid var(--orange)}
+  .toast[data-k=pass]{border-color:#1cd991}.toast[data-k=fail]{border-color:#ff6b73}
+  .toast[hidden]{display:none}
+  .toast span{flex:1;min-width:0}
+  #panel-inspector{padding:8px}
+  .chrome{height:32px}
+  .addr em{display:none}
+  kbd.kh{display:none}
+  .ws{flex:1;display:none}
+  .main:not([data-m=task]) .ws{display:flex}
+  .ws-tabs{display:none}
+  .panels{flex:1}
+  .panel,.panel[data-active=true]{display:none}
+  .main[data-m=editor] #panel-editor,.main[data-m=terminal] #panel-editor{display:flex}
+  .main[data-m=requests] #panel-requests[data-active=true]{display:flex}
+  .explorer{display:none}
+  .ide{grid-template-rows:minmax(0,1fr);}
+  .gutter{display:none}
+  .main[data-m=editor] .term{display:none}
+  .main[data-m=terminal] .ide-top{display:none}
+  .seg.msub{display:inline-flex}
+  .win-bar{height:auto;min-height:48px;flex-wrap:wrap;padding:8px 12px;gap:8px}
+  .win-body{padding:12px 12px 20px}
+  .btn{min-height:44px}
+  .btn-sm{min-height:36px}
+  [data-tip]::after{display:none}
+  .finish{padding:28px 16px 40px;inset:96px 0 0}
+  .fin-grid{grid-template-columns:minmax(0,1fr)}
+  .fin,.fin-grid>div{min-width:0}
+  .fin .stats{gap:20px}
+  .fin h1{font-size:28px}
+  .term-body{padding-bottom:16px}
+}
+@media (min-width:1024px) and (max-height:850px){
+  .task-scroll{padding-top:14px}
+  .task h1{font-size:21px;margin-bottom:6px}
+  .diagram svg{max-height:112px}
+  .instr h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);margin:0}
+  .instr{margin-top:10px}
+}
+@media (max-width:520px){
+  .sb-opt{display:none}
+  .progress{display:none}
+  .term{font-size:12px}
+  .tb-group{gap:8px;margin-left:auto}
+  .timer{font-size:12px}
+  .chip .ct,.endlab-txt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .chip{padding:0 8px}
+  #endBtn{padding:0 10px}
+  .task h1{font-size:23px}
+}
+
+/* ---------- additions for the Claude labs ---------- */
+.note{background:var(--blue-50);color:#0f3a6b;border-radius:var(--r-sm);padding:10px 12px;font-size:14px;line-height:1.5;margin-top:10px}
+.simtag{align-self:center;font:500 12px var(--sans);color:#b9c9db;padding-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sb-sim{color:#e6edf5;font:500 12px var(--sans)}
+.simnote{margin:0 0 12px;font-size:13px;color:#b9c9db;max-width:70ch}
+.rlab2{font:600 11px var(--mono);color:#93a9c0;padding:8px 12px 0;text-transform:uppercase;letter-spacing:.06em}
+.dark-win .msg .dir{min-width:110px}
+.dark-win .msg pre{border-radius:0}
+.explain.doc-links{list-style:disc}
+.ctx .explain{margin-top:8px}
+.ws-tabs .badge{margin-left:2px}
+.explorer .folder{white-space:nowrap;font-size:12px;padding-left:4px}
+.explorer{width:176px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
+  <symbol id="i-square" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="2"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">TD</span>
+      <span class="lab-title">Structured output you can trust<small>Guided lab</small></span>
+    </div>
+    <div class="tb-group">
+      <div class="timer" role="timer" aria-label="Lab time"><svg class="i"><use href="#i-clock"/></svg><span id="timerTxt" class="tnum">00:00:00</span></div>
+      <div class="taskmenu">
+        <button class="taskbtn" id="taskBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="taskPop"><span id="taskLabel" class="tnum">Task 1 of 7</span><svg class="i"><use href="#i-down"/></svg></button>
+        <div class="pop" id="taskPop" data-open="false"><ul class="tasklist" id="taskList"></ul></div>
+      </div>
+      <div class="progress"><div class="bar" id="progBar" role="progressbar" aria-label="Lab progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progFill"></i></div><span id="progTxt" class="tnum">0%</span></div>
+      <div class="chip" id="chip" role="status"><span class="dot busy" id="chipDot" aria-hidden="true"></span><span class="ct" id="chipTxt">Starting Python...</span></div>
+      <div class="taskmenu">
+        <button class="btn btn-dark btn-sm" id="endBtn" type="button" aria-label="End lab" aria-haspopup="dialog" aria-expanded="false" aria-controls="endPop"><svg class="i"><use href="#i-power"/></svg><span class="endlab-txt">End lab</span></button>
+        <div class="pop right endpop" id="endPop" role="dialog" aria-labelledby="endTitle" data-open="false">
+          <h2 id="endTitle">End this lab?</h2>
+          <p>You see a summary of what you finished. Your code stays in this tab until you close it.</p>
+          <div class="row"><button class="btn btn-secondary btn-sm" id="endCancel" type="button">Keep working</button><button class="btn btn-danger btn-sm" id="endConfirm" type="button">End lab</button></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mtabs" role="tablist" aria-label="Lab sections" id="mtabs">
+    <button class="mtab" role="tab" id="mt-task" data-m="task" aria-selected="true" type="button">Task</button>
+    <button class="mtab" role="tab" id="mt-editor" data-m="editor" aria-selected="false" tabindex="-1" type="button">Editor</button>
+    <button class="mtab" role="tab" id="mt-terminal" data-m="terminal" aria-selected="false" tabindex="-1" type="button">Terminal</button>
+    <button class="mtab" role="tab" id="mt-requests" data-m="requests" aria-selected="false" tabindex="-1" type="button">Requests<span class="badge" id="mbadge" hidden></span></button>
+  </nav>
+
+  <main class="main" id="main" data-m="task">
+    <!-- ============ left: task panel ============ -->
+    <section class="task" aria-label="Task">
+      <div class="task-scroll" id="taskScroll" tabindex="-1"></div>
+      <div class="sr-only" id="liveMsg" role="status" aria-live="polite" aria-atomic="true"></div>
+      <button class="more-cue" id="moreCue" type="button" hidden>More below<svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
+      <div class="task-foot">
+        <span class="sr-only" id="checkWhy"></span>
+        <div class="foot-row" id="footRow" data-done="false">
+          <button class="btn btn-primary btn-check" id="checkBtn" type="button" aria-keyshortcuts="Control+Enter" aria-describedby="checkWhy"><svg class="i" aria-hidden="true"><use href="#i-circle-check"/></svg><span id="checkLabel">Check</span><kbd class="kh" id="checkKbd" aria-hidden="true">Ctrl+Enter</kbd></button>
+          <button class="btn btn-secondary btn-icon" id="prevBtn" type="button" aria-label="Previous task"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
+          <button class="btn btn-secondary" id="nextBtn" type="button" aria-label="Next task"><span id="nextLabel">Next</span><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
+        </div>
+      </div>
+    </section>
+    <!-- ============ right: workspace ============ -->
+    <section class="ws dark" aria-label="Lab workspace">
+      <div class="ws-tabs" role="tablist" aria-label="Workspace" id="wsTabs">
+        <button class="ws-tab" role="tab" id="ws-editor" data-ws="editor" aria-selected="true" aria-controls="panel-editor" type="button"><svg class="i"><use href="#i-code"/></svg>Editor and terminal</button>
+        <button class="ws-tab" role="tab" id="ws-requests" data-ws="requests" aria-selected="false" tabindex="-1" aria-controls="panel-requests" type="button">Requests<span class="badge" id="reqBadge" hidden>0</span></button>
+        <span class="ws-spacer"></span>
+        <span class="simtag" title="Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.">Claude simulator, no API key</span>
+      </div>
+      <div class="panels">
+        <!-- editor + terminal -->
+        <div class="panel" id="panel-editor" role="tabpanel" aria-labelledby="ws-editor" data-active="true">
+          <nav class="explorer" aria-label="Files">
+            <h2>Explorer</h2>
+            <div class="folder"><svg class="i"><use href="#i-folder"/></svg>structured-output</div>
+            <ul id="fileList"></ul>
+          </nav>
+          <div class="ide" id="ide">
+            <div class="ide-top">
+              <div class="etab-row"><div class="etabs" id="etabs" role="tablist" aria-label="Open files"></div><div class="etab-actions" id="eactions"></div></div>
+              <div class="rt" id="rt" data-show="true" data-kind="busy"><div><div class="rt-in"><span class="spin" aria-hidden="true"></span><span id="rtTxt" role="status">Loading Python...</span><span class="bar" id="rtBar" role="progressbar" aria-label="Lab setup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="rtFill"></i></span><button class="btn btn-dark btn-sm" id="rtRetry" type="button" hidden>Try again</button></div></div></div>
+              <div class="editor-host" id="editorHost"><textarea id="fallback" aria-label="Python code for main.py. Press Escape then Tab to leave the editor." spellcheck="false"></textarea></div>
+              <div class="statusbar" id="statusbar" aria-label="Editor status"><span id="sbFile">main.py</span><span id="sbPos" class="tnum">Ln 1, Col 1</span><span class="sb-opt">Spaces: 4</span><span class="sb-opt">Python 3.13</span><span class="sp"></span><button class="sb-err" id="sbErr" type="button" hidden></button><span class="sb-sim">Claude simulator</span></div>
+            </div>
+            <div class="gutter" id="gutter" role="separator" aria-orientation="horizontal" aria-label="Resize terminal. Use the up and down arrow keys." tabindex="0"></div>
+            <div class="term" id="term" aria-label="Terminal">
+              <div class="term-head">
+                <svg class="i"><use href="#i-term"/></svg><span>Terminal</span><span class="sp"></span>
+                <button class="btn btn-ghost btn-sm btn-icon" id="clearBtn" type="button" aria-label="Clear terminal" data-tip="Clear terminal" data-tip-right style="width:28px"><svg class="i"><use href="#i-trash"/></svg></button>
+              </div>
+              <div class="term-body" id="termBody">
+                <div class="tout" id="tout" role="log" aria-live="polite" aria-label="Terminal output"></div>
+                <div class="prompt-row" id="promptRow"><span class="ps1" id="ps1"><span>learner@lab</span>:<b>~/structured-output</b>$</span><input class="tin" id="tin" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Terminal input. Type help to list commands." placeholder="Waiting for the runtime..."></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- requests -->
+        <div class="panel win dark-win" id="panel-requests" role="tabpanel" aria-labelledby="ws-requests" data-active="false">
+          <div class="win-bar"><h2>Requests</h2><span class="pill" id="reqCount">0 requests</span><span class="sp"></span>
+            <button class="btn btn-ghost btn-sm" id="reqToggle" type="button">Expand all</button>
+            <button class="btn btn-ghost btn-sm" id="reqClear" type="button">Clear</button></div>
+          <div class="win-body" id="reqBody"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" data-k="" role="status" hidden><span id="toastTxt"></span><button class="btn btn-dark btn-sm" id="toastGo" type="button">View task</button></div>
+  <section class="finish" id="finish" hidden aria-labelledby="finTitle"></section>
+</div>
+
+<script type="text/plain" id="py-lab">
+import ast, contextlib, io, json, re, sys, textwrap, traceback
+import anthropic
+import claude_sim
+
+# ---------- step checks: real Python, run against the learner's main.py ----------
+class _Fail(BaseException): pass
+class _Pass(BaseException): pass
+
+def _need(cond, hint):
+    if not cond:
+        raise _Fail(hint)
+
+def _ok(msg):
+    raise _Pass(msg)
+
+def _fmt_err(e):
+    if isinstance(e, SyntaxError):
+        return "SyntaxError: %s (main.py, line %s)" % (e.msg, e.lineno)
+    line = None
+    for f in reversed(traceback.extract_tb(e.__traceback__)):
+        if f.filename == "main.py":
+            line = f.lineno
+            break
+    return "%s: %s%s" % (type(e).__name__, e, " (main.py, line %s)" % line if line else "")
+
+def _load_user(code, out):
+    """Run the learner's file like `import main`: the main block does not run."""
+    ns = {"__name__": "lab_check", "__file__": "main.py"}
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        exec(compile(code, "main.py", "exec"), ns)
+    return ns
+
+def _traced(fn, *a, **k):
+    """Call fn and return (result, log entries made during the call, error or None)."""
+    n = len(claude_sim.log)
+    try:
+        return fn(*a, **k), claude_sim.log[n:], None
+    except Exception as e:
+        return None, claude_sim.log[n:], e
+
+def _api_msg(err):
+    body = getattr(err, "body", None)
+    if isinstance(body, dict):
+        inner = body.get("error")
+        if isinstance(inner, dict) and inner.get("message"):
+            return str(inner["message"])
+    return getattr(err, "message", None) or str(err)
+
+def lab_check(src, code, answer):
+    out = io.StringIO()
+    try:
+        ns = _load_user(code, out)
+    except Exception as e:
+        return json.dumps({"ok": False, "hint": "Your code has an error, so I cannot check it yet: {{" + _fmt_err(e) + "}}"})
+    import scenarios
+    env = dict(ns=ns, CODE=code, ANSWER=answer or "", ast=ast, re=re, json=json, anthropic=anthropic, claude_sim=claude_sim,
+               scenarios=scenarios, traced=_traced, api_msg=_api_msg, need=_need, ok=_ok, io=io, contextlib=contextlib)
+    exec("def __chk():\n" + textwrap.indent(src, "    "), env)
+    try:
+        env["__chk"]()
+        return json.dumps({"ok": True, "msg": "Done."})
+    except _Pass as p:
+        return json.dumps({"ok": True, "msg": str(p)})
+    except _Fail as f:
+        return json.dumps({"ok": False, "hint": str(f)})
+    except Exception as e:
+        return json.dumps({"ok": False, "hint": "The check hit an error: " + _fmt_err(e)})
+
+"python ready"
+</script>
+
+<script type="module">
+/* CodeMirror 6 from esm.sh. If it fails to load, the page keeps a plain textarea. */
+const V = {state: "6.7.6", view: "6.44.3", language: "6.13.1", commands: "6.11.2", py: "6.2.1", hl: "1.2.5"};
+try {
+  const [S, W, L, C, P, H] = await Promise.all([
+    import(`https://esm.sh/@codemirror/state@${V.state}`), import(`https://esm.sh/@codemirror/view@${V.view}`),
+    import(`https://esm.sh/@codemirror/language@${V.language}`), import(`https://esm.sh/@codemirror/commands@${V.commands}`),
+    import(`https://esm.sh/@codemirror/lang-python@${V.py}`), import(`https://esm.sh/@lezer/highlight@${V.hl}`)]);
+  window.__cm = {S, W, L, C, P, H};
+  window.dispatchEvent(new Event("cm-ready"));
+} catch (e) { console.warn("CodeMirror did not load, using a plain editor.", e); window.dispatchEvent(new Event("cm-failed")); }
+</script>
+<script type="module">
+import { bootPyodide } from "../shared/pyodide-boot.js";
+const ANTHROPIC_VERSION = "2.20.0", PYODIDE_VERSION = "0.29.3";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ic = (n, cls = "") => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || "");
+const MOD = MAC ? "Cmd" : "Ctrl";
+const SIM_NOTE = "Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.";
+
+/* {{text}} inside a message is shown as code (see fmtMsg). */
+const cmd = (t, run) => `<div class="cmd"><code>${esc(t)}</code><span class="cmd-act"><button class="btn btn-ghost btn-sm copy" type="button" data-copy="${esc(t)}" aria-label="Copy: ${esc(t)}">${ic("copy")}<span>Copy</span></button>${run ? `<button class="btn btn-dark btn-sm run-term" type="button" data-run="${esc(t)}">${ic("play")}<span>Run in terminal</span></button>` : ""}</span></div>`;
+const tcmd = t => cmd(t, true);
+const snip = t => `<div class="cmd snip block"><pre><code>${esc(t.trim())}</code></pre><span class="cmd-act"><button class="btn btn-ghost btn-sm copy" type="button" data-copy="${esc(t.trim())}" aria-label="Copy this code">${ic("copy")}<span>Copy</span></button></span></div>`;
+/* a code block with Copy and "Insert into main.py". marker = regex source of the TODO line to replace (optional) */
+const snipIns = (t, marker) => `<div class="cmd snip block"><pre><code>${esc(t.trim())}</code></pre><span class="cmd-act"><button class="btn btn-ghost btn-sm copy" type="button" data-copy="${esc(t.trim())}" aria-label="Copy this code">${ic("copy")}<span>Copy</span></button><button class="btn btn-dark btn-sm ins" type="button" data-ins="${esc(t.trim())}" data-marker="${esc(marker || "")}">${ic("code")}<span>Insert into main.py</span></button></span></div>`;
+
+/* ===== LAB CONTENT START ===== */
+/* The code the learner builds, in pieces. SOLS[n] is the whole file after task n. */
+const SETUP = String.raw`import json
+
+import anthropic
+
+# In this lab the client talks to a built-in Claude simulator.
+# On your machine the same line talks to the real API.
+client = anthropic.Anthropic()
+MODEL = "claude-opus-5-5"
+
+TICKETS = [
+    "I was charged twice for my May invoice. Please fix this today, I need the refund before Friday.",
+    "I can't sign in since I changed my phone. I get a code error every time.",
+    "The app crashes when I open the reports page. It's blocking our whole team.",
+]
+PROMPT = (
+    "Read this support ticket and reply with a JSON object with the keys "
+    "category (billing, bug, account or other), priority (low, medium or high), "
+    "summary (one sentence) and needs_human (true or false).\n\nTicket: "
+)
+
+
+def get_text(resp):
+    """The text of the first text block. A reply is a list of blocks, so content[0] may not be text."""
+    return next(b.text for b in resp.content if b.type == "text")
+`;
+const T1_FN = String.raw`def ask_plain(ticket_text):
+    """Ask in plain words and return the text of Claude's reply."""
+    resp = client.messages.create(
+        model=MODEL,
+        max_tokens=300,
+        messages=[{"role": "user", "content": PROMPT + ticket_text}],
+    )
+    return get_text(resp)
+`;
+const T2_FN = String.raw`REQUIRED = {"category": str, "priority": str, "summary": str, "needs_human": bool}
+ALLOWED = {
+    "category": ("billing", "bug", "account", "other"),
+    "priority": ("low", "medium", "high"),
+}
+
+
+def parse_ticket(text):
+    """Turn Claude's reply into a ticket dict, or raise ValueError that says what is wrong."""
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end == -1:
+        raise ValueError("Could not find a JSON object in the reply")
+    try:
+        data = json.loads(text[start : end + 1])
+    except json.JSONDecodeError as err:
+        raise ValueError(f"Invalid JSON: {err}")
+    for field, expected in REQUIRED.items():
+        if field not in data:
+            raise ValueError(f"missing field: {field}")
+        if not isinstance(data[field], expected):
+            raise ValueError(f"{field} must be a {expected.__name__}")
+    for field, options in ALLOWED.items():
+        if data[field] not in options:
+            raise ValueError(f"{field} must be one of: {', '.join(options)}")
+    return data
+`;
+const T3_FN = String.raw`def ask_for_ticket(ticket_text):
+    """Ask, validate, and retry one time if the reply is not a valid ticket."""
+    messages = [{"role": "user", "content": PROMPT + ticket_text}]
+    for attempt in range(2):
+        resp = client.messages.create(model=MODEL, max_tokens=300, messages=messages)
+        text = get_text(resp)
+        try:
+            return parse_ticket(text)
+        except ValueError as err:
+            messages.append({"role": "assistant", "content": text})
+            messages.append(
+                {
+                    "role": "user",
+                    "content": f"That reply failed validation: {err}. Reply again with only the JSON object.",
+                }
+            )
+    raise ValueError("Claude did not return a valid ticket after one retry")
+`;
+const T4_FN = String.raw`TRIAGE = "Triage this support ticket.\n\nTicket: "
+TICKET_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "category": {"type": "string", "enum": ["billing", "bug", "account", "other"]},
+        "priority": {"type": "string", "enum": ["low", "medium", "high"]},
+        "summary": {"type": "string"},
+        "needs_human": {"type": "boolean"},
+    },
+    "required": ["category", "priority", "summary", "needs_human"],
+    "additionalProperties": False,
+}
+
+
+def ask_with_schema(ticket_text, max_tokens=300):
+    """Ask for a ticket with a JSON schema in output_config. Check stop_reason before you parse."""
+    resp = client.messages.create(
+        model=MODEL,
+        max_tokens=max_tokens,
+        messages=[{"role": "user", "content": TRIAGE + ticket_text}],
+        output_config={"format": {"type": "json_schema", "schema": TICKET_SCHEMA}},
+    )
+    if resp.stop_reason != "end_turn":
+        raise RuntimeError(f"Reply is not complete: stop_reason={resp.stop_reason}")
+    return json.loads(get_text(resp))
+`;
+const T5_FN = String.raw`TOOL_MODEL = "claude-opus-5"  # forced tool use is not supported on Opus 5.5, Sonnet 5.5 or Fable 5.2
+
+
+def ask_with_tool(ticket_text):
+    """Force Claude to call record_ticket. The tool input is the ticket, already a dict."""
+    resp = client.messages.create(
+        model=TOOL_MODEL,
+        max_tokens=300,
+        messages=[{"role": "user", "content": TRIAGE + ticket_text}],
+        tools=[
+            {
+                "name": "record_ticket",
+                "description": "Record the triage result for one support ticket.",
+                "strict": True,
+                "input_schema": TICKET_SCHEMA,
+            }
+        ],
+        tool_choice={"type": "tool", "name": "record_ticket"},
+    )
+    block = next(b for b in resp.content if b.type == "tool_use")
+    return block.input
+`;
+const T6_FN = String.raw`POLICY = (
+    "Refunds are available within 30 days of purchase. "
+    "Digital downloads cannot be refunded once opened. "
+    "Annual plans can be cancelled at any time and are refunded for the unused months."
+)
+QUESTION = "How long do I have to ask for a refund, and can I refund a download I already opened?"
+
+
+def ask_with_citations(question):
+    """Ask about POLICY. Return one (claim, cited_text, start, end) tuple per citation."""
+    resp = client.messages.create(
+        model=MODEL,
+        max_tokens=500,
+        messages=[
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "document",
+                        "source": {"type": "text", "media_type": "text/plain", "data": POLICY},
+                        "title": "Refund policy",
+                        "citations": {"enabled": True},
+                    },
+                    {"type": "text", "text": question},
+                ],
+            }
+        ],
+    )
+    found = []
+    for block in resp.content:
+        if block.type == "text" and block.citations:
+            for c in block.citations:
+                found.append((block.text, c.cited_text, c.start_char_index, c.end_char_index))
+    return found
+`;
+/* the main block at the bottom of the file is written for the learner, one per task */
+const MAIN1 = String.raw`if __name__ == "__main__":
+    for ticket in TICKETS:
+        raw = ask_plain(ticket)
+        print(raw)
+        try:
+            json.loads(raw)
+            print("-> json.loads worked\n")
+        except json.JSONDecodeError as err:
+            print("-> json.loads FAILED:", err, "\n")
+`;
+const MAIN2 = String.raw`if __name__ == "__main__":
+    for ticket in TICKETS:
+        try:
+            print("OK  ", parse_ticket(ask_plain(ticket)))
+        except ValueError as err:
+            print("FAIL", err)
+`;
+const MAIN3 = String.raw`if __name__ == "__main__":
+    for ticket in TICKETS:
+        print(ask_for_ticket(ticket))
+`;
+const MAIN4 = String.raw`if __name__ == "__main__":
+    for ticket in TICKETS:
+        print(ask_with_schema(ticket))
+    try:
+        ask_with_schema(TICKETS[0], max_tokens=10)
+    except RuntimeError as err:
+        print("Cut off on purpose:", err)
+`;
+const MAIN5 = String.raw`if __name__ == "__main__":
+    for ticket in TICKETS:
+        print(ask_with_tool(ticket))
+`;
+const MAIN6 = String.raw`if __name__ == "__main__":
+    for claim, quote, start, end in ask_with_citations(QUESTION):
+        print(f'"{claim}" -> characters {start} to {end}: {quote!r}')
+        assert POLICY[start:end] == quote  # a citation points at real text
+`;
+const MAIN7 = String.raw`if __name__ == "__main__":
+    for ticket in TICKETS:
+        print("plain :", ask_plain(ticket)[:60].replace("\n", " "), "...")
+        print("retry :", ask_for_ticket(ticket))
+        print("schema:", ask_with_schema(ticket))
+        print("tool  :", ask_with_tool(ticket))
+    for claim, quote, start, end in ask_with_citations(QUESTION):
+        print(f'cited : "{claim}" -> characters {start} to {end}: {quote!r}')
+        assert POLICY[start:end] == quote
+`;
+const TITLES = ["ask in plain words", "parse defensively", "retry once and tell Claude what was wrong", "JSON outputs with a schema", "force a tool", "citations from a document"];
+const banner = n => `# ---------- Task ${n}: ${TITLES[n - 1]}`;
+const FNS = {1: T1_FN, 2: T2_FN, 3: T3_FN, 4: T4_FN, 5: T5_FN, 6: T6_FN};
+const MAINS = {1: MAIN1, 2: MAIN2, 3: MAIN3, 4: MAIN4, 5: MAIN5, 6: MAIN6, 7: MAIN7};
+const todoLine = n => `# TODO ${n}: paste the code from the task here`;
+const sepl = "\n\n\n";
+let acc = SETUP;
+const SOLS = {};
+for (let n = 1; n <= 6; n++) {
+  acc += sepl + banner(n) + "\n" + FNS[n];
+  SOLS[n] = acc + sepl + MAINS[n];
+}
+SOLS[7] = acc + sepl + MAINS[7];
+
+const DOCS = {
+  structured: "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+  strict: "https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use",
+  forcing: "https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use",
+  citations: "https://platform.claude.com/docs/en/build-with-claude/citations",
+  models: "https://platform.claude.com/docs/en/about-claude/models/overview",
+  errors: "https://platform.claude.com/docs/en/api/errors",
+};
+const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const TERM = "python main.py";
+
+const STEPS = [
+ { n:1, title:"Ask for JSON and see what goes wrong", ws:"editor",
+   ctx:`<p>Exam domain: <strong>Prompt and Context Engineering (15%)</strong>. You will turn a customer message into a ticket your code can trust, with four fields: <code>category</code>, <code>priority</code>, <code>summary</code> and <code>needs_human</code>.</p><p>The simplest way is to ask in plain words: "reply with JSON". Sometimes that works. You will run it on three tickets and see how it can fail.</p><p class="note">Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key. The read-only file <code>scenarios.py</code> shows what the simulator does.</p>`,
+   actions:[`Look at <code>main.py</code>. The top is set up for you: the client, the model, three sample tickets, a prompt that asks for JSON, and <code>get_text</code>. A reply is a <em>list of content blocks</em>, so <code>get_text</code> finds the first block of type <code>text</code> instead of trusting <code>content[0]</code>.`,
+     `Add the function that sends one ticket. Press <strong>Insert into main.py</strong>. It goes where the <code># TODO 1</code> comment is.${snipIns(T1_FN, "# TODO 1")}<ul class="explain"><li><code>client.messages.create</code> sends one request to the Messages API.</li><li><code>max_tokens</code> is required. <code>messages</code> is the list of turns, each with a <code>role</code> and <code>content</code>.</li><li>The reply is a message object. <code>resp.content</code> is the list of blocks, and <code>get_text</code> picks the text.</li></ul>`,
+     `Run the file. The main block at the bottom is already written. It prints each reply and tries <code>json.loads</code> on it.${tcmd(TERM)}`,
+     `Read the output, answer below and press <strong>Check</strong>.`],
+   hint:`Count the lines that say <em>json.loads FAILED</em>. Then look at the two replies that did load: is every field there, with the right type? Valid JSON is not always a valid ticket.`,
+   question:{type:"text", legend:"How many of the 3 replies did json.loads reject?", placeholder:"number"},
+   todo: todoLine(1), main: MAIN1,
+   check:String.raw`fn = ns.get("ask_plain")
+need(callable(fn), "There is no function called {{ask_plain}}. Press Insert into main.py in step 2 and keep the TODO 1 code.")
+need(isinstance(ns.get("TICKETS"), list) and len(ns["TICKETS"]) == 3, "Keep the three sample tickets in {{TICKETS}} at the top of the file.")
+fails = 0
+for t in ns["TICKETS"]:
+    r, ents, err = traced(fn, t)
+    need(err is None, "Calling {{ask_plain}} failed: %s" % (api_msg(err) if isinstance(err, anthropic.APIStatusError) else "%s: %s" % (type(err).__name__, err)))
+    need(isinstance(r, str), "{{ask_plain}} should return the reply text as a string, but it returned a {{%s}}. End with {{return get_text(resp)}}." % type(r).__name__)
+    need(len(ents) == 1, "{{ask_plain}} should send exactly one request, but it sent %d." % len(ents))
+    first = ents[0]["request"]["messages"][0]["content"]
+    need(isinstance(first, str) and t in first, "The prompt must contain the ticket text. Use {{PROMPT + ticket_text}} as the content.")
+    need(first.startswith(ns["PROMPT"][:30]), "The prompt must start with {{PROMPT}} so Claude is asked for JSON. Use {{PROMPT + ticket_text}}.")
+    try:
+        json.loads(r)
+    except ValueError:
+        fails += 1
+a = ANSWER.strip().strip("'" + chr(34) + chr(96))
+need(a == str(fails), "Run {{python main.py}} and count the replies where the output says {{json.loads FAILED}}. How many are there?")
+ok("Right: {{json.loads}} rejected %d of 3 replies. The other two are valid JSON, but one has no {{priority}} and one has {{needs_human}} as a string. Valid JSON is not the same as a valid ticket." % fails)` },
+
+ { n:2, title:"Parse defensively", ws:"editor",
+   ctx:`<p>Never pass a model reply straight into your code. Three habits help:</p><p>1. Find the JSON, even when it sits inside text or a code fence. 2. Put <code>json.loads</code> in <code>try</code> and <code>except</code>. 3. Check the fields and their types yourself, because <code>json.loads</code> only proves that the text is JSON.</p><p>Raise <code>ValueError</code> with a message that says what is wrong. You will send that message to Claude in the next task.</p>`,
+   actions:[`Add the checker. Press <strong>Insert into main.py</strong>. It goes where the <code># TODO 2</code> comment is.${snipIns(T2_FN, "# TODO 2")}<ul class="explain"><li><code>text.find("{")</code> and <code>text.rfind("}")</code> cut out the JSON object, so words or a code fence around it are ignored. This simple cut works when the reply holds one object.</li><li><code>json.loads</code> raises <code>JSONDecodeError</code> when the text is not JSON. That is a kind of <code>ValueError</code>.</li><li><code>REQUIRED</code> lists each field and its type. <code>ALLOWED</code> lists the words a field may have.</li></ul>`,
+     `Run the file. It now parses each reply.${tcmd(TERM)}Expected: the first ticket is <strong>OK</strong> (the code fence is removed), the other two <strong>FAIL</strong> with a clear message.`,
+     `Press <strong>Check</strong>.`],
+   hint:`Order matters: first cut out the braces, then <code>json.loads</code>, then check each field. Every problem should raise <code>ValueError</code> with a message such as <code>missing field: priority</code>.`,
+   todo: todoLine(2), main: MAIN2,
+   check:String.raw`p = ns.get("parse_ticket")
+need(callable(p), "There is no function called {{parse_ticket}}. Press Insert into main.py in step 1.")
+good = {"category": "billing", "priority": "high", "summary": "Charged twice.", "needs_human": True}
+def attempt(text):
+    try:
+        return p(text), None
+    except Exception as e:
+        return None, e
+r, e = attempt(json.dumps(good))
+need(e is None and r == good, "A clean JSON reply should come back as the same dict. {{parse_ticket}} gave: %s" % (e or r))
+fenced = "Sure! Here you go:\n" + chr(96) * 3 + "json\n" + json.dumps(good, indent=2) + "\n" + chr(96) * 3 + "\nAnything else?"
+r, e = attempt(fenced)
+need(e is None and r == good, "A reply with words and a code fence around the JSON should still work. Cut the text from the first opening brace to the last closing brace before {{json.loads}}. Got: %s" % (e or r))
+bad = [
+    ("Sorry, I cannot help with that.", None, "text with no JSON in it"),
+    ('{"category": "billing", "priority": ', None, "broken JSON"),
+    (json.dumps({k: v for k, v in good.items() if k != "priority"}), "priority", "a reply with no priority"),
+    (json.dumps({**good, "needs_human": "yes"}), "needs_human", "needs_human as a string"),
+    (json.dumps({**good, "summary": 5}), "summary", "summary as a number"),
+    (json.dumps({**good, "priority": "urgent"}), "priority", "a priority that is not allowed"),
+]
+for text, word, label in bad:
+    r, e = attempt(text)
+    need(e is not None, "{{parse_ticket}} accepted %s. It should raise {{ValueError}}." % label)
+    need(isinstance(e, ValueError), "For %s, {{parse_ticket}} raised {{%s}}. Raise {{ValueError}} with a message instead." % (label, type(e).__name__))
+    need(word is None or word in str(e), "For %s the message should name the field {{%s}}, but it says: %s" % (label, word, e))
+ok("{{parse_ticket}} finds the JSON, rejects broken replies and tells you which field is wrong. Task 3 sends that message back to Claude.")` },
+
+ { n:3, title:"Retry once with the error message", ws:"editor",
+   ctx:`<p>When validation fails, do not send the same prompt again. Send the conversation so far and the exact error. Claude then knows what to fix.</p><p>Retry a fixed number of times. Every retry is a full request that costs tokens, and it can fail again. Here you retry once. The Messages API keeps no memory, so you send the history each time.</p>`,
+   actions:[`Add the function. Press <strong>Insert into main.py</strong>. It goes where the <code># TODO 3</code> comment is.${snipIns(T3_FN, "# TODO 3")}<ul class="explain"><li><code>range(2)</code> is the first try plus one retry. After that the function raises an error.</li><li>On a failure it adds Claude's reply as an <code>assistant</code> message and the error as a <code>user</code> message. Roles must alternate.</li><li>The retry message contains <code>{err}</code>, the text from <code>parse_ticket</code>.</li></ul>`,
+     `Run the file. All three tickets should come back valid.${tcmd(TERM)}`,
+     `Open the <strong>Requests</strong> tab. The first ticket needed 1 request, the other two needed 2. Open a second request and find the three messages it sent.`,
+     `Press <strong>Check</strong>.`],
+   hint:`The retry needs three messages in this order: <code>user</code> (the ticket), <code>assistant</code> (Claude's reply, unchanged), <code>user</code> (the error text). Put <code>{err}</code> inside the last message.`,
+   todo: todoLine(3), main: MAIN3,
+   check:String.raw`fn = ns.get("ask_for_ticket")
+need(callable(fn), "There is no function called {{ask_for_ticket}}. Press Insert into main.py in step 1.")
+need(callable(ns.get("parse_ticket")), "Keep {{parse_ticket}} from task 2. {{ask_for_ticket}} uses it.")
+T = scenarios.TRUTH
+class Cap:
+    """Stops a runaway loop: allows 3 requests per call."""
+    def __init__(self, real):
+        self.real, self.n, self.messages = real, 0, self
+    def create(self, **kw):
+        self.n += 1
+        need(self.n <= 3, "The function kept asking and never gave up. Retry only once, then raise an error.")
+        return self.real.messages.create(**kw)
+real = ns["client"]
+def run(text):
+    ns["client"] = Cap(real)
+    try:
+        return traced(fn, text)
+    finally:
+        ns["client"] = real
+keys = ["charged twice", "sign in", "crashes"]
+counts = []
+for t, k in zip(ns["TICKETS"], keys):
+    r, ents, err = run(t)
+    need(not isinstance(err, ValueError), "{{ask_for_ticket}} gave up on a ticket that a retry can fix. The retry message must tell Claude what was wrong: put the error text ({{err}}) in it.")
+    need(not isinstance(err, anthropic.BadRequestError), "The API rejected a request (400): %s. Roles must alternate. When you retry, add Claude's reply as an assistant message, then your error as a user message." % api_msg(err))
+    need(err is None, "{{ask_for_ticket}} raised %s: %s" % (type(err).__name__, api_msg(err) if isinstance(err, anthropic.APIStatusError) else err))
+    need(r == T[k], "{{ask_for_ticket}} should return the valid ticket as a dict. For this ticket it returned: %r" % (r,))
+    counts.append(len(ents))
+need(counts == [1, 2, 2], "I expected 1, 2 and 2 requests for the three tickets, but saw %s. Retry only when {{parse_ticket}} raises {{ValueError}}, and only once." % counts)
+r, ents, err = run(ns["TICKETS"][1])
+sent = ents[1]["request"]["messages"]
+need([m["role"] for m in sent] == ["user", "assistant", "user"], "The retry must send three messages: user (ticket), assistant (Claude's reply), user (the error). I saw the roles %s." % [m["role"] for m in sent])
+reply = ents[0]["response"]["content"][0]["text"]
+need(sent[1]["content"] == reply, "The assistant message must be Claude's previous reply, unchanged. Use {{text}} from {{get_text(resp)}}.")
+try:
+    ns["parse_ticket"](reply)
+    problem = ""
+except ValueError as e:
+    problem = str(e)
+need(problem and problem in str(sent[2]["content"]), "The last message must tell Claude what was wrong. Put the error text ({{err}}) in it, for example with an f-string.")
+r, ents, err = run("ZZZ-STUBBORN ticket the model never fixes")
+need(isinstance(err, ValueError), "When the retry also fails, {{ask_for_ticket}} should raise {{ValueError}}. It gave: %r" % (err or r,))
+need(len(ents) == 2, "When Claude never returns valid JSON the function should stop after 2 requests (1 retry). It sent %d." % len(ents))
+ok("It retries once with the error text, then gives up. Valid replies cost 1 request, a fixable reply cost 2. Next you will see how to avoid retries.")` },
+
+ { n:4, title:"JSON outputs: let the API enforce the schema", ws:"editor",
+   ctx:`<p>Parsing and retrying works, but it costs code and extra requests. The Messages API can enforce your schema while Claude writes (constrained decoding). Put a JSON schema in <code>output_config.format</code> and the reply text is JSON that matches it. This feature is stable and needs no beta header. The older <code>output_format</code> parameter is deprecated.</p><p>Know the limits: every object needs <code>"additionalProperties": false</code>; keywords such as <code>minimum</code>, <code>maxLength</code> and <code>oneOf</code> are not supported; recursive schemas are not supported. The first request with a new schema is slower because the API compiles it.</p><p>Still read <code>stop_reason</code>. If it is <code>max_tokens</code> (cut off) or <code>refusal</code>, the output may not match the schema.</p>`,
+   actions:[`Add the schema and the function. Press <strong>Insert into main.py</strong>. It goes where the <code># TODO 4</code> comment is.${snipIns(T4_FN, "# TODO 4")}<ul class="explain"><li><code>TICKET_SCHEMA</code> is plain JSON Schema as a Python dict. <code>enum</code> limits the allowed words. <code>required</code> lists every field. Python <code>False</code> becomes JSON <code>false</code>.</li><li><code>output_config</code> is the parameter that carries the schema.</li><li>The function checks <code>stop_reason</code> first. Then <code>json.loads</code> is safe, because the text is complete JSON that matches the schema.</li></ul>`,
+     `Run the file. The last call uses <code>max_tokens=10</code> on purpose, so the reply is cut off.${tcmd(TERM)}`,
+     `Open the <strong>Requests</strong> tab. Find <code>output_config</code> in a request and the <code>stop_reason</code> of the last response.`,
+     `Answer below and press <strong>Check</strong>.`],
+   hint:`The schema needs <code>"type": "object"</code>, four properties, all four names in <code>required</code>, and <code>"additionalProperties": False</code>. The request needs <code>output_config={"format": {"type": "json_schema", "schema": TICKET_SCHEMA}}</code>.`,
+   question:{type:"text", legend:"Which stop_reason did the cut-off reply have?", placeholder:"stop_reason"},
+   todo: todoLine(4), main: MAIN4,
+   bonusTitle:"Bonus (not checked): the same with Pydantic",
+   bonus:`<p>The Python SDK can build the schema from a Pydantic model and parse the reply for you. <code>parsed_output</code> is a <code>Ticket</code> object. This does the same job as the code above.</p>${snip(`from typing import Literal
+
+from pydantic import BaseModel
+
+
+class Ticket(BaseModel):
+    category: Literal["billing", "bug", "account", "other"]
+    priority: Literal["low", "medium", "high"]
+    summary: str
+    needs_human: bool
+
+
+resp = client.messages.parse(
+    model=MODEL,
+    max_tokens=300,
+    messages=[{"role": "user", "content": TRIAGE + TICKETS[0]}],
+    output_format=Ticket,
+)
+print(resp.parsed_output)`)}`,
+   check:String.raw`S = ns.get("TICKET_SCHEMA")
+need(isinstance(S, dict), "There is no dict called {{TICKET_SCHEMA}}. Press Insert into main.py in step 1.")
+need(S.get("type") == "object", "The schema must start with {{\"type\": \"object\"}}.")
+props = S.get("properties", {})
+need(set(props) == {"category", "priority", "summary", "needs_human"}, "The schema needs exactly four properties: category, priority, summary, needs_human. It has: %s." % ", ".join(props))
+need(props["needs_human"].get("type") == "boolean", "{{needs_human}} must have {{\"type\": \"boolean\"}}.")
+need(set(S.get("required", [])) == set(props), "List all four fields in {{required}}, so none can be left out.")
+need(S.get("additionalProperties") is False, "Set {{\"additionalProperties\": False}}. Structured outputs need it on every object.")
+fn = ns.get("ask_with_schema")
+need(callable(fn), "There is no function called {{ask_with_schema}}.")
+T = scenarios.TRUTH
+for t, k in zip(ns["TICKETS"], ["charged twice", "sign in", "crashes"]):
+    r, ents, err = traced(fn, t)
+    if isinstance(err, anthropic.BadRequestError):
+        need(False, "The API rejected the request (400): %s" % api_msg(err))
+    if not ents:
+        need(err is None, "{{ask_with_schema}} raised %s: %s" % (type(err).__name__, err))
+    req = ents[0]["request"]
+    need("output_format" not in req, "{{output_format}} is the old, deprecated name. Use {{output_config}} with {{format}} inside it.")
+    need("output_config" in req, "The request has no {{output_config}}. Add {{output_config}} with a format of type {{json_schema}} and your {{TICKET_SCHEMA}} as the schema.")
+    fmt = req["output_config"].get("format", {})
+    need(fmt.get("type") == "json_schema", "Inside {{output_config}} the format needs {{\"type\": \"json_schema\"}}.")
+    need(fmt.get("schema") == S, "Pass {{TICKET_SCHEMA}} as the {{schema}} of the format.")
+    need(not req.get("tools"), "This task uses {{output_config}}, not tools. Tools come in task 5.")
+    need(err is None, "{{ask_with_schema}} raised %s: %s" % (type(err).__name__, err))
+    need(isinstance(r, dict), "{{ask_with_schema}} should return a dict. Use {{json.loads(get_text(resp))}}.")
+    need(r == T[k], "The returned ticket is not what I expected: %r" % (r,))
+r, ents, err = traced(fn, ns["TICKETS"][0], 10)
+need(not isinstance(err, json.JSONDecodeError), "With {{max_tokens=10}} the reply is cut off and {{json.loads}} failed. Check {{resp.stop_reason}} first and raise {{RuntimeError}} when it is not {{end_turn}}.")
+need(not isinstance(err, TypeError), "{{ask_with_schema}} needs a second parameter: {{max_tokens=300}}.")
+need(isinstance(err, RuntimeError), "With {{max_tokens=10}} the reply is cut off. {{ask_with_schema}} should raise {{RuntimeError}}, but it gave: %r" % (err or r,))
+reason = ents[0]["response"]["stop_reason"]
+need(reason in str(err), "Put the {{stop_reason}} in the error message, with an f-string that includes {{resp.stop_reason}}.")
+need(ANSWER.strip().strip("'" + chr(34) + chr(96)) == reason, "Look at the last line of the output, or at the last response in the Requests tab. What is its {{stop_reason}}?")
+ok("The API enforces the schema, and you still check {{stop_reason}}. A cut-off reply has {{stop_reason: %s}} and is not complete JSON." % reason)` },
+
+ { n:5, title:"Force a tool call", ws:"editor",
+   ctx:`<p>Another route is tool use. Define a tool whose <code>input_schema</code> is your schema, then force Claude to call it with <code>tool_choice</code>. The reply holds a <code>tool_use</code> block, and its <code>input</code> is already a Python dict, so there is no <code>json.loads</code>. The <code>stop_reason</code> is <code>tool_use</code>.</p><p><code>tool_choice</code> has four types: <code>auto</code> (the default when tools are given), <code>any</code> (call one of the tools), <code>tool</code> (call this named tool) and <code>none</code>. With <code>any</code> or <code>tool</code> the reply starts with the tool call, with no text before it.</p><p>Add <code>"strict": True</code> so the input is guaranteed to match the schema. Without it the input usually matches, but a value such as <code>"2"</code> instead of <code>2</code> can slip through.</p><p>Check the model: Claude Opus 5.5, Sonnet 5.5, Fable 5.2 and Fable 5.1 reject <code>any</code> and <code>tool</code> with a 400 error. This task uses <code>claude-opus-5</code>. On the 5.5 models use JSON outputs (task 4) or <code>auto</code> with strict tools.</p>`,
+   actions:[`Add the function. Press <strong>Insert into main.py</strong>. It goes where the <code># TODO 5</code> comment is.${snipIns(T5_FN, "# TODO 5")}<ul class="explain"><li><code>tools</code> has one tool. <code>input_schema</code> reuses <code>TICKET_SCHEMA</code> from task 4.</li><li><code>tool_choice</code> names the tool, so Claude must call it.</li><li>The data is in <code>block.input</code> of the <code>tool_use</code> block. It is a dict already.</li></ul><p class="exp">If you continue the conversation after a tool call, you must send a <code>tool_result</code> back. Here you only wanted the data, so you stop.</p>`,
+     `Run the file.${tcmd(TERM)}`,
+     `Open the <strong>Requests</strong> tab and look at the last response: a <code>tool_use</code> block with the ticket in <code>input</code>.`,
+     `Answer below and press <strong>Check</strong>.`],
+   hint:`<code>tool_choice</code> must name the tool exactly: <code>{"type": "tool", "name": "record_ticket"}</code>. Read the data from the block whose <code>type</code> is <code>tool_use</code>: <code>block.input</code>.`,
+   question:{type:"text", legend:"What is the stop_reason of the reply when Claude calls the tool?", placeholder:"stop_reason"},
+   todo: todoLine(5), main: MAIN5,
+   bonusTitle:"Bonus (not checked): see the 400 error",
+   bonus:`<p>Want to see the 400 error? Change <code>TOOL_MODEL</code> to <code>"claude-opus-5-5"</code>, run the file and read the error. Then change it back. The error text is from the official errors page.</p>`,
+   check:String.raw`fn = ns.get("ask_with_tool")
+need(callable(fn), "There is no function called {{ask_with_tool}}. Press Insert into main.py in step 1.")
+need(isinstance(ns.get("TICKET_SCHEMA"), dict), "Keep {{TICKET_SCHEMA}} from task 4. The tool uses it.")
+T = scenarios.TRUTH
+reason = None
+for t, k in zip(ns["TICKETS"], ["charged twice", "sign in", "crashes"]):
+    r, ents, err = traced(fn, t)
+    if isinstance(err, anthropic.BadRequestError):
+        need(False, "The API rejected the request (400): %s Use a model that supports forced tool use, such as {{claude-opus-5}}." % api_msg(err))
+    need(err is None, "{{ask_with_tool}} raised %s: %s" % (type(err).__name__, err))
+    need(len(ents) == 1, "{{ask_with_tool}} should send one request. It sent %d." % len(ents))
+    req = ents[0]["request"]
+    tools = req.get("tools") or []
+    need(len(tools) == 1 and tools[0].get("name") == "record_ticket", "Send one tool named {{record_ticket}}.")
+    need(tools[0].get("input_schema") == ns["TICKET_SCHEMA"], "The tool's {{input_schema}} should be {{TICKET_SCHEMA}}.")
+    need(req.get("tool_choice") == {"type": "tool", "name": "record_ticket"}, "Force the tool with {{tool_choice}} of type {{tool}} and name {{record_ticket}}. I saw: %r" % (req.get("tool_choice"),))
+    need(tools[0].get("strict") is True, "Add {{\"strict\": True}} to the tool so the input is guaranteed to match the schema.")
+    need("output_config" not in req, "This task forces a tool. Do not send {{output_config}} as well.")
+    need(isinstance(r, dict), "{{ask_with_tool}} should return the dict from {{block.input}}. It returned a {{%s}}." % type(r).__name__)
+    need(r == T[k], "The returned ticket is not what I expected: %r" % (r,))
+    reason = ents[0]["response"]["stop_reason"]
+need(ANSWER.strip().strip("'" + chr(34) + chr(96)) == reason, "Look at the last response in the Requests tab. What is its {{stop_reason}}?")
+ok("The reply has {{stop_reason: %s}} and the ticket is the tool's {{input}}, already a dict. {{strict}} guarantees it matches the schema." % reason)` },
+
+ { n:6, title:"Ground answers with citations", ws:"editor",
+   ctx:`<p>A reliable shape does not make the facts reliable. To tie answers to your own text, send it as a <strong>document block</strong> with <code>citations</code> enabled. The reply is a list of text blocks. A block that makes a claim has a <code>citations</code> list.</p><p>For a plain text document each citation is a <code>char_location</code> with <code>cited_text</code>, <code>document_index</code>, <code>document_title</code>, <code>start_char_index</code> and <code>end_char_index</code>. Counting starts at 0 and the end is exclusive. Plain text is split into sentences, so a citation covers whole sentences.</p><p>Citations and <code>output_config.format</code> cannot be used in the same request. The API returns a 400 error. To get structured data with citations, ask for one line per field and parse the lines. The docs in task 7 show how.</p>`,
+   actions:[`Add the function. Press <strong>Insert into main.py</strong>. It goes where the <code># TODO 6</code> comment is.${snipIns(T6_FN, "# TODO 6")}<ul class="explain"><li>The user message holds two blocks: the <code>document</code> and your question.</li><li><code>"citations": {"enabled": True}</code> turns citations on for that document.</li><li>The loop keeps only the text blocks that have citations, and collects the fields you saw above.</li></ul>`,
+     `Run the file. The <code>assert</code> proves that each citation points at real text in <code>POLICY</code>.${tcmd(TERM)}`,
+     `Answer below and press <strong>Check</strong>.`],
+   hint:`The document block goes in the same user message as the question, before it. It needs <code>source</code> (type <code>text</code>, media type <code>text/plain</code>, the text in <code>data</code>) and <code>"citations": {"enabled": True}</code>. If you leave citations off, <code>block.citations</code> is <code>None</code> and nothing is found.`,
+   question:{type:"text", legend:"How many text blocks in the answer carry citations?", placeholder:"number"},
+   todo: todoLine(6), main: MAIN6,
+   check:String.raw`fn = ns.get("ask_with_citations")
+need(callable(fn), "There is no function called {{ask_with_citations}}. Press Insert into main.py in step 1.")
+POLICY = ns.get("POLICY")
+need(isinstance(POLICY, str) and ns.get("QUESTION"), "Keep {{POLICY}} and {{QUESTION}} from the task code.")
+r, ents, err = traced(fn, ns["QUESTION"])
+if isinstance(err, anthropic.BadRequestError):
+    need(False, "The API rejected the request (400): %s" % api_msg(err))
+need(err is None, "{{ask_with_citations}} raised %s: %s" % (type(err).__name__, err))
+req = ents[0]["request"]
+content = req["messages"][0]["content"]
+need(isinstance(content, list), "The user content must be a list of blocks: the document first, then your question.")
+docs = [b for b in content if b.get("type") == "document"]
+need(len(docs) == 1, "Send one block of type {{document}} in the user message.")
+d = docs[0]
+need(d.get("source", {}).get("type") == "text" and d["source"].get("media_type") == "text/plain" and d["source"].get("data") == POLICY, "The source needs type {{text}}, media type {{text/plain}} and the text of {{POLICY}} in {{data}}.")
+need((d.get("citations") or {}).get("enabled") is True, "Turn citations on: add {{citations}} with {{\"enabled\": True}} to the document block.")
+need(any(b.get("type") == "text" and b.get("text") == ns["QUESTION"] for b in content), "Put the question in a text block next to the document.")
+need(r, "The function returned no citations. Collect them from the text blocks where {{block.citations}} is not empty.")
+for claim, quote, start, end in r:
+    need(isinstance(start, int) and isinstance(end, int) and start < end, "Return the character indexes as numbers: start and end of the cited text.")
+    need(POLICY[start:end] == quote, "A citation should point at real text: {{POLICY[start:end]}} must equal the cited text.")
+quotes = " ".join(q for _, q, _, _ in r)
+need("30 days" in quotes and "cannot be refunded" in quotes, "I expected citations for the 30 day rule and for the opened downloads. Return every citation of every block.")
+blocks = [b for b in ents[0]["response"]["content"] if b.get("citations")]
+need(ANSWER.strip().strip("'" + chr(34) + chr(96)) == str(len(blocks)), "Count the text blocks that have a {{citations}} list in the response (Requests tab). How many are there?")
+ok("%d claims, each with a {{char_location}} citation. The start is included and the end is not, so {{POLICY[start:end]}} gives back the cited sentence." % len(blocks))` },
+
+ { n:7, title:"Run it for real", ws:"editor",
+   ctx:`<p>The file you wrote is normal SDK code. Nothing in it names the simulator. On your own machine (Python 3.10 or newer, and an API key from the Claude Console):</p>${cmd("pip install anthropic")}${cmd('export ANTHROPIC_API_KEY="your-key"')}<p>On Windows PowerShell use <code>$env:ANTHROPIC_API_KEY="your-key"</code>. Then run the file:</p>${cmd("python main.py")}<p>Real Claude may answer differently. The simulator stages the failures in tasks 1 to 3, and a real model is often cleaner. That is why you validate anyway.</p><p>Official docs for what you used:</p><ul class="explain doc-links"><li>${link(DOCS.structured, "Structured outputs")}: <code>output_config.format</code>, schema limits, invalid outputs</li><li>${link(DOCS.strict, "Strict tool use")}: <code>strict: true</code></li><li>${link(DOCS.forcing, "Forcing tool use")}: <code>tool_choice</code>, models that reject it</li><li>${link(DOCS.citations, "Citations")}: document blocks, citation types, structured data with citations</li><li>${link(DOCS.models, "Models overview")}: current model IDs</li></ul>`,
+   actions:[`Copy the commands you need and run them on your machine.`, `Download your <code>main.py</code>: <button class="btn btn-secondary btn-sm" id="dlBtn" type="button" style="vertical-align:middle;margin-left:4px">${ic("download")}Download</button>`, `Press <strong>Finish lab</strong>.`],
+   hint:`Nothing to fix here. The final check needs all five functions and the main block at the very bottom, and it runs the whole file.`,
+   todo: "", main: MAIN7,
+   check:String.raw`for name in ("ask_plain", "parse_ticket", "ask_for_ticket", "ask_with_schema", "ask_with_tool", "ask_with_citations"):
+    need(callable(ns.get(name)), "The final file should still have {{%s}}." % name)
+tree = ast.parse(CODE)
+def is_main(n):
+    return isinstance(n, ast.If) and "__name__" in ast.dump(n.test) and "__main__" in ast.dump(n.test)
+need(any(is_main(n) for n in tree.body), "The file needs the main block at the bottom: {{if __name__ == \"__main__\":}}")
+need(is_main(tree.body[-1]), "Move the main block to the very bottom of the file.")
+out = io.StringIO()
+try:
+    with contextlib.redirect_stdout(out):
+        exec(compile(CODE, "main.py", "exec"), {"__name__": "__main__", "__file__": "main.py"})
+except Exception as e:
+    need(False, "Running the whole file failed: %s: %s" % (type(e).__name__, e))
+ok("Your final {{main.py}} runs. It uses plain prompting with a retry, JSON outputs, a forced tool and citations.")` }
+];
+const TOTAL = STEPS.length;
+const ANS = {1: "1", 4: "max_tokens", 5: "tool_use", 6: "2"};
+/* ===== LAB CONTENT END ===== */
+
+
+/* ======================= state ======================= */
+const state = {current: 1, passed: new Set(), code: {}, answers: {}, hint: new Set(), solOK: new Set(), msg: {},
+  busy: false, ready: false, ws: "editor", m: "task", unseen: 0, finished: false, inCheck: false,
+  elapsedBase: 0, runStart: Date.now(), timerOn: true, err: null, res: null, fatal: false, ran: false};
+let rt = null, SCEN_TEXT = "# scenarios.py is loading...\n";
+const isNarrow = () => matchMedia("(max-width:1023px)").matches;
+const paint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
+/* ======================= editor (CodeMirror 6, files) ======================= */
+const FB = $("#fallback"), HOST = $("#editorHost");
+let cmv = null, tabEscape = false;
+let activeFile = "main.py", openTabs = ["main.py"];
+let mainText = "";
+const FILE_META = {"main.py": {ro: false}, "scenarios.py": {ro: true}, "README.md": {ro: true}};
+const readOnlyText = {
+  "scenarios.py": () => SCEN_TEXT,
+  "README.md": () => "# Structured output lab\n\nYour code lives in main.py.\n\n## Terminal commands\n\n    python main.py     run your file\n    ls                 list the files\n    cat main.py        print a file\n    help               list every command\n\n## Runtime\n\nThe real anthropic " + ANTHROPIC_VERSION + " Python SDK runs in this tab on Pyodide " + PYODIDE_VERSION + ".\nAnswers come from a built-in Claude simulator (see scenarios.py), so no API key is needed.\nThe same code runs against the real API with a key.\nThe Requests tab shows every request your code sends and the response.\n"
+};
+const docFor = f => f === "main.py" ? mainText : readOnlyText[f]();
+const roFor = f => f === "main.py" ? false : true;
+
+/* ---- error marker in the editor (gutter mark, line tint, message under the line) + status bar ---- */
+let ERR = null;
+function errKit(S, W) {
+  if (ERR) return ERR;
+  const fx = S.StateEffect.define();
+  class ErrMsg extends W.WidgetType {
+    constructor(m) { super(); this.m = m; }
+    eq(o) { return o.m === this.m; }
+    toDOM() { const d = document.createElement("div"); d.className = "cm-errmsg"; d.setAttribute("role", "alert"); d.textContent = this.m; return d; }
+  }
+  class Mark extends W.GutterMarker {
+    toDOM() { const s = document.createElement("span"); s.className = "cm-errmark"; s.textContent = "!"; s.title = "Error on this line"; return s; }
+  }
+  const mark = new Mark();
+  const build = (doc, e) => {
+    if (!e || e.line < 1 || e.line > doc.lines) return {pos: -1, deco: W.Decoration.none};
+    const ln = doc.line(e.line);
+    return {pos: ln.from, deco: W.Decoration.set([
+      W.Decoration.line({class: "cm-errline"}).range(ln.from),
+      W.Decoration.widget({widget: new ErrMsg(e.msg), block: true, side: 1}).range(ln.to)], true)};
+  };
+  const field = S.StateField.define({
+    create: st => build(st.doc, activeFile === "main.py" ? state.err : null),
+    update(v, tr) {
+      for (const e of tr.effects) if (e.is(fx)) return build(tr.state.doc, e.value);
+      return tr.docChanged ? build(tr.state.doc, null) : v;
+    },
+    provide: f => W.EditorView.decorations.from(f, v => v.deco)
+  });
+  const gutter = W.gutter({class: "cm-errgutter", lineMarker: (view, line) => view.state.field(field).pos === line.from ? mark : null, initialSpacer: () => mark});
+  return (ERR = {fx, field, gutter});
+}
+/* green highlight on lines the "Insert into main.py" button just added. Any later edit clears it. */
+let INS = null;
+function insKit(S, W) {
+  if (INS) return INS;
+  const fx = S.StateEffect.define();
+  const build = (doc, r) => {
+    if (!r) return W.Decoration.none;
+    const d = [];
+    for (let i = doc.lineAt(r.from).number; i <= doc.lineAt(r.to).number; i++) d.push(W.Decoration.line({class: "cm-insline"}).range(doc.line(i).from));
+    return W.Decoration.set(d);
+  };
+  const field = S.StateField.define({
+    create: () => W.Decoration.none,
+    update(v, tr) { for (const e of tr.effects) if (e.is(fx)) return build(tr.state.doc, e.value); return tr.docChanged ? W.Decoration.none : v; },
+    provide: f => W.EditorView.decorations.from(f)
+  });
+  return (INS = {fx, field});
+}
+/* Put a code snippet into main.py: over the TODO line (marker), else above the main block, else at the end. Returns "ok" or "dup". */
+function insertSnippet(text, marker) {
+  const {W} = window.__cm || {};
+  if (activeFile !== "main.py") showFile("main.py");
+  const doc = editorValue(), at = doc.indexOf(text);
+  let a, b, ins, from;
+  if (at >= 0) { a = b = at; ins = ""; from = at; }
+  else {
+    const mk = marker ? new RegExp("^" + marker + ".*$", "m").exec(doc) : null, mn = /^if __name__ == ["']__main__["']:/m.exec(doc);
+    if (mk) { a = mk.index; b = a + mk[0].length; ins = text; from = a; }
+    else if (mn) { a = doc.slice(0, mn.index).replace(/\s*$/, "").length; b = mn.index; ins = "\n\n\n" + text + "\n\n\n"; from = a + 3; }
+    else { a = doc.replace(/\s*$/, "").length; b = doc.length; ins = "\n\n\n" + text + "\n"; from = a + 3; }
+  }
+  const to = from + text.length;
+  if (cmv) cmv.dispatch({changes: {from: a, to: b, insert: ins}, selection: {anchor: from}, effects: [INS.fx.of({from, to}), W.EditorView.scrollIntoView(from, {y: "center"})]});
+  else { FB.value = doc.slice(0, a) + ins + doc.slice(b); mainText = FB.value; onCodeChange(); FB.setSelectionRange(from, to); }
+  if (isNarrow()) setM("editor"); else showWs("editor");
+  return at >= 0 ? "dup" : "ok";
+}
+function markErr(line, msg) {
+  state.err = {line, msg};
+  if (cmv && ERR && activeFile === "main.py") cmv.dispatch({effects: ERR.fx.of(state.err)});
+  updateStatusbar();
+}
+/* a Python traceback: mark the last line of main.py that it names */
+function markErrFromTb(text) {
+  const all = [...String(text || "").matchAll(/File "main\.py", line (\d+)/g)];
+  if (!all.length) return;
+  const lines = String(text).trim().split("\n");
+  markErr(+all[all.length - 1][1], lines[lines.length - 1].slice(0, 200));
+}
+function markErrFrom(text) {
+  const m = /^([\s\S]*?)\s*\(main\.py, line (\d+)\)/.exec(text || "");
+  if (m) markErr(+m[2], m[1]);
+}
+function clearErr() {
+  if (!state.err) return;
+  state.err = null;
+  if (cmv && ERR && cmv.state.field(ERR.field).pos >= 0) cmv.dispatch({effects: ERR.fx.of(null)});
+  updateStatusbar();
+}
+function goLine(n) {
+  if (isNarrow()) setM("editor"); else showWs("editor");
+  if (activeFile !== "main.py") showFile("main.py");
+  if (cmv) { const d = cmv.state.doc, l = d.line(Math.min(Math.max(n, 1), d.lines)); cmv.dispatch({selection: {anchor: l.from}, scrollIntoView: true}); cmv.focus(); }
+  else { FB.focus(); }
+}
+function setPos(st) {
+  const h = st.selection.main.head, l = st.doc.lineAt(h);
+  $("#sbPos").textContent = `Ln ${l.number}, Col ${h - l.from + 1}`;
+}
+function setPosFallback() {
+  const v = FB.value.slice(0, FB.selectionStart), ln = v.split("\n");
+  $("#sbPos").textContent = `Ln ${ln.length}, Col ${ln[ln.length - 1].length + 1}`;
+}
+function updateStatusbar() {
+  $("#sbFile").textContent = activeFile + (roFor(activeFile) ? " (read-only)" : "");
+  const e = $("#sbErr"), has = state.err && activeFile === "main.py";
+  e.hidden = !has; if (has) e.textContent = `1 error, line ${state.err.line}`;
+  if (cmv) setPos(cmv.state); else setPosFallback();
+}
+$("#sbErr").addEventListener("click", () => { if (state.err) goLine(state.err.line); });
+
+function makeState(text, ro, f) {
+  const {S, W, L, C, P: PY, H} = window.__cm, t = H.tags, ek = errKit(S, W), ik = insKit(S, W);
+  const hl = L.HighlightStyle.define([
+    {tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.operatorKeyword, t.moduleKeyword], color: "#ffb454"},
+    {tag: [t.string, t.special(t.string)], color: "#85e3b8"},
+    {tag: [t.number], color: "#9fd0ff"},
+    {tag: [t.bool, t.null, t.atom], color: "#ffb454"},
+    {tag: [t.comment], color: "#93a9c0", fontStyle: "italic"},
+    {tag: [t.meta], color: "#ffcf8a"},
+    {tag: [t.function(t.variableName), t.definition(t.variableName), t.className], color: "#8ec5ff"},
+    {tag: [t.self, t.standard(t.variableName)], color: "#d2b4ff"},
+    {tag: [t.propertyName], color: "#bcd7f2"},
+    {tag: [t.operator, t.punctuation], color: "#c5d3e2"},
+    {tag: t.heading, color: "#ffcf8a", fontWeight: "700"}
+  ]);
+  const theme = W.EditorView.theme({
+    "&": {color: "#e6edf5", backgroundColor: "#0f2237", height: "100%", fontSize: "14px"},
+    ".cm-scroller": {fontFamily: '"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace', lineHeight: "1.65", overflow: "auto"},
+    ".cm-content": {caretColor: "#f09a3e", padding: "12px 0"},
+    ".cm-cursor,.cm-dropCursor": {borderLeftColor: "#f09a3e", borderLeftWidth: "2px"},
+    "&.cm-focused": {outline: "none"},
+    ".cm-gutters": {backgroundColor: "#0f2237", color: "#7f97b0", border: "none", paddingLeft: "8px"},
+    ".cm-activeLine": {backgroundColor: "rgb(255 255 255 / .04)"},
+    ".cm-activeLineGutter": {backgroundColor: "transparent", color: "#cfe0f1"},
+    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground": {backgroundColor: "#27496f"},
+    ".cm-matchingBracket": {backgroundColor: "rgb(240 154 62 / .25)", outline: "none"}
+  }, {dark: true});
+  const keys = W.keymap.of([
+    {key: "Escape", run: () => { tabEscape = true; return true; }},
+    {key: "Tab", run: v => { if (tabEscape) { tabEscape = false; return false; } return C.indentMore(v); }},
+    {key: "Shift-Tab", run: v => { if (tabEscape) { tabEscape = false; return false; } return C.indentLess(v); }},
+    ...C.defaultKeymap, ...C.historyKeymap]);
+  return S.EditorState.create({doc: text, extensions: [
+    ek.gutter, ek.field, ik.field, W.EditorView.lineWrapping, W.lineNumbers(), W.highlightActiveLineGutter(), W.highlightActiveLine(), W.drawSelection(), C.history(),
+    L.indentOnInput(), L.bracketMatching(), L.indentUnit.of("    "), S.EditorState.tabSize.of(4),
+    f === "README.md" ? [] : PY.python(), L.syntaxHighlighting(hl), theme, keys,
+    S.EditorState.readOnly.of(!!ro),
+    W.EditorView.contentAttributes.of({"aria-label": `${f}${ro ? ", read-only" : ""}. Press Escape then Tab to leave the editor.`}),
+    W.EditorView.domEventHandlers({keydown: e => { if (e.key !== "Escape" && e.key !== "Tab") tabEscape = false; }, blur: () => { tabEscape = false; }}),
+    W.EditorView.updateListener.of(u => { if (u.docChanged && f === "main.py") { mainText = u.state.doc.toString(); onCodeChange(); } if (u.selectionSet || u.docChanged) setPos(u.state); })
+  ]});
+}
+function mountCM() {
+  const {W} = window.__cm;
+  cmv = new W.EditorView({parent: HOST, state: makeState(docFor(activeFile), roFor(activeFile), activeFile)});
+  FB.hidden = true;
+}
+if (window.__cm) mountCM(); else window.addEventListener("cm-ready", mountCM, {once: true});
+FB.addEventListener("input", () => { if (activeFile === "main.py") { mainText = FB.value; onCodeChange(); } setPosFallback(); });
+FB.addEventListener("keyup", () => setPosFallback()); FB.addEventListener("click", () => setPosFallback());
+
+function loadIntoEditor() {
+  const text = docFor(activeFile), ro = roFor(activeFile);
+  if (cmv) cmv.setState(makeState(text, ro, activeFile)); else { FB.value = text; FB.readOnly = ro; }
+  updateStatusbar();
+}
+const currentEditorText = () => cmv ? cmv.state.doc.toString() : FB.value;
+function editorValue() { if (activeFile === "main.py") mainText = currentEditorText(); return mainText; }
+function setEditor(v) {
+  mainText = v; state.err = null;
+  if (activeFile !== "main.py") showFile("main.py"); else { loadIntoEditor(); renderEditorTabs(); }
+  onCodeChange();
+}
+function showFile(f) {
+  if (activeFile === "main.py") mainText = currentEditorText();
+  activeFile = f; if (!openTabs.includes(f)) openTabs.push(f);
+  loadIntoEditor(); renderEditorTabs(); renderFiles();
+}
+function renderFiles() {
+  $("#fileList").innerHTML = Object.keys(FILE_META).map(f => `<li><button class="fbtn" type="button" data-file="${f}" title="${f}" aria-current="${f === activeFile}">${ic("file")}${f}${FILE_META[f].ro ? `<span class="ro" title="Read-only">${ic("lock")}<span class="sr-only">read-only</span></span>` : ""}</button></li>`).join("");
+}
+function renderEditorTabs() {
+  $("#etabs").innerHTML = openTabs.map(f => `<button class="etab" role="tab" type="button" data-file="${f}" aria-selected="${f === activeFile}" tabindex="${f === activeFile ? 0 : -1}">${f}${FILE_META[f].ro ? '<span class="tagro">read-only</span>' : ""}</button>`).join("");
+  $("#eactions").innerHTML = `<button class="btn btn-dark btn-sm" id="resetBtn" type="button" data-tip="Reset main.py for this task" data-tip-down data-tip-right>${ic("reset")}Reset</button>` +
+    `<button class="btn btn-dark btn-sm" id="runBtn" type="button" aria-keyshortcuts="Control+Shift+Enter" data-tip="Same as: python main.py  ${MOD}+Shift+Enter" data-tip-down data-tip-right>${ic("play")}<span id="runLbl">Run</span></button>`;
+  updateUi();
+}
+/* the file for a task: the finished code of the task before, then this task's TODO and main block */
+const headOf = code => { const m = /^if __name__ == ["']__main__["']:/m.exec(code); return (m ? code.slice(0, m.index) : code).replace(/\s*$/, "\n"); };
+function initialCode(n) {
+  const s = STEPS[n - 1];
+  const base = n === 1 ? SETUP : (state.passed.has(n - 1) && state.code[n - 1] != null ? state.code[n - 1] : SOLS[n - 1]);
+  return headOf(base) + sepl + (s.todo ? banner(n) + "\n" + s.todo + sepl : "") + s.main;
+}
+
+/* ======================= runtime chip, banner, timer ======================= */
+function setRuntime(kind, text, tip) {
+  $("#chipDot").className = "dot " + kind; $("#chipTxt").textContent = text; $("#chip").title = tip || "";
+}
+function setBanner(kind, text, retry) {
+  const rtb = $("#rt"); rtb.dataset.kind = kind; rtb.dataset.show = kind === "ready" ? "false" : "true";
+  $("#rtTxt").textContent = text; $("#rtRetry").hidden = !retry;
+}
+const pad = n => String(n).padStart(2, "0");
+function tickTimer() {
+  const ms = state.elapsedBase + (state.timerOn ? Date.now() - state.runStart : 0), s = Math.floor(ms / 1000);
+  $("#timerTxt").textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+}
+function pauseTimer() { if (state.timerOn) { state.elapsedBase += Date.now() - state.runStart; state.timerOn = false; tickTimer(); } }
+function resumeTimer() { if (!state.timerOn) { state.runStart = Date.now(); state.timerOn = true; } }
+setInterval(tickTimer, 1000);
+
+/* ======================= top bar ======================= */
+function maxUnlocked() { return Math.min(TOTAL, Math.max(0, ...state.passed) + 1); }
+function renderTopbar() {
+  $("#taskLabel").textContent = `Task ${state.current} of ${TOTAL}`;
+  const pct = Math.round(state.passed.size / TOTAL * 100);
+  $("#progTxt").textContent = pct + "%"; $("#progFill").style.width = pct + "%"; $("#progBar").setAttribute("aria-valuenow", pct);
+  $("#taskList").innerHTML = STEPS.map(s => {
+    const done = state.passed.has(s.n), locked = s.n > maxUnlocked();
+    return `<li><button type="button" data-n="${s.n}" data-done="${done}" ${s.n === state.current ? 'aria-current="step"' : ""} ${locked ? 'aria-disabled="true"' : ""}>
+      <span class="n" aria-hidden="true">${done ? ic("check") : s.n}</span><span>${esc(s.title)}</span><span class="st">${done ? "Done" : locked ? ic("lock") + '<span class="sr-only">Locked</span>' : s.n === state.current ? "Current" : ""}</span></button></li>`;
+  }).join("");
+}
+function setPop(btn, pop, open) {
+  pop.dataset.open = open; btn.setAttribute("aria-expanded", open);
+  if (open) { const f = pop.querySelector("[aria-current=step],button:not([aria-disabled=true])"); if (f) setTimeout(() => f.focus(), 0); }
+}
+function closePops(except) { $$(".taskmenu").forEach(m => { const b = m.querySelector("button"), p = m.querySelector(".pop"); if (m !== except && p.dataset.open === "true") setPop(b, p, false); }); }
+$$(".taskmenu").forEach(m => {
+  const b = m.querySelector("button"), p = m.querySelector(".pop");
+  b.addEventListener("click", () => { closePops(m); setPop(b, p, p.dataset.open !== "true"); });
+  m.addEventListener("keydown", e => { if (e.key === "Escape" && p.dataset.open === "true") { setPop(b, p, false); b.focus(); } });
+});
+document.addEventListener("click", e => { if (!e.target.closest(".taskmenu")) closePops(); });
+$("#taskList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-n]"); if (!b || b.getAttribute("aria-disabled") === "true") return;
+  setPop($("#taskBtn"), $("#taskPop"), false); gotoStep(+b.dataset.n, {focus: true});
+});
+$("#taskList").addEventListener("keydown", e => {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return; e.preventDefault();
+  const items = $$("#taskList button"), i = items.indexOf(document.activeElement);
+  items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+});
+
+/* ======================= task panel ======================= */
+const REDUCED = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* {{text}} in a message is shown as code */
+const fmtMsg = m => esc(m).replace(/\{\{(.+?)\}\}/g, "<code>$1</code>");
+function questionHtml(s) {
+  const q = s.question, v = state.answers[s.n] || "";
+  return `<div class="q"><label class="ql" for="q${s.n}">${esc(q.legend)}</label><input class="txt" type="text" id="q${s.n}" autocomplete="off" spellcheck="false" placeholder="${esc(q.placeholder || "")}" value="${esc(v)}"></div>`;
+}
+function renderTask(still) {
+  const s = STEPS[state.current - 1], done = state.passed.has(s.n), hint = state.hint.has(s.n);
+  const el = $("#taskScroll"), top = el.scrollTop;
+  el.innerHTML = `<article class="task-body${still ? " still" : ""}" aria-labelledby="exTitle">
+    <p class="eyebrow"><span>Task ${s.n} of ${TOTAL}</span>${done ? `<span class="pill-done">${ic("check")}Completed</span>` : ""}</p>
+    <h1 id="exTitle" tabindex="-1">${esc(s.title)}</h1>
+    <div class="ctx">${s.ctx}</div>
+    <section class="instr" data-done="${done}" aria-labelledby="instrH"><h2 id="instrH">${ic("list")}Instructions</h2>
+      <ol>${s.actions.map(a => `<li><div>${a}</div></li>`).join("")}</ol>${s.question ? questionHtml(s) : ""}</section>
+    <div class="result" id="result" data-state="" hidden>
+      <div class="result-row"><span class="result-ico" id="resIco"></span>
+        <div class="result-text"><strong id="resTitle"></strong><span class="rm" id="resMsg"></span><div class="result-acts" id="resActs"></div></div>
+        <button class="x" id="resClose" type="button" aria-label="Dismiss message">${ic("x")}</button></div>
+    </div>
+    <div class="help">
+      <button class="btn btn-ghost" id="hintBtn" type="button" aria-expanded="${hint}" aria-controls="hintBox">${ic("bulb")}<span>${hint ? "Hide hint" : "Take hint"}</span></button>
+      ${s.n === TOTAL ? "" : `<button class="btn btn-ghost" id="solBtn" type="button">${ic("code")}Show solution</button>`}
+    </div>
+    <div class="hintbox" id="hintBox" data-open="${hint}" ${hint ? "" : "inert"}><div><div class="in">${ic("bulb")}<div>${s.hint}</div></div></div></div>
+    <div class="confirm" id="solConfirm" hidden role="group" aria-label="Confirm showing the solution">
+      <p>This replaces the code in <code>main.py</code> with the solution.</p>
+      <div class="row"><button class="btn btn-secondary btn-sm" id="solYes" type="button">Show solution</button><button class="btn btn-ghost btn-sm" id="solNo" type="button">Keep my code</button></div></div>
+    ${s.bonus ? `<details class="bonus"><summary>${esc(s.bonusTitle || "Bonus (not checked)")}</summary><div class="bonus-body">${s.bonus}</div></details>` : ""}
+  </article>`;
+  el.scrollTop = top;
+  moreRO.observe(el.firstElementChild);
+  paintResult(false);
+  updateFoot(); renderTopbar(); updateUi(); updateMore();
+}
+/* "More below" cue when the task text is taller than the panel */
+function updateMore() {
+  const el = $("#taskScroll"), cue = $("#moreCue");
+  cue.hidden = !(el.offsetParent !== null && el.scrollHeight - el.scrollTop - el.clientHeight > 64);
+}
+const moreRO = new ResizeObserver(updateMore); moreRO.observe($("#taskScroll"));
+$("#taskScroll").addEventListener("scroll", updateMore, {passive: true});
+$("#taskScroll").addEventListener("transitionend", updateMore);
+$("#moreCue").addEventListener("click", () => { const el = $("#taskScroll"); el.scrollBy({top: Math.round(el.clientHeight * .8), behavior: REDUCED ? "auto" : "smooth"}); });
+
+function updateFoot() {
+  const n = state.current, done = state.passed.has(n), chk = $("#checkBtn"), nx = $("#nextBtn");
+  $("#footRow").dataset.done = done;
+  $("#checkLabel").textContent = done ? "Check again" : n === TOTAL ? "Finish lab" : "Check";
+  $("#checkKbd").textContent = MOD + "+Enter";
+  chk.className = "btn btn-check " + (done ? "btn-secondary" : "btn-primary");
+  nx.className = "btn " + (done ? "btn-primary" : "btn-secondary");
+  $("#nextLabel").textContent = done ? (n === TOTAL ? "See summary" : "Next task") : "Next";
+  nx.setAttribute("aria-label", done ? (n === TOTAL ? "See summary" : "Next task") : "Next task");
+  setDis(nx, !done, "Pass this task to continue");
+  setDis($("#prevBtn"), n === 1);
+}
+function setDis(btn, dis, tip) {
+  btn.setAttribute("aria-disabled", dis ? "true" : "false");
+  if (dis && tip) btn.dataset.tip = tip; else delete btn.dataset.tip;
+}
+/* Result of a check: kept in state, painted inline under the question */
+function paintResult(fresh) {
+  const r = $("#result"); if (!r) return;
+  const s = state.res;
+  if (!s) { r.hidden = true; r.dataset.state = ""; r.className = "result"; return; }
+  r.hidden = false; r.dataset.state = s.kind; r.className = "result" + (fresh ? " fresh" : "");
+  $("#resIco").innerHTML = ic(s.kind === "pass" ? "circle-check" : s.kind === "fail" ? "circle-alert" : "info");
+  $("#resTitle").textContent = s.title; $("#resMsg").innerHTML = fmtMsg(s.msg);
+  const step = STEPS[state.current - 1], acts = [];
+  if (s.kind === "fail" && step.hint && !state.hint.has(step.n)) acts.push(`<button class="btn btn-secondary btn-sm" type="button" data-act="hint">${ic("bulb")}Take hint</button>`);
+  if (s.kind === "fail" && s.line) acts.push(`<button class="btn btn-secondary btn-sm" type="button" data-act="goto" data-line="${s.line}">${ic("code")}Show line ${s.line}</button>`);
+  $("#resActs").innerHTML = acts.join(""); $("#resActs").hidden = !acts.length;
+}
+let toastT = null;
+function toast(kind, text) {
+  if (!isNarrow() || state.m === "task") return;
+  const t = $("#toast"); t.dataset.k = kind; $("#toastTxt").textContent = text; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 8000);
+}
+function setResult(kind, title, msg) {
+  const line = (/main\.py, line (\d+)/.exec(msg) || [])[1];
+  state.res = {kind, title, msg, line: line ? +line : null};
+  if (kind === "fail" && line && /\{\{\w*Error: /.test(msg)) markErrFrom((/\{\{(.+?)\}\}/.exec(msg) || [])[1]);
+  paintResult(true);
+  $("#liveMsg").textContent = title + ". " + msg.replace(/\{\{|\}\}/g, "");
+  toast(kind, kind === "pass" ? "Task complete" : kind === "fail" ? "Not yet" : title);
+  // keep the result AND the hint links in view, never scroll the answer away
+  requestAnimationFrame(() => {
+    const r = $("#result"), h = $(".help"), box = $("#taskScroll"); if (!r || r.hidden) return;
+    const behavior = REDUCED ? "auto" : "smooth";
+    (h || r).scrollIntoView({block: "nearest", behavior});
+    setTimeout(() => { if (r.getBoundingClientRect().top < box.getBoundingClientRect().top) r.scrollIntoView({block: "start", behavior}); }, REDUCED ? 0 : 350);
+  });
+}
+function clearResult() { state.res = null; paintResult(false); updateMore(); }
+function setHint(open) {
+  const n = state.current; open ? state.hint.add(n) : state.hint.delete(n);
+  $("#hintBox").dataset.open = open; $("#hintBox").toggleAttribute("inert", !open);
+  $("#hintBtn").setAttribute("aria-expanded", open); $("#hintBtn span").textContent = open ? "Hide hint" : "Take hint";
+  paintResult(false);
+  if (open) setTimeout(() => $("#hintBox").scrollIntoView({block: "nearest", behavior: REDUCED ? "auto" : "smooth"}), 120);
+}
+
+function gotoStep(n, opts = {}) {
+  if (STEPS[state.current - 1] && state.current !== n) state.code[state.current] = editorValue();
+  const changed = state.current !== n;
+  state.current = n;
+  if (state.code[n] == null) state.code[n] = initialCode(n);
+  if (changed) { state.res = null; $("#taskScroll").scrollTop = 0; }
+  renderTask();
+  setEditor(state.code[n]);
+  hideFinish();
+  if (changed || opts.focus) { showWs(STEPS[n - 1].ws); if (isNarrow() && changed) setM("task"); }
+  if (opts.focus) $("#exTitle").focus({preventScroll: true});
+}
+function currentAnswer(n) { const i = $(`#q${n}`); return i ? i.value : ""; }
+async function runCheck(n) {
+  n = n || state.current;
+  const step = STEPS[n - 1];
+  if (state.busy || !state.ready) return;
+  const code = editorValue(); state.code[n] = code;
+  state.answers[n] = currentAnswer(n);
+  if (n === TOTAL) {
+    const missing = [1, 2, 3, 4, 5, 6].filter(k => !state.passed.has(k));
+    if (missing.length) { setResult("fail", "Not yet", `Finish task ${missing[0]} first. Tasks not done yet: ${missing.join(", ")}.`); return; }
+  }
+  if (step.question && !state.answers[n].trim()) { setResult("fail", "Not yet", "Answer the question above, then check again."); return; }
+  setBusy(true); await paint();
+  state.inCheck = true;
+  try {
+    const fn = rt.pyodide.globals.get("lab_check");
+    let raw; try { raw = fn(step.check, code, state.answers[n]); } finally { fn.destroy(); }
+    const r = JSON.parse(raw);
+    if (r.ok) {
+      state.passed.add(n); state.code[n] = code; state.msg[n] = r.msg;
+      setResult("pass", n === TOTAL ? "Lab complete" : "Task complete", r.msg);
+      renderTask(true);
+      if (n === TOTAL) showFinish(false);
+    } else setResult("fail", "Not yet", r.hint);
+  } catch (e) { setResult("fail", "Not yet", "The check could not run: " + e); }
+  finally { state.inCheck = false; setBusy(false); }
+}
+function showSolution(n) {
+  state.solOK.add(n);
+  state.code[n] = SOLS[n]; setEditor(SOLS[n]);
+  if (ANS[n]) { state.answers[n] = ANS[n]; const i = $(`#q${n}`); if (i) i.value = ANS[n]; }
+  setResult("info", "Solution loaded", "Read the code in main.py. Run it in the terminal to see the output" + (ANS[n] ? ", then press Check." : ", then press Check."));
+  showWs("editor");
+  updateUi();
+}
+/* Why Check is not available right now ("" when it is) */
+function checkBlock() {
+  const n = state.current, s = STEPS[n - 1];
+  if (state.busy) return "Checking your work";
+  if (!state.ready) return "Check turns on when the lab has finished loading";
+  if (s.question && !currentAnswer(n).trim()) return "Type your answer to turn on Check";
+  return "";
+}
+function updateUi() {
+  const ready = state.ready;
+  const run = $("#runBtn"), reset = $("#resetBtn");
+  const canEdit = ready && !state.busy;
+  if (run) run.setAttribute("aria-disabled", canEdit ? "false" : "true");
+  if (reset) reset.setAttribute("aria-disabled", canEdit ? "false" : "true");
+  $$(".run-term").forEach(b => b.setAttribute("aria-disabled", ready && !state.busy && !T.busy ? "false" : "true"));
+  const why = checkBlock(), chk = $("#checkBtn");
+  chk.setAttribute("aria-disabled", why ? "true" : "false");
+  if (why) chk.dataset.tip = why; else delete chk.dataset.tip;
+  $("#checkWhy").textContent = why;
+}
+function onCodeChange() { if (state.err) clearErr(); updateUi(); }
+function setBusy(b) { state.busy = b; updateUi(); }
+
+/* ======================= terminal ======================= */
+const T = {hist: [], hi: 0, busy: false};
+const PS1 = '<span class="ps1"><span>learner@lab</span>:<b>~/structured-output</b>$</span> ';
+function tWrite(text, cls) {
+  const out = $("#tout");
+  for (const line of String(text).replace(/\s+$/, "").split("\n")) {
+    const d = document.createElement("span"); d.className = "ln " + (cls || "");
+    const em = cls === "err" && /^(\s*File "main\.py", )line (\d+)(.*)$/.exec(line);
+    if (em) { const b = document.createElement("button"); b.type = "button"; b.className = "tlink"; b.dataset.line = em[2]; b.textContent = "line " + em[2]; d.append(em[1], b, em[3]); } else d.textContent = line || " ";
+    out.appendChild(d);
+  }
+  const b = $("#termBody"); b.scrollTop = b.scrollHeight;
+}
+function tEcho(line) { const d = document.createElement("span"); d.className = "ln cmdline"; d.innerHTML = PS1 + esc(line); $("#tout").appendChild(d); }
+function setFg(on) {
+  $("#promptRow").dataset.fg = on;
+  const t = $("#tin"); t.placeholder = on ? "" : state.ready ? "" : "Waiting for the runtime...";
+  t.value = ""; updateUi();
+}
+const FILES_LS = () => Object.keys(FILE_META);
+const HELP = `Commands:
+  python main.py     run your file
+  ls, cat <file>, pwd, echo
+  pip install anthropic   (already installed here)
+  clear              clear the screen
+  help               show this list
+Tab completes file names. Up and Down show earlier commands.`;
+
+async function execLine(line) {
+  const parts = line.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return;
+  const [c, ...a] = parts;
+  if (!state.ready && !["help", "clear", "ls", "pwd", "echo", "cat"].includes(c)) { tWrite("The runtime is still loading. Try again in a moment.", "err"); return; }
+  switch (c) {
+    case "help": tWrite(HELP); return;
+    case "clear": $("#tout").innerHTML = ""; return;
+    case "ls": tWrite(FILES_LS().join("  ")); return;
+    case "pwd": tWrite("/home/learner/structured-output"); return;
+    case "whoami": tWrite("learner"); return;
+    case "echo": tWrite(a.join(" ")); return;
+    case "cat": {
+      if (!a[0]) { tWrite("cat: missing file name", "err"); return; }
+      if (!FILE_META[a[0]]) { tWrite(`cat: ${a[0]}: No such file or directory`, "err"); return; }
+      tWrite(a[0] === "main.py" ? editorValue() : docFor(a[0])); return;
+    }
+    case "pip": case "pip3": tWrite(a[0] === "install" ? `Requirement already satisfied: anthropic==${ANTHROPIC_VERSION}` : "Usage: pip install <package>"); return;
+    case "exit": tWrite("This is a lab shell. Use End lab in the top bar when you are done.", "dim"); return;
+    case "python": case "python3": {
+      if (!a[0]) { tWrite("The Python prompt is not available in this lab. Try: python main.py", "dim"); return; }
+      if (!FILE_META[a[0]]) { tWrite(`python: can't open file '${a[0]}': [Errno 2] No such file or directory`, "err"); return; }
+      if (a[0] !== "main.py") { tWrite(`${a[0]} is part of the lab runtime. It is not meant to run here.`, "dim"); return; }
+      return doRun();
+    }
+    default: tWrite(`bash: ${c}: command not found. Type help to see what this lab supports.`, "err");
+  }
+}
+/* python main.py: run the editor text, print what it printed, then the traceback if it failed */
+async function doRun() {
+  if (!state.ready || state.busy) return;
+  setBusy(true); await paint();
+  try {
+    rt.simReset(); clearReqUi();
+    const code = editorValue(); state.code[state.current] = code; state.ran = true;
+    const r = rt.runUserCode(code, "main.py");
+    if (r.stdout) tWrite(r.stdout);
+    if (r.stderr) { tWrite(r.stderr, "err"); markErrFromTb(r.stderr); }
+    if (!r.ok) tWrite("Process exited with code 1.", "dim");
+  } catch (e) { tWrite(String(e), "err"); }
+  finally { setBusy(false); }
+}
+async function runCommand(line, opts = {}) {
+  if (T.busy) return;
+  T.busy = true;
+  try {
+    tEcho(line); if (line.trim()) { T.hist.push(line); T.hi = T.hist.length; }
+    await execLine(line);
+  } finally { T.busy = false; updateUi(); const b = $("#termBody"); b.scrollTop = b.scrollHeight; if (opts.focus !== false && !isNarrow()) $("#tin").focus({preventScroll: true}); }
+}
+async function runFromButton() {
+  if (!state.ready || state.busy || T.busy) return;
+  if (isNarrow()) setM("terminal");
+  await runCommand("python main.py", {focus: false});
+}
+const tin = $("#tin");
+tin.addEventListener("keydown", async e => {
+  if (e.ctrlKey && e.key.toLowerCase() === "c") { e.preventDefault(); tWrite("^C", "dim"); tin.value = ""; return; }
+  if (e.ctrlKey && e.key.toLowerCase() === "l") { e.preventDefault(); $("#tout").innerHTML = ""; return; }
+  if (e.key === "Enter") { e.preventDefault(); const v = tin.value; tin.value = ""; await runCommand(v); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); if (T.hi > 0) tin.value = T.hist[--T.hi]; }
+  else if (e.key === "ArrowDown") { e.preventDefault(); tin.value = T.hi < T.hist.length - 1 ? T.hist[++T.hi] : (T.hi = T.hist.length, ""); }
+  else if (e.key === "Tab") {
+    const v = tin.value, m = /(\S*)$/.exec(v), pre = m ? m[1] : "";
+    if (!v.trim()) return;
+    const hits = FILES_LS().filter(f => f.startsWith(pre));
+    if (v.includes(" ") && hits.length) { e.preventDefault(); if (hits.length === 1) tin.value = v.slice(0, v.length - pre.length) + hits[0] + " "; else { tEcho(v); tWrite(hits.join("  ")); } }
+  }
+});
+$("#termBody").addEventListener("click", e => { if (!getSelection().toString() && !e.target.closest("button")) tin.focus(); });
+$("#clearBtn").addEventListener("click", () => { $("#tout").innerHTML = ""; });
+
+/* ======================= requests (what the simulator saw) ======================= */
+const STATUS_TXT = {200: "OK", 400: "Bad Request", 401: "Unauthorized", 404: "Not Found", 429: "Too Many Requests", 500: "Server Error", 529: "Overloaded"};
+const REQ_EMPTY = '<div class="empty"><strong>No requests yet</strong>Run your file with <code>python main.py</code>. Every request your code sends to the Claude API appears here, newest first, with the response. Requests sent by Check are not listed.</div>';
+let reqCount = 0, autoOpen = null;
+function clearReqUi() {
+  reqCount = 0; autoOpen = null;
+  $("#reqBody").innerHTML = `<p class="simnote">${esc(SIM_NOTE)}</p><div id="reqHolder">${REQ_EMPTY}</div>`;
+  $("#reqCount").textContent = "0 requests"; state.unseen = 0; updateBadges();
+}
+function updateBadges() {
+  const b = $("#reqBadge"); b.hidden = !state.unseen; b.textContent = state.unseen > 99 ? "99+" : state.unseen;
+  $("#mbadge").hidden = !state.unseen;
+}
+function addReq(e) {
+  if (!$("#reqList")) $("#reqHolder").innerHTML = '<ul class="log" id="reqList"></ul>';
+  const rq = e.request || {}, rs = e.response || {}, ok = e.ok, bits = [];
+  if (rq.model) bits.push(rq.model);
+  if (ok) { bits.push("stop_reason " + rs.stop_reason); if (rs.usage) bits.push(rs.usage.input_tokens + " in, " + rs.usage.output_tokens + " out"); }
+  else if (rs.error) bits.push(String(rs.error.message).slice(0, 110));
+  const li = document.createElement("li");
+  li.className = "msg " + (ok ? "s2c" : "err");
+  li.innerHTML = `<details><summary><span class="dir">#${e.n} &middot; ${e.status} ${STATUS_TXT[e.status] || (ok ? "OK" : "Error")}</span><span class="method">${esc(e.method)} ${esc(e.path)}</span><span class="sub">${esc(bits.join(" \u00b7 "))}</span></summary><div class="rlab2">Request</div><pre>${esc(JSON.stringify(rq, null, 2))}</pre><div class="rlab2">Response</div><pre>${esc(JSON.stringify(rs, null, 2))}</pre></details>`;
+  $("#reqList").prepend(li); reqCount++;
+  const d = li.querySelector("details"); if (autoOpen) autoOpen.open = false; d.open = true; autoOpen = d;
+  $("#reqCount").textContent = reqCount + " request" + (reqCount === 1 ? "" : "s");
+  const viewing = state.ws === "requests" && (!isNarrow() || state.m === "requests");
+  if (!viewing) { state.unseen++; updateBadges(); }
+}
+$("#reqClear").addEventListener("click", clearReqUi);
+$("#reqToggle").addEventListener("click", e => { const open = e.currentTarget.textContent === "Expand all"; $$("#reqList details").forEach(d => d.open = open); e.currentTarget.textContent = open ? "Collapse all" : "Expand all"; });
+
+/* ======================= workspace and mobile tabs ======================= */
+function showWs(ws) {
+  state.ws = ws;
+  $$("#wsTabs .ws-tab").forEach(b => { const on = b.dataset.ws === ws; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+  $$(".panel").forEach(p => p.dataset.active = p.id === "panel-" + ws);
+  if (ws === "requests") state.unseen = 0;
+  if (isNarrow()) { if (ws === "editor" && state.m !== "terminal" && state.m !== "editor") state.m = "editor"; if (ws !== "editor") state.m = "requests"; syncM(); }
+  updateBadges();
+}
+function syncM() {
+  $("#main").dataset.m = state.m;
+  $$("#mtabs .mtab").forEach(b => { const on = b.dataset.m === state.m; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+}
+function setM(m) {
+  state.m = m; syncM(); if (m === "task") $("#toast").hidden = true;
+  if (m === "editor" || m === "terminal") { state.ws = "editor"; $$(".panel").forEach(p => p.dataset.active = p.id === "panel-editor"); $$("#wsTabs .ws-tab").forEach(b => b.setAttribute("aria-selected", b.dataset.ws === "editor")); }
+  if (m === "requests") showWs("requests");
+}
+$("#wsTabs").addEventListener("click", e => { const b = e.target.closest(".ws-tab"); if (b) showWs(b.dataset.ws); });
+$("#mtabs").addEventListener("click", e => { const b = e.target.closest(".mtab"); if (b) setM(b.dataset.m); });
+function roving(container, sel, activate) {
+  container.addEventListener("keydown", e => {
+    const keys = ["ArrowRight", "ArrowLeft", "Home", "End", "ArrowDown", "ArrowUp"];
+    if (!keys.includes(e.key) || !e.target.matches(sel)) return;
+    const items = $$(sel, container); if (!items.length) return;
+    let i = items.indexOf(e.target);
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") i = (i + 1) % items.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") i = (i - 1 + items.length) % items.length;
+    else if (e.key === "Home") i = 0; else i = items.length - 1;
+    e.preventDefault(); items[i].focus(); activate(items[i]);
+  });
+}
+roving($("#wsTabs"), ".ws-tab", b => showWs(b.dataset.ws));
+roving($("#mtabs"), ".mtab", b => setM(b.dataset.m));
+roving($("#etabs"), ".etab", b => showFile(b.dataset.file));
+$("#etabs").addEventListener("click", e => { const b = e.target.closest(".etab"); if (b) showFile(b.dataset.file); });
+$("#eactions").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.getAttribute("aria-disabled") === "true") return;
+  if (b.id === "runBtn") return runFromButton();
+  const n = state.current; if (!state.ready || state.busy) return; state.code[n] = initialCode(n); setEditor(state.code[n]);
+});
+$("#fileList").addEventListener("click", e => { const b = e.target.closest("[data-file]"); if (b) showFile(b.dataset.file); });
+
+/* ======================= buttons and keyboard ======================= */
+$("#taskScroll").addEventListener("click", e => {
+  const act = e.target.closest("[data-act]");
+  if (e.target.closest("#hintBtn")) setHint(!state.hint.has(state.current));
+  else if (act && act.dataset.act === "hint") setHint(true);
+  else if (act && act.dataset.act === "goto") goLine(+act.dataset.line);
+  else if (e.target.closest("#resClose")) clearResult();
+  else if (e.target.closest("#solBtn")) {
+    const n = state.current;
+    if (state.solOK.has(n)) return showSolution(n);
+    const c = $("#solConfirm"); c.hidden = false; $("#solYes").focus(); c.scrollIntoView({block: "nearest"});
+  }
+  else if (e.target.closest("#solYes")) { $("#solConfirm").hidden = true; showSolution(state.current); $("#solBtn").focus(); }
+  else if (e.target.closest("#solNo")) { $("#solConfirm").hidden = true; $("#solBtn").focus(); }
+  else if (e.target.closest("#dlBtn")) downloadMain();
+});
+/* a changed answer makes the old "Not yet" message stale */
+function answerChanged(n, v) {
+  state.answers[n] = v;
+  if (state.res && state.res.kind !== "pass") { state.res = null; paintResult(false); }
+  updateUi();
+}
+$("#taskScroll").addEventListener("input", e => { if (e.target.id && /^q\d$/.test(e.target.id)) answerChanged(+e.target.id.slice(1), e.target.value); });
+$("#taskScroll").addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("#solConfirm").hidden) { $("#solConfirm").hidden = true; $("#solBtn").focus(); }
+  if (e.key === "Enter" && e.target.classList.contains("txt")) { e.preventDefault(); runCheck(); }
+});
+/* "Run in terminal": type the command into the lab terminal and run it */
+async function runInTerminal(line) {
+  if (!state.ready || state.busy || T.busy) return;
+  if (isNarrow()) setM("terminal"); else showWs("editor");
+  if (!REDUCED && !isNarrow()) { for (const ch of line) { tin.value += ch; await sleep(10); } await sleep(140); tin.value = ""; }
+  await runCommand(line, {focus: false});
+}
+document.addEventListener("click", e => {
+  const rb = e.target.closest(".run-term");
+  if (rb && rb.getAttribute("aria-disabled") !== "true") runInTerminal(rb.dataset.run);
+  const tl = e.target.closest(".tlink");
+  if (tl) goLine(+tl.dataset.line);
+});
+$("#toastGo").addEventListener("click", () => { $("#toast").hidden = true; setM("task"); setTimeout(() => { const r = $("#result"); if (r && !r.hidden) r.scrollIntoView({block: "nearest"}); }, 60); });
+document.addEventListener("click", e => {
+  const ib = e.target.closest(".ins");
+  if (ib) {
+    const r = insertSnippet(ib.dataset.ins, ib.dataset.marker), lb = ib.lastChild;
+    lb.textContent = r === "dup" ? "Already in main.py" : "Inserted";
+    setTimeout(() => lb.textContent = "Insert into main.py", 2000);
+    return;
+  }
+  const cp = e.target.closest(".copy"); if (!cp) return;
+  const t = cp.dataset.copy, label = cp.lastChild;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { label.textContent = "Copied"; setTimeout(() => label.textContent = "Copy", 1500); }, () => { label.textContent = "Select and copy"; });
+});
+function downloadMain() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([editorValue()], {type: "text/x-python"})); a.download = "main.py"; a.click(); URL.revokeObjectURL(a.href); }
+function guard(btn, fn) { btn.addEventListener("click", () => { if (btn.getAttribute("aria-disabled") === "true") return; fn(); }); }
+$("#checkBtn").addEventListener("click", () => { if ($("#checkBtn").getAttribute("aria-disabled") === "true") return; runCheck(); });
+guard($("#prevBtn"), () => gotoStep(state.current - 1, {focus: true}));
+guard($("#nextBtn"), () => { if (state.current === TOTAL) showFinish(false); else gotoStep(state.current + 1, {focus: true}); });
+$("#endCancel").addEventListener("click", () => { setPop($("#endBtn"), $("#endPop"), false); $("#endBtn").focus(); });
+$("#endConfirm").addEventListener("click", () => { setPop($("#endBtn"), $("#endPop"), false); showFinish(true); });
+document.addEventListener("keydown", e => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (e.shiftKey) runFromButton(); else if ($("#checkBtn").getAttribute("aria-disabled") !== "true") runCheck(); }
+  else if (mod && e.key === "`") { e.preventDefault(); if (isNarrow()) setM("terminal"); else showWs("editor"); setTimeout(() => $("#tin").focus(), 0); }
+}, true);
+
+/* ======================= finish / end screen ======================= */
+function hideFinish() { if (!state.finished) return; state.finished = false; $("#finish").hidden = true; if (state.passed.size < TOTAL) resumeTimer(); }
+function showFinish(ended) {
+  state.finished = true; pauseTimer();
+  const done = state.passed.size, complete = done === TOTAL, code = editorValue();
+  const item = (ok, t) => `<li data-done="${ok}">${ic(ok ? "circle-check" : "circle-alert")}<span>${t}</span></li>`;
+  $("#finish").innerHTML = `<div class="fin">
+    <p class="eyebrow">${complete ? "Lab complete" : "Lab ended"}</p>
+    <h1 id="finTitle" tabindex="-1">${complete ? "You can now get structured output you can trust" : `You finished ${done} of ${TOTAL} tasks`}</h1>
+    <p class="lead">${complete ? "You asked for JSON, validated it, retried with the error, let the API enforce a schema, forced a tool and cited a document." : "You can go back and finish the rest, or take what you have so far."}</p>
+    <p class="note" style="max-width:60ch;margin-bottom:24px">${esc(SIM_NOTE)}</p>
+    <div class="stats"><div><b class="tnum">${$("#timerTxt").textContent}</b>Lab time</div><div><b>${done} of ${TOTAL}</b>Tasks completed</div><div><b>${code.split("\n").length} lines</b>in main.py</div></div>
+    <div class="fin-grid">
+      <div>
+        <section><h2>What you did</h2><ul class="built">
+          ${item(state.passed.has(1), 'Asked for JSON in plain words and saw prose, a missing field and a wrong type')}
+          ${item(state.passed.has(2), 'Parsed defensively: found the JSON, validated fields and types')}
+          ${item(state.passed.has(3), 'Retried once and sent the error text back to Claude')}
+          ${item(state.passed.has(4), 'Used <code>output_config.format</code> with a JSON schema and checked <code>stop_reason</code>')}
+          ${item(state.passed.has(5), 'Forced a tool with <code>tool_choice</code> and <code>strict</code>')}
+          ${item(state.passed.has(6), state.msg[6] ? fmtMsg(state.msg[6]) : "Read citations from a document")}
+        </ul></section>
+        <section><h2>Run it on your machine</h2>${cmd("pip install anthropic")}${cmd('export ANTHROPIC_API_KEY="your-key"')}${cmd("python main.py")}
+          <p style="font-size:14px;color:var(--ink-2);margin-top:8px">Real Claude may answer differently from the simulator. Keep the validation.</p></section>
+      </div>
+      <div>
+        <section><div class="codeblock"><header><span>main.py</span><span class="sp"></span><button class="btn btn-ghost btn-sm copy" type="button" data-copy="${esc(code)}">${ic("copy")}Copy</button></header><pre><code style="background:none;padding:0;font-size:inherit">${esc(code)}</code></pre></div></section>
+        <section><h2>What to read next</h2><ul class="next-links">
+          <li><a href="${DOCS.structured}" target="_blank" rel="noopener"><div>Structured outputs<span>Schema limits, refusals, max_tokens and enum casing.</span></div>${ic("ext")}</a></li>
+          <li><a href="${DOCS.citations}" target="_blank" rel="noopener"><div>Citations<span>Document types, citation formats and structured data with citations.</span></div>${ic("ext")}</a></li>
+          <li><a href="${DOCS.forcing}" target="_blank" rel="noopener"><div>Forcing tool use<span>The four tool_choice types and the models that reject them.</span></div>${ic("ext")}</a></li></ul></section>
+      </div>
+    </div>
+    <div class="actions"><button class="btn btn-primary" id="finDl" type="button">${ic("download")}Download main.py</button><button class="btn btn-secondary" id="finBack" type="button">${complete ? "Review the tasks" : "Back to the lab"}</button><button class="btn btn-ghost" id="finRestart" type="button">${ic("reset")}Restart lab</button></div></div>`;
+  $("#finish").hidden = false; $("#finTitle").focus({preventScroll: true});
+  $("#finDl").onclick = downloadMain; $("#finBack").onclick = () => { hideFinish(); $("#exTitle").focus({preventScroll: true}); }; $("#finRestart").onclick = () => location.reload();
+}
+
+/* ======================= boot ======================= */
+async function boot() {
+  const scenP = fetch("./scenarios.py").then(r => { if (!r.ok) throw new Error("Could not load scenarios.py (HTTP " + r.status + ")"); return r.text(); });
+  rt = await bootPyodide({
+    onProgress: p => {
+      state.boot = p; setBanner("busy", p.text); setRuntime("busy", `Setting up ${p.step}/${p.steps}`, p.text);
+      const f = $("#rtFill"); f.style.transitionDuration = "250ms"; f.style.width = p.percent + "%"; $("#rtBar").setAttribute("aria-valuenow", p.percent);
+      if (p.stage !== state.lastStage) { state.lastStage = p.stage; if (p.stage !== "ready") tWrite("lab> " + p.text, "dim"); }
+    },
+  });
+  SCEN_TEXT = await scenP;
+  rt.writeFile("scenarios.py", SCEN_TEXT);
+  rt.runPython("import sys\nsys.path.insert(0, '/home/pyodide')\nimport scenarios");
+  await rt.runPythonAsync($("#py-lab").textContent);
+  rt.onSimLog(e => { if (!state.inCheck) addReq(e); });
+  state.ready = true;
+  if (activeFile === "scenarios.py") loadIntoEditor();
+  setRuntime("ready", `Ready: anthropic ${ANTHROPIC_VERSION}`, `Real anthropic ${ANTHROPIC_VERSION} SDK on Pyodide ${PYODIDE_VERSION} (Python 3.13), running in this browser tab. ${SIM_NOTE}`);
+  setBanner("ready", "Ready");
+  tWrite(`lab> Ready. The real anthropic ${ANTHROPIC_VERSION} SDK runs in this tab on Pyodide ${PYODIDE_VERSION} (Python 3.13).`, "good");
+  tWrite(SIM_NOTE, "dim");
+  tWrite("Type help to see the commands.", "dim");
+  setFg(false); updateUi();
+}
+$("#rtRetry").addEventListener("click", () => location.reload());
+state.code[1] = initialCode(1); mainText = state.code[1];
+renderFiles(); renderEditorTabs(); loadIntoEditor(); renderTask(); clearReqUi(); showWs("editor"); setM("task"); tickTimer(); updateUi();
+tWrite("lab> Starting the lab...", "dim");
+boot().catch(err => {
+  console.error(err); state.fatal = true; updateUi();
+  setRuntime("error", "Runtime failed to start", String(err && err.message || err));
+  setBanner("error", "The runtime could not start. Check your connection to cdn.jsdelivr.net and pypi.org, then try again.", true);
+  tWrite("lab> The runtime could not start: " + String(err && err.message || err).slice(-300), "err");
+});
+
+/* hooks so the headless tests can drive the page */
+window.__lab = { markErr, clearErr, goLine, runInTerminal, checkBlock, updateMore, state, STEPS, SOLS, ANS, gotoStep, runCheck, doRun, runCommand, setEditor, editorValue, showWs, setM, showFile, showFinish, get rt() { return rt; } };
+</script>
+</body>
+</html>

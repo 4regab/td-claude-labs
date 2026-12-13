@@ -1,0 +1,151 @@
+check-proof: structured-output lab
+Served from the repo root with python -m http.server, Chrome headless, real Pyodide 0.29.3 + anthropic 2.20.0.
+
+=== A. Check functions run in CPython against the same lab content (solutions pass, wrong versions fail with the hint shown) ===
+PASS task 1 solution: ok | Right: json.loads rejected 1 of 3 replies. The other two are valid JSON, but one has no priority and one has needs_human as a string. Valid JSON is not the same as a valid ticket.
+PASS task 2 solution: ok | parse_ticket finds the JSON, rejects broken replies and tells you which field is wrong. Task 3 sends that message back to Claude.
+PASS task 3 solution: ok | It retries once with the error text, then gives up. Valid replies cost 1 request, a fixable reply cost 2. Next you will see how to avoid retries.
+PASS task 4 solution: ok | The API enforces the schema, and you still check stop_reason. A cut-off reply has stop_reason: max_tokens and is not complete JSON.
+PASS task 5 solution: ok | The reply has stop_reason: tool_use and the ticket is the tool's input, already a dict. strict guarantees it matches the schema.
+PASS task 6 solution: ok | 2 claims, each with a char_location citation. The start is included and the end is not, so POLICY[start:end] gives back the cited sentence.
+PASS task 7 solution: ok | Your final main.py runs. It uses plain prompting with a retry, JSON outputs, a forced tool and citations.
+PASS task 1 function missing: fail | There is no function called ask_plain. Press Insert into main.py in step 2 and keep the TODO 1 code.
+PASS task 1 returns the blocks, not text: fail | ask_plain should return the reply text as a string, but it returned a list. End with return get_text(resp).
+PASS task 1 no JSON prompt: fail | The prompt must start with PROMPT so Claude is asked for JSON. Use PROMPT + ticket_text.
+PASS task 1 wrong count: fail | Run python main.py and count the replies where the output says json.loads FAILED. How many are there?
+PASS task 2 no fence handling: fail | A reply with words and a code fence around the JSON should still work. Cut the text from the first opening brace to the last closing brace before json.loads. Got: Invalid JSON: Expecting value: line 1 column 1 (char 0)
+PASS task 2 no type check: fail | parse_ticket accepted needs_human as a string. It should raise ValueError.
+PASS task 2 KeyError not ValueError: fail | For a reply with no priority, parse_ticket raised KeyError. Raise ValueError with a message instead.
+PASS task 2 no enum check: fail | parse_ticket accepted a priority that is not allowed. It should raise ValueError.
+PASS task 3 no retry: fail | ask_for_ticket gave up on a ticket that a retry can fix. The retry message must tell Claude what was wrong: put the error text (err) in it.
+PASS task 3 retry without error: fail | ask_for_ticket gave up on a ticket that a retry can fix. The retry message must tell Claude what was wrong: put the error text (err) in it.
+PASS task 3 endless loop: fail | The function kept asking and never gave up. Retry only once, then raise an error.
+PASS task 3 no assistant turn: fail | The API rejected a request (400): messages: roles must alternate between "user" and "assistant", but found multiple "user" roles in a row. Roles must alternate. When you retry, add Claude's reply as an assistant message, then your
+PASS task 4 schema without additionalProperties: fail | Set "additionalProperties": False. Structured outputs need it on every object.
+PASS task 4 no output_config: fail | The request has no output_config. Add output_config with a format of type json_schema and your TICKET_SCHEMA as the schema.
+PASS task 4 no stop_reason check: fail | With max_tokens=10 the reply is cut off and json.loads failed. Check resp.stop_reason first and raise RuntimeError when it is not end_turn.
+PASS task 4 old output_format: fail | ask_with_schema raised TypeError: Messages.create() got an unexpected keyword argument 'output_format'
+PASS task 4 wrong answer: fail | Look at the last line of the output, or at the last response in the Requests tab. What is its stop_reason?
+PASS task 5 no tool_choice: fail | Force the tool with tool_choice of type tool and name record_ticket. I saw: None
+PASS task 5 no strict: fail | Add "strict": True to the tool so the input is guaranteed to match the schema.
+PASS task 5 model rejects forced tool: fail | The API rejected the request (400): tool_choice: type "tool" and "any" are not supported for this model. Use a model that supports forced tool use, such as claude-opus-5.
+PASS task 5 returns a string: fail | ask_with_tool should return the dict from block.input. It returned a str.
+PASS task 6 citations off: fail | Turn citations on: add citations with "enabled": True to the document block.
+PASS task 6 collects nothing: fail | The function returned no citations. Collect them from the text blocks where block.citations is not empty.
+PASS task 6 wrong count: fail | Count the text blocks that have a citations list in the response (Requests tab). How many are there?
+PASS task 7 code after the main block: fail | Move the main block to the very bottom of the file.
+FAILED CASES: 0
+
+=== B. Browser run at 1440x900: every task passed through the real UI (Insert button, Run in terminal, answer, Check), then all wrong versions ===
+[1440x900] runtime ready
+task 1: insert -> "Inserted", again -> "Already in main.py"
+task 1: run ->   "needs_human": "yes", |   "summary": "The reports page crashes and blocks the customer's whole team." | } | -> json.loads worked
+task 1: check -> pass: Right: {{json.loads}} rejected 1 of 3 replies. The other two are valid JSON, but one has no {{priority}} and one has {{needs_human}} as a st
+task 2: insert -> "Inserted", again -> "Already in main.py"
+task 2: run -> learner@lab:~/structured-output$ python main.py | OK   {'category': 'billing', 'priority': 'high', 'needs_human': True, 'summary': 'Customer was charged twice for the May invoice and wants a refund be
+task 2: check -> pass: {{parse_ticket}} finds the JSON, rejects broken replies and tells you which field is wrong. Task 3 sends that message back to Claude.
+task 3: insert -> "Inserted", again -> "Already in main.py"
+task 3: run -> learner@lab:~/structured-output$ python main.py | {'category': 'billing', 'priority': 'high', 'needs_human': True, 'summary': 'Customer was charged twice for the May invoice and wants a refund before 
+task 3: requests tab shows 5 requests
+task 3: check -> pass: It retries once with the error text, then gives up. Valid replies cost 1 request, a fixable reply cost 2. Next you will see how to avoid ret
+task 4: insert -> "Inserted", again -> "Already in main.py"
+task 4 wrong answer -> fail: Look at the last line of the output, or at the last response in the Requests tab. What is 
+task 4: run -> {'category': 'billing', 'priority': 'high', 'summary': 'Customer was charged twice for the May invoice and wants a refund before Friday.', 'needs_human': True} | {'category': 'account', 'priority': 'm
+task 4: requests tab shows 4 requests
+task 4: check -> pass: The API enforces the schema, and you still check {{stop_reason}}. A cut-off reply has {{stop_reason: max_tokens}} and is not complete JSON.
+task 5: insert -> "Inserted", again -> "Already in main.py"
+task 5: run -> learner@lab:~/structured-output$ python main.py | {'category': 'billing', 'priority': 'high', 'summary': 'Customer was charged twice for the May invoice and wants a refund before Friday.', 'needs_huma
+task 5: requests tab shows 3 requests
+task 5: check -> pass: The reply has {{stop_reason: tool_use}} and the ticket is the tool's {{input}}, already a dict. {{strict}} guarantees it matches the schema.
+task 6: insert -> "Inserted", again -> "Already in main.py"
+task 6: run -> {'category': 'bug', 'priority': 'high', 'summary': "The reports page crashes and blocks the customer's whole team.", 'needs_human': True} | learner@lab:~/structured-output$ python main.py | "you can a
+task 6: requests tab shows 1 request
+task 6: check -> pass: 2 claims, each with a {{char_location}} citation. The start is included and the end is not, so {{POLICY[start:end]}} gives back the cited se
+task 7: check -> pass: Your final {{main.py}} runs. It uses plain prompting with a retry, JSON outputs, a forced tool and citations.
+finish screen visible: true
+---- wrong versions in the browser (hint must contain the expected words)
+PASS task 1 wrong version "function missing": fail | There is no function called ask_plain. Press Insert into main.py in step 2 and keep the TODO 1 code.
+PASS task 1 wrong version "returns the blocks, not text": fail | ask_plain should return the reply text as a string, but it returned a list. End with return get_text(resp).
+PASS task 1 wrong version "no JSON prompt": fail | The prompt must start with PROMPT so Claude is asked for JSON. Use PROMPT + ticket_text.
+PASS task 1 wrong version "wrong count": fail | Run python main.py and count the replies where the output says json.loads FAILED. How many are there?
+PASS task 2 wrong version "no fence handling": fail | A reply with words and a code fence around the JSON should still work. Cut the text from the first opening brace to the last closing brace before json.loads. Got: Invalid
+PASS task 2 wrong version "no type check": fail | parse_ticket accepted needs_human as a string. It should raise ValueError.
+PASS task 2 wrong version "KeyError not ValueError": fail | For a reply with no priority, parse_ticket raised KeyError. Raise ValueError with a message instead.
+PASS task 2 wrong version "no enum check": fail | parse_ticket accepted a priority that is not allowed. It should raise ValueError.
+PASS task 3 wrong version "no retry": fail | ask_for_ticket gave up on a ticket that a retry can fix. The retry message must tell Claude what was wrong: put the error text (err) in it.
+PASS task 3 wrong version "retry without error": fail | ask_for_ticket gave up on a ticket that a retry can fix. The retry message must tell Claude what was wrong: put the error text (err) in it.
+PASS task 3 wrong version "endless loop": fail | The function kept asking and never gave up. Retry only once, then raise an error.
+PASS task 3 wrong version "no assistant turn": fail | The API rejected a request (400): messages: roles must alternate between "user" and "assistant", but found multiple "user" roles in a row. Roles must alternate. When you 
+PASS task 4 wrong version "schema without additionalProperties": fail | Set "additionalProperties": False. Structured outputs need it on every object.
+PASS task 4 wrong version "no output_config": fail | The request has no output_config. Add output_config with a format of type json_schema and your TICKET_SCHEMA as the schema.
+PASS task 4 wrong version "no stop_reason check": fail | With max_tokens=10 the reply is cut off and json.loads failed. Check resp.stop_reason first and raise RuntimeError when it is not end_turn.
+PASS task 4 wrong version "old output_format": fail | ask_with_schema raised TypeError: Messages.create() got an unexpected keyword argument 'output_format'
+PASS task 4 wrong version "wrong answer": fail | Look at the last line of the output, or at the last response in the Requests tab. What is its stop_reason?
+PASS task 5 wrong version "no tool_choice": fail | Force the tool with tool_choice of type tool and name record_ticket. I saw: None
+PASS task 5 wrong version "no strict": fail | Add "strict": True to the tool so the input is guaranteed to match the schema.
+PASS task 5 wrong version "model rejects forced tool": fail | The API rejected the request (400): tool_choice: type "tool" and "any" are not supported for this model. Use a model that supports forced tool use, such as claude-opus-5.
+PASS task 5 wrong version "returns a string": fail | ask_with_tool should return the dict from block.input. It returned a str.
+PASS task 6 wrong version "citations off": fail | Turn citations on: add citations with "enabled": True to the document block.
+PASS task 6 wrong version "collects nothing": fail | The function returned no citations. Collect them from the text blocks where block.citations is not empty.
+PASS task 6 wrong version "wrong count": fail | Count the text blocks that have a citations list in the response (Requests tab). How many are there?
+PASS task 7 wrong version "code after the main block": fail | Move the main block to the very bottom of the file.
+wrong-version failures not matching: 0
+console errors: ["console: Failed to load resource: the server responded with a status of 404 (File not found)"]
+
+=== C. Browser run at 390x844 (mobile tabs): every task passed through the real UI ===
+[390x844] runtime ready
+task 1: insert -> "Inserted", again -> "Already in main.py"
+task 1: run ->   "needs_human": "yes", |   "summary": "The reports page crashes and blocks the customer's whole team." | } | -> json.loads worked
+task 1: check -> pass: Right: {{json.loads}} rejected 1 of 3 replies. The other two are valid JSON, but one has no {{priority}} and one has {{needs_human}} as a st
+task 2: insert -> "Inserted", again -> "Already in main.py"
+task 2: run -> learner@lab:~/structured-output$ python main.py | OK   {'category': 'billing', 'priority': 'high', 'needs_human': True, 'summary': 'Customer was charged twice for the May invoice and wants a refund be
+task 2: check -> pass: {{parse_ticket}} finds the JSON, rejects broken replies and tells you which field is wrong. Task 3 sends that message back to Claude.
+task 3: insert -> "Inserted", again -> "Already in main.py"
+task 3: run -> learner@lab:~/structured-output$ python main.py | {'category': 'billing', 'priority': 'high', 'needs_human': True, 'summary': 'Customer was charged twice for the May invoice and wants a refund before 
+task 3: requests tab shows 5 requests
+task 3: check -> pass: It retries once with the error text, then gives up. Valid replies cost 1 request, a fixable reply cost 2. Next you will see how to avoid ret
+task 4: insert -> "Inserted", again -> "Already in main.py"
+task 4 wrong answer -> fail: Look at the last line of the output, or at the last response in the Requests tab. What is 
+task 4: run -> {'category': 'billing', 'priority': 'high', 'summary': 'Customer was charged twice for the May invoice and wants a refund before Friday.', 'needs_human': True} | {'category': 'account', 'priority': 'm
+task 4: requests tab shows 4 requests
+task 4: check -> pass: The API enforces the schema, and you still check {{stop_reason}}. A cut-off reply has {{stop_reason: max_tokens}} and is not complete JSON.
+task 5: insert -> "Inserted", again -> "Already in main.py"
+task 5: run -> learner@lab:~/structured-output$ python main.py | {'category': 'billing', 'priority': 'high', 'summary': 'Customer was charged twice for the May invoice and wants a refund before Friday.', 'needs_huma
+task 5: requests tab shows 3 requests
+task 5: check -> pass: The reply has {{stop_reason: tool_use}} and the ticket is the tool's {{input}}, already a dict. {{strict}} guarantees it matches the schema.
+task 6: insert -> "Inserted", again -> "Already in main.py"
+task 6: run -> {'category': 'bug', 'priority': 'high', 'summary': "The reports page crashes and blocks the customer's whole team.", 'needs_human': True} | learner@lab:~/structured-output$ python main.py | "you can a
+task 6: requests tab shows 1 request
+task 6: check -> pass: 2 claims, each with a {{char_location}} citation. The start is included and the end is not, so {{POLICY[start:end]}} gives back the cited se
+task 7: check -> pass: Your final {{main.py}} runs. It uses plain prompting with a retry, JSON outputs, a forced tool and citations.
+finish screen visible: true
+console errors: ["console: Failed to load resource: the server responded with a status of 404 (File not found)"]
+
+=== D. Browser run at 1280x800 (tasks 3 and 5 screenshots; all tasks passed) ===
+[1280x800] runtime ready
+task 1: insert -> "Inserted", again -> "Already in main.py"
+task 1: run ->   "needs_human": "yes", |   "summary": "The reports page crashes and blocks the customer's whole team." | } | -> json.loads worked
+task 1: check -> pass: Right: {{json.loads}} rejected 1 of 3 replies. The other two are valid JSON, but one has no {{priority}} and one has {{needs_human}} as a st
+task 2: insert -> "Inserted", again -> "Already in main.py"
+task 2: run -> learner@lab:~/structured-output$ python main.py | OK   {'category': 'billing', 'priority': 'high', 'needs_human': True, 'summary': 'Customer was charged twice for the May invoice and wants a refund be
+task 2: check -> pass: {{parse_ticket}} finds the JSON, rejects broken replies and tells you which field is wrong. Task 3 sends that message back to Claude.
+task 3: insert -> "Inserted", again -> "Already in main.py"
+task 3: run -> learner@lab:~/structured-output$ python main.py | {'category': 'billing', 'priority': 'high', 'needs_human': True, 'summary': 'Customer was charged twice for the May invoice and wants a refund before 
+task 3: requests tab shows 5 requests
+task 3: check -> pass: It retries once with the error text, then gives up. Valid replies cost 1 request, a fixable reply cost 2. Next you will see how to avoid ret
+task 4: insert -> "Inserted", again -> "Already in main.py"
+task 4 wrong answer -> fail: Look at the last line of the output, or at the last response in the Requests tab. What is 
+task 4: run -> {'category': 'billing', 'priority': 'high', 'summary': 'Customer was charged twice for the May invoice and wants a refund before Friday.', 'needs_human': True} | {'category': 'account', 'priority': 'm
+task 4: requests tab shows 4 requests
+task 4: check -> pass: The API enforces the schema, and you still check {{stop_reason}}. A cut-off reply has {{stop_reason: max_tokens}} and is not complete JSON.
+task 5: insert -> "Inserted", again -> "Already in main.py"
+task 5: run -> learner@lab:~/structured-output$ python main.py | {'category': 'billing', 'priority': 'high', 'summary': 'Customer was charged twice for the May invoice and wants a refund before Friday.', 'needs_huma
+task 5: requests tab shows 3 requests
+task 5: check -> pass: The reply has {{stop_reason: tool_use}} and the ticket is the tool's {{input}}, already a dict. {{strict}} guarantees it matches the schema.
+task 6: insert -> "Inserted", again -> "Already in main.py"
+task 6: run -> {'category': 'bug', 'priority': 'high', 'summary': "The reports page crashes and blocks the customer's whole team.", 'needs_human': True} | learner@lab:~/structured-output$ python main.py | "you can a
+task 6: requests tab shows 1 request
+task 6: check -> pass: 2 claims, each with a {{char_location}} citation. The start is included and the end is not, so {{POLICY[start:end]}} gives back the cited se
+task 7: check -> pass: Your final {{main.py}} runs. It uses plain prompting with a retry, JSON outputs, a forced tool and citations.
+finish screen visible: true
+console errors: ["console: Failed to load resource: the server responded with a status of 404 (File not found)"]

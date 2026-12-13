@@ -1,0 +1,37 @@
+--- task 1
+PASS task 1 wrong answer fails -> Not yet Not quite. With tool_use Claude has not finished. It waits for your tool result, so showing the reply or repeati
+PASS task 1 passes with the shown code -> Task complete Right. tool_use means Claude is waiting for you. You run the tool, send a tool_result and ask again. You build that now.
+--- task 2
+PASS task 2 insert removed the TODO markers
+PASS task 2 run printed no traceback after the fix
+PASS task 2 terminal shows tool_use
+PASS task 2 pressing Insert twice adds nothing
+PASS task 2 passes with the shown code -> Task complete Claude stopped with stop_reason: tool_use and asked for get_exam_info with code SAA-C03. Nothing has run yet. It is your turn.
+--- task 3
+PASS task 3 insert removed the TODO markers
+PASS task 3 run printed no traceback after the fix
+PASS task 3 passes with the shown code -> Task complete You ran the tool and sent a tool_result with the matching tool_use_id. The second response ended with end_turn.
+--- task 4
+PASS task 4 insert removed the TODO markers
+PASS task 4 run printed no traceback after the fix
+PASS task 4 Requests tab has 3 cards
+PASS task 4 passes with the shown code -> Task complete run_agent loops until end_turn. The CLF-C02 question took 3 requests, and two parallel tool calls were answered in one message.
+--- task 5
+PASS task 5 insert removed the TODO markers
+PASS task 5 starter crashes with ValueError
+PASS task 5 run printed no traceback after the fix
+PASS task 5 passes with the shown code -> Task complete A failing tool no longer crashes the agent. The tool_result carries is_error: true and Claude explains the problem.
+--- task 6
+PASS task 6 insert removed the TODO markers
+PASS task 6 runaway hits the lab safety stop -> anthropic.BadRequestError: 400 Lab safety stop: this program reached 20 requests in one run. A real 
+PASS task 6 runaway sent 20 requests -> 20
+PASS task 6 run printed no traceback after the fix
+PASS task 6 Requests tab has 5 cards
+PASS task 6 passes with the shown code -> Task complete The stuck agent now stops after 5 turns and returns a message. A normal question still finishes with end_turn.
+--- task 7
+PASS task 7 insert removed the TODO markers
+PASS task 7 passes with the shown code -> Lab complete Your final main.py is ready. It has tools, a loop, error results and a turn limit. Run it on your own machine with a real key.
+PASS finish screen shows the honesty note
+errors: []
+PASS no console errors
+TOTAL FAILS 0
