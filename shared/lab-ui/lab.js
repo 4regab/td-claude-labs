@@ -164,7 +164,6 @@ export function createLab(cfg) {
     <section class="task" aria-label="Task">
       <div class="task-scroll" id="taskScroll" tabindex="-1"></div>
       <div class="sr-only" id="liveMsg" role="status" aria-live="polite" aria-atomic="true"></div>
-      <button class="more-cue" id="moreCue" type="button" tabindex="-1" aria-hidden="true" hidden>More below${ic("down")}</button>
       <div class="task-foot">
         <div class="foot-row" id="footRow" data-done="false">
           <button class="btn btn-primary btn-check" id="checkBtn" type="button" aria-keyshortcuts="Control+Enter" aria-describedby="footNote">${ic("circle-check")}<span id="checkLabel">Check</span><kbd class="kh" aria-hidden="true">${MOD}+Enter</kbd></button>
@@ -382,7 +381,7 @@ export function createLab(cfg) {
     if (persist) { splitRatio = px / w; try { localStorage.setItem(SPLIT_KEY, splitRatio.toFixed(4)); } catch (e) { /* ignore */ } }
     relayout();
   }
-  function relayout() { cancelAnimationFrame(splitRaf); splitRaf = requestAnimationFrame(() => { ed.view()?.requestMeasure(); updateMore(); tabFade(); dispatchEvent(new CustomEvent("lab:resize")); }); }
+  function relayout() { cancelAnimationFrame(splitRaf); splitRaf = requestAnimationFrame(() => { ed.view()?.requestMeasure(); tabFade(); dispatchEvent(new CustomEvent("lab:resize")); }); }
   function fireResize() { splitFiring = true; dispatchEvent(new Event("resize")); splitFiring = false; }   /* so anything sized on window resize (tour, lab panes) reflows too */
   function splitBy(dx) { const w = mainEl.getBoundingClientRect().width, cur = $(".task").getBoundingClientRect().width; applySplit((cur + dx) / w, true); fireResize(); }
   vs.addEventListener("pointerdown", e => {
@@ -522,7 +521,7 @@ export function createLab(cfg) {
       <div id="resultHost" aria-live="off"></div>
     </div>`;
     taskScroll.scrollTop = 0;
-    setHint(state.hint.has(n)); paintSolution(); paintResult(false); trackNow(); markRan(); applyMode(); updateMore();
+    setHint(state.hint.has(n)); paintSolution(); paintResult(false); trackNow(); markRan(); applyMode();
   }
   function setHint(open) { const n = state.current; $("#hintWrap").dataset.open = String(open); $("#hintBtn").setAttribute("aria-expanded", String(open)); $("#hintBtn span").textContent = open ? "Hide hint" : "Hint"; if (open) state.hint.add(n); else state.hint.delete(n); }
   /* a radio answer is stored as the option value (what the check reads); show its label instead */
@@ -574,11 +573,7 @@ export function createLab(cfg) {
     if (e.key !== "Enter" || !e.target.classList || !e.target.classList.contains("txt")) return;
     e.preventDefault(); if (/^pv\d+$/.test(e.target.id)) $("#pvLock")?.click(); else runCheck();   /* Enter in the prediction box locks it in */
   });
-  taskScroll.addEventListener("scroll", updateMore, { passive: true });
   function answerChanged(n, v) { state.answers[n] = v; if (state.res && state.res.kind !== "pass") { state.res = null; paintResult(false); } save(); updateUi(); }
-  function updateMore() { const c = $("#moreCue"), s = taskScroll, more = s.scrollHeight - s.clientHeight - s.scrollTop > 120; c.hidden = !more; }
-  $("#moreCue").addEventListener("click", () => taskScroll.scrollBy({ top: taskScroll.clientHeight * 0.7, behavior: REDUCED ? "auto" : "smooth" }));
-  new ResizeObserver(updateMore).observe(taskScroll);
 
   /* result */
   function setResult(kind, title, msg) { state.res = { kind, title, msg, n: state.current }; paintResult(true); $("#liveMsg").textContent = `${title}. ${msg.replace(/\{\{|\}\}/g, "")}`; updateUi(); }
@@ -589,7 +584,6 @@ export function createLab(cfg) {
     if (!r) { host.innerHTML = ""; return; }
     host.innerHTML = `<div class="result" data-k="${r.kind}">${ic(r.kind === "pass" ? "circle-check" : r.kind === "fail" ? "circle-alert" : "info")}<h2>${esc(r.title)}</h2><p>${fmt(r.msg)}</p></div>`;
     if (fresh) { const el = host.firstChild; if (REDUCED) el.style.animation = "none"; requestAnimationFrame(() => el.scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" })); }
-    updateMore();
   }
 
   /* footer */

@@ -8,6 +8,8 @@ button { touch-action: manipulation; }
 h1, h2, h3, p, ul, ol { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 code, kbd, pre, samp { font-family: var(--font-mono); }
+/* the code font draws == as one long sign and __ as one line; learners copy code by eye, so show every character */
+code, kbd, pre, samp, .txt, .etab, #fallback, .term-body, .cm-scroller, .cm-tooltip, .rq-h .m, .st, .codeblock, .keyrow button { font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0, "calt" 0; }
 a { color: var(--td-blue-600); text-underline-offset: 2px; }
 a:hover { color: var(--td-blue-700); }
 img { max-width: 100%; }
@@ -186,8 +188,8 @@ h1.task-title { font-family: var(--font-display); font-weight: 700; font-size: v
 .tcmd .copy { margin-left: auto; }
 .tcmd + .tcmd { margin-top: 6px; }
 .tcmd .copy { color: var(--dk-ink-2); }
-.type-hint { margin-top: 8px; font-size: var(--fs-xs); color: var(--ink-500); display: flex; gap: 6px; align-items: flex-start; }
-.type-hint .i { margin-top: 2px; }
+.type-hint { margin-top: 8px; font-size: var(--fs-xs); color: var(--ink-500); }
+.type-hint .i { vertical-align: -2px; margin-right: 6px; }
 
 /* question */
 .q { margin-top: 24px; padding: 16px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-1); border-inline-start: 1px solid var(--line-strong); }
@@ -263,10 +265,6 @@ h1.task-title { font-family: var(--font-display); font-weight: 700; font-size: v
 .result[data-k="fail"] { background: var(--bad-bg); border-color: var(--bad-line); color: #7a2610; }
 .result[data-k="info"] { background: var(--td-blue-50); border-color: var(--td-blue-100); color: var(--ink-700); }
 .result code { background: rgb(255 255 255 / .7); border: 1px solid rgb(0 0 0 / .08); border-radius: 4px; padding: 0 5px; font-size: .9em; }
-.more-cue { color: var(--ink-700); transition: transform var(--t-fast) var(--ease-out), background-color var(--t-fast) ease; }
-.more-cue:active { transform: translateX(-50%) scale(.97); }
-@media (hover: hover) and (pointer: fine) { .more-cue:hover { background: var(--sunken); } }
-.more-cue { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 4; border: 1px solid var(--line-strong); background: var(--surface); box-shadow: var(--shadow-2); border-radius: 999px; min-height: 34px; padding: 0 14px; font-size: var(--fs-xs); font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .task-foot { padding: 12px clamp(20px, 2.4vw, 36px) calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--surface); }
 .foot-row { display: flex; gap: 8px; align-items: center; max-width: 640px; }
 .foot-row .btn-check { flex: 1; min-height: 44px; font-size: var(--fs-md); }
@@ -513,7 +511,7 @@ h1.task-title { font-family: var(--font-display); font-weight: 700; font-size: v
   .toast { bottom: 80px; }
   .tour { left: 12px !important; right: 12px; bottom: 12px; top: auto !important; width: auto; }
 }
-@media (pointer: coarse) { .btn, .taskbtn, .btn-sm { min-height: 44px; } .btn-icon, .term-head .btn-icon { width: 44px; min-height: 44px; } .etab-x { width: 40px; height: 40px; margin: 0 2px 0 -8px; } .tin { min-height: 44px; font-size: 16px; } .txt { font-size: 16px; } .cm-editor, #fallback { font-size: 16px; } .statusbar button { min-height: 44px; } .tlink { min-height: 44px; min-width: 44px; } .etab, .tasklist li button { min-height: 44px; } .tcmd { padding-block: 12px; } .opt { min-height: 48px; } .more-cue { min-height: 40px; } }
+@media (pointer: coarse) { .btn, .taskbtn, .btn-sm { min-height: 44px; } .btn-icon, .term-head .btn-icon { width: 44px; min-height: 44px; } .etab-x { width: 40px; height: 40px; margin: 0 2px 0 -8px; } .tin { min-height: 44px; font-size: 16px; } .txt { font-size: 16px; } .cm-editor, #fallback { font-size: 16px; } .statusbar button { min-height: 44px; } .tlink { min-height: 44px; min-width: 44px; } .etab, .tasklist li button { min-height: 44px; } .tcmd { padding-block: 12px; } .opt { min-height: 48px; } }
 @media (max-width: 600px) {
   .ps1-host { display: none; }   /* keep the prompt short so the command has room */
   #resetTask[data-confirm="false"] #resetTaskLbl { display: none; }   /* icon only, until it asks to confirm */
