@@ -48,6 +48,8 @@ Tab completes names. Up and Down repeat old commands.`;
     scroll();
   };
   T.echo = line => { const d = document.createElement("span"); d.className = "ln"; d.innerHTML = `<span class="ps1"><span class="ps1-host">learner@lab:</span><b>${esc(o.cwd || "~/lab")}</b>$</span> ${esc(line)}`; o.out.appendChild(d); };
+  /* a lab note under the program output, with one button (for example: open the Requests tab) */
+  T.link = (text, label, onClick) => { const d = document.createElement("span"); d.className = "ln dim lab-note"; const b = document.createElement("button"); b.type = "button"; b.className = "tlink"; b.textContent = label; b.addEventListener("click", onClick); d.append(text, b, "."); o.out.appendChild(d); scroll(); };
   T.clear = () => { o.out.textContent = ""; };
   T.focus = () => o.input.focus({ preventScroll: true });
   T.setPlaceholder = t => { o.input.placeholder = t; };
@@ -94,6 +96,7 @@ Tab completes names. Up and Down repeat old commands.`;
         if (r === null) { T.write("The lab is still loading Python. Try again in a moment.", "warn"); return; }
         if (r.stdout) T.write(r.stdout);
         if (r.stderr) T.write(r.stderr, "err");
+        o.afterRun && o.afterRun(file, r);
         return;
       }
       default: {

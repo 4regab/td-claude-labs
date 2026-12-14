@@ -45,6 +45,7 @@ const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4"/><path d="M4 4h13l-2.5 4.5L17 13H4"/></symbol>
 <symbol id="i-keyboard" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M7 15h10"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14"/><path d="m14 4 4 4-4 4"/><path d="M20 16H6"/><path d="m10 12-4 4 4 4"/></symbol>
 </svg>`;
 
 /* ======================= helpers for lab pages ======================= */
@@ -184,7 +185,7 @@ export function createLab(cfg) {
     <section class="ws dark" aria-label="Lab workspace">
       <div class="ws-tabs" role="tablist" aria-label="Workspace" id="wsTabs">
         <button class="ws-tab" role="tab" data-ws="editor" aria-selected="true" type="button">${ic("code")}Editor and terminal</button>
-        ${cfg.inspector ? `<button class="ws-tab" role="tab" data-ws="requests" aria-selected="false" tabindex="-1" type="button">${esc(cfg.inspector.title || "Requests")}<span class="badge" id="rqBadge" hidden>0</span></button>` : ""}
+        ${cfg.inspector ? `<button class="ws-tab" role="tab" data-ws="requests" aria-selected="false" tabindex="-1" type="button">${ic("swap")}${esc(cfg.inspector.title || "Requests")}<span class="badge" id="rqBadge" hidden>0</span></button>` : ""}
         ${cfg.honesty ? `<span class="ws-note" tabindex="0" role="note" aria-label="${esc(cfg.honesty)}">${ic("info")}<span>${esc(cfg.honestyShort || "How this lab runs")}</span><span class="ws-tip" aria-hidden="true">${esc(cfg.honesty)}</span></span>` : ""}
       </div>
       <div class="panels">
@@ -303,7 +304,9 @@ export function createLab(cfg) {
   const term = createTerminal({
     out: $("#tout"), body: $("#termBody"), input: $("#tin"), msg: $("#termMsg"), cwd: cfg.cwd || "~/lab", mainFile: MAIN, storageKey: `tdlab:${cfg.id}:hist`,
     files: () => fileNames, cat: f => f === MAIN ? getMain() : f === "README.md" ? readme : sideText[f] ?? null,
-    runFile: f => runFile(f), onGoLine: goLine, onRan: line => { ranCmds.add(line.replace(/\s+/g, " ")); markRan(); $("#tin").placeholder = ""; if (/^(python3?|fastmcp)\s/.test(line) && (tasks[state.current - 1].predict?.revealOn || "run") === "run") revealPredict(); }
+    runFile: f => runFile(f), onGoLine: goLine,
+    afterRun: () => { if (cfg.inspector && RQ.n) term.link(`${RQ.n} request${RQ.n === 1 ? "" : "s"} sent. Every request and response, with all ids, is in the `, `${cfg.inspector.title || "Requests"} tab`, () => setView("requests")); },
+    onRan: line => { ranCmds.add(line.replace(/\s+/g, " ")); markRan(); $("#tin").placeholder = ""; if (/^(python3?|fastmcp)\s/.test(line) && (tasks[state.current - 1].predict?.revealOn || "run") === "run") revealPredict(); }
   });
   function markRan() { $$(".tcmd", taskScroll).forEach(c => c.dataset.ran = String(ranCmds.has(c.dataset.cmd))); }
   async function runFile(file) {
@@ -323,6 +326,8 @@ export function createLab(cfg) {
   const RQ_EMPTY = `<p class="rq-empty">${esc(cfg.inspector?.empty || "Nothing yet. Run your file in the terminal and every request the SDK sends shows up here.")}</p>`;
   function rqClear() { RQ.n = 0; RQ.unseen = 0; const b = $("#rqBody"); if (b) b.innerHTML = RQ_EMPTY; if ($("#rqCount")) $("#rqCount").textContent = "0 requests"; badges(); }
   function badges() { for (const el of [$("#rqBadge"), $("#mbadge")]) if (el) { el.hidden = !RQ.unseen; el.textContent = RQ.unseen; } }
+  /* pretty JSON with tool ids marked, so a tool_use id and the tool_result that answers it are easy to spot */
+  const rqJson = o => esc(JSON.stringify(o, null, 2)).replace(/(&quot;(?:id|tool_use_id)&quot;: &quot;)(toolu_[^&]+)(&quot;)/g, '$1<mark class="idv">$2</mark>$3');
   function onSimEntry(e) {
     if (state.checking || !cfg.inspector) return;
     const body = $("#rqBody"); if (!RQ.n) body.innerHTML = "";
@@ -331,8 +336,8 @@ export function createLab(cfg) {
     const sum = e.ok ? `${req.model || ""} · ${msgs.length} message${msgs.length === 1 ? "" : "s"}, last: ${last} · ${res.stop_reason || ""}` : `${msgs.length} message${msgs.length === 1 ? "" : "s"}, last: ${last} · ${(res.error && res.error.type) || "error"}`;
     const d = document.createElement("div"); d.className = "rq"; d.dataset.open = "false"; d.dataset.new = String(state.view !== "requests");
     d.innerHTML = `<button class="rq-h" type="button" aria-expanded="false"><span class="m">#${RQ.n} POST ${esc(e.path || "/v1/messages")}</span><span class="st ${e.ok ? "ok" : "bad"}">${e.status}</span><span class="sum">${esc(sum)}</span></button>
-      <div class="rq-b"><div><h3>Request</h3><pre>${esc(JSON.stringify(req, null, 2))}</pre></div><div><h3>Response</h3><pre>${esc(JSON.stringify(res, null, 2))}</pre></div></div>`;
-    body.prepend(d);
+      <div class="rq-b"><div><h3>Request</h3><pre>${rqJson(req)}</pre></div><div><h3>Response</h3><pre>${rqJson(res)}</pre></div></div>`;
+    body.append(d);   /* oldest first, like a browser's network panel: card #1 is at the top, where the task text sends you */
     $("#rqCount").textContent = `${RQ.n} request${RQ.n === 1 ? "" : "s"}`;
     if (state.view !== "requests") { RQ.unseen++; badges(); }
   }
@@ -528,6 +533,10 @@ export function createLab(cfg) {
       <div id="resultHost" aria-live="off"></div>
     </div>`;
     taskScroll.scrollTop = 0;
+    if (cfg.inspector) {   /* a bold "Requests" in the task text opens that tab, so nobody has to hunt for it */
+      const title = cfg.inspector.title || "Requests";
+      $$("strong", taskScroll).forEach(s => { if (s.textContent.trim() !== title) return; const b = document.createElement("button"); b.type = "button"; b.className = "go-tab"; b.innerHTML = `${ic("swap")}<span>${esc(title)}</span>`; b.title = `Open the ${title} tab`; b.addEventListener("click", () => setView("requests")); s.replaceWith(b); });
+    }
     setHint(state.hint.has(n)); paintSolution(); paintResult(false); trackNow(); markRan(); applyMode();
   }
   function setHint(open) { const n = state.current; $("#hintWrap").dataset.open = String(open); $("#hintBtn").setAttribute("aria-expanded", String(open)); $("#hintBtn span").textContent = open ? "Hide hint" : "Hint"; if (open) state.hint.add(n); else state.hint.delete(n); }
