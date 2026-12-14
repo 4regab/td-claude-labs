@@ -112,7 +112,7 @@ export function createLab(cfg) {
   try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { saved = null; }
   const state = {
     current: Math.min(Math.max(saved?.current || 1, 1), TOTAL), passed: new Set(saved?.passed || []), answers: saved?.answers || {}, msgs: saved?.msgs || {},
-    hint: new Set(saved?.hint || []), pred: saved?.pred || {}, reqs: saved?.reqs || {}, elapsedBase: saved?.elapsed || 0, runStart: Date.now(), timerOn: true,
+    hint: new Set(saved?.hint || []), pred: saved?.pred || {}, reqs: saved?.reqs || {}, quiz: saved?.quiz || {}, elapsedBase: saved?.elapsed || 0, runStart: Date.now(), timerOn: true,
     ready: false, checking: false, finished: false, view: "task", res: null, err: null, boot: { percent: 0, text: "Starting" }, sol: false, autoClose: !!saved?.autoClose
   };
   let mainText = saved?.files?.[MAIN] ?? cfg.start;
@@ -120,7 +120,7 @@ export function createLab(cfg) {
   const elapsed = () => state.elapsedBase + (state.timerOn ? Date.now() - state.runStart : 0);
   const saveNow = () => {
     clearTimeout(saveT); if (window.__labResetting) return;
-    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, total: TOTAL, current: state.current, passed: [...state.passed], answers: state.answers, msgs: state.msgs, hint: [...state.hint], pred: state.pred, reqs: state.reqs, elapsed: elapsed(), files: { [MAIN]: getMain() }, autoClose: state.autoClose })); } catch (e) { /* storage blocked */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ v: 1, total: TOTAL, current: state.current, passed: [...state.passed], answers: state.answers, msgs: state.msgs, hint: [...state.hint], pred: state.pred, reqs: state.reqs, quiz: state.quiz, elapsed: elapsed(), files: { [MAIN]: getMain() }, autoClose: state.autoClose })); } catch (e) { /* storage blocked */ }
   };
   const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 350); };
   addEventListener("pagehide", saveNow); document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });
@@ -725,6 +725,55 @@ export function createLab(cfg) {
     const made = ps.filter(([, s]) => s && s.rev), right = made.filter(([t, s]) => predRight(t.predict, s.v)).length;
     return `<div><b>${right} of ${ps.length}</b>Predictions right</div>`;
   }
+  /* ---------- exam practice: scenario questions written like the exam's, on the finish screen ----------
+     cfg.quiz = { intro, items: [{ domain, skill, q (html), code (text, optional), ask (html, optional), options: [[value, html], ...], answer, why (html) }] } */
+  const QZ = cfg.quiz && Array.isArray(cfg.quiz.items) && cfg.quiz.items.length ? cfg.quiz : null;
+  function quizScore() {
+    let done = 0, right = 0;
+    (QZ ? QZ.items : []).forEach((it, i) => { const s = state.quiz[i]; if (s && s.done) { done++; if (s.v === it.answer) right++; } });
+    return { done, right, total: QZ ? QZ.items.length : 0 };
+  }
+  function quizItemHtml(it, i) {
+    const s = state.quiz[i] || {}, done = !!s.done, good = done && s.v === it.answer;
+    const opts = it.options.map(([val, label]) => {
+      const pick = s.v === val, right = done && val === it.answer, wrong = done && pick && !right;
+      return `<label class="opt" data-right="${right}" data-wrong="${wrong}"><input type="radio" name="qz${i}" value="${esc(val)}" ${pick ? "checked" : ""} ${done ? "disabled" : ""}><span>${label}</span>${right ? `<span class="opt-tag ok">${ic("circle-check")}Best answer</span>` : wrong ? `<span class="opt-tag bad">Your pick</span>` : ""}</label>`;
+    }).join("");
+    return `<fieldset class="qz-item" data-i="${i}" data-done="${done}">
+      <legend class="qz-meta">Question ${i + 1} of ${QZ.items.length}${it.domain ? ` · ${esc(it.domain)}` : ""}${it.skill ? ` · ${esc(it.skill)}` : ""}</legend>
+      <div class="qz-q">${it.q}</div>${it.code ? `<pre class="qz-code"><code>${esc(it.code)}</code></pre>` : ""}${it.ask ? `<p class="qz-ask">${it.ask}</p>` : ""}
+      <div class="opts">${opts}</div>
+      ${done ? `<div class="pv-reveal qz-why" data-ok="${good}" role="status">${ic(good ? "circle-check" : "info")}<div><strong>${good ? "Correct." : "Not quite."}</strong> ${it.why}</div></div>`
+        : `<div class="qz-foot"><button class="btn btn-secondary btn-sm qz-check" type="button" ${s.v ? "" : "disabled"}>Check answer</button></div>`}
+    </fieldset>`;
+  }
+  function quizHtml() {
+    if (!QZ) return "";
+    const sc = quizScore();
+    return `<section class="qz" id="quiz" aria-labelledby="qzTitle"><div class="qz-head"><h2 id="qzTitle">Exam practice</h2><span class="qz-score" id="qzScore" aria-live="polite">${sc.done ? `${sc.right} of ${sc.total} right` : `${sc.total} questions`}</span></div>
+      <p class="qz-intro">${QZ.intro || "These scenario questions follow the style of the CCDV-F exam: pick the best answer, then read why. They are practice items written for this lab, not real exam questions."}</p>
+      <div class="qz-list">${QZ.items.map(quizItemHtml).join("")}</div>
+      ${sc.done ? `<button class="btn btn-ghost btn-sm" id="qzReset" type="button">Clear my answers</button>` : ""}</section>`;
+  }
+  function bindQuiz(root) {
+    if (!QZ) return;
+    const repaint = () => {
+      const host = $("#quiz", root); if (!host) return;
+      host.outerHTML = quizHtml(); bindQuiz(root);
+      const st = $("#finStatQuiz", root), sc = quizScore(); if (st) st.innerHTML = `<b>${sc.right} of ${sc.total}</b>Exam questions right`;
+    };
+    $$(".qz-item", root).forEach(fs => {
+      const i = +fs.dataset.i;
+      $$("input", fs).forEach(inp => inp.addEventListener("change", () => { state.quiz[i] = { v: inp.value }; const b = $(".qz-check", fs); if (b) b.disabled = false; save(); }));
+      const b = $(".qz-check", fs);
+      if (b) b.addEventListener("click", () => {
+        const s = state.quiz[i]; if (!s || !s.v) return;
+        s.done = true; saveNow(); repaint();
+        const w = $(`.qz-item[data-i="${i}"] .qz-why`, root); if (w) { w.tabIndex = -1; w.focus({ preventScroll: true }); w.scrollIntoView({ block: "nearest" }); }
+      });
+    });
+    const r = $("#qzReset", root); if (r) r.addEventListener("click", () => { state.quiz = {}; saveNow(); repaint(); const t = $("#qzTitle", root); if (t) { t.tabIndex = -1; t.focus(); } });
+  }
   function hideFinish() { if (!state.finished) return; state.finished = false; $("#finish").hidden = true; if (state.passed.size < TOTAL) { state.runStart = Date.now(); state.timerOn = true; } }
   function showFinish(ended) {
     state.elapsedBase = elapsed(); state.timerOn = false; state.finished = true;
@@ -737,7 +786,8 @@ export function createLab(cfg) {
       <h1 id="finTitle" tabindex="-1">${complete ? esc(F.completeTitle || "You finished the lab") : `You finished ${done} of ${TOTAL} tasks`}</h1>
       <p class="lead">${complete ? esc(F.completeLead || "Here is what you built and how to run it on your own machine.") : "You can go back and finish the rest, or take what you have so far."}</p>
       <div class="note" style="max-width:62ch"><strong>Remember:</strong> ${esc(cfg.honesty || "")}</div>
-      <div class="stats"><div><b class="tnum">${clock(state.elapsedBase)}</b>Lab time</div><div><b>${done} of ${TOTAL}</b>Tasks completed</div>${predStat()}<div><b>${code.split("\n").length} lines</b>in ${esc(MAIN)}</div></div>
+      <div class="stats"><div><b class="tnum">${clock(state.elapsedBase)}</b>Lab time</div><div><b>${done} of ${TOTAL}</b>Tasks completed</div>${predStat()}${QZ ? `<div id="finStatQuiz"><b>${quizScore().right} of ${QZ.items.length}</b>Exam questions right</div>` : ""}<div><b>${code.split("\n").length} lines</b>in ${esc(MAIN)}</div></div>
+      ${quizHtml()}
       <div class="fin-grid"><div>
         <section><h2>What you built</h2><ul class="built">${(F.built || []).map((h, i) => item(state.passed.has(i + 1), h)).join("")}</ul></section>
         <section><h2>Run it on your machine</h2>${(F.local || []).map(copyCmd).join("")}${F.localNote ? `<p style="font-size:14px;color:var(--ink-500);margin-top:8px">${esc(F.localNote)}</p>` : ""}</section>
@@ -747,7 +797,7 @@ export function createLab(cfg) {
       </div></div>
       <div class="actions"><button class="btn btn-primary" id="finDl" type="button">${ic("download")}Download ${esc(MAIN)}</button><button class="btn btn-secondary" id="finBack" type="button">${complete ? "Review the tasks" : "Back to the lab"}</button><a class="btn btn-secondary" href="${esc(new URL("./", base).href)}">All labs</a></div></div>`;
     $("#finish").hidden = false; $("#finTitle").focus({ preventScroll: true });
-    $("#finDl").onclick = downloadMain; $("#finBack").onclick = () => { hideFinish(); $("#taskTitle").focus({ preventScroll: true }); };
+    bindQuiz($("#finish")); $("#finDl").onclick = downloadMain; $("#finBack").onclick = () => { hideFinish(); $("#taskTitle").focus({ preventScroll: true }); };
     $$(".copy", $("#finish")).forEach(b => b.addEventListener("click", () => { const l = b.lastElementChild; (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.copy) : Promise.reject()).then(() => { l.textContent = "Copied"; setTimeout(() => l.textContent = "Copy", 1500); }, () => { l.textContent = "Select and copy"; }); }));
     saveNow();
   }

@@ -4,7 +4,7 @@
  */
 export const PYODIDE_VERSION = "0.29.3";
 export const ANTHROPIC_VERSION = "2.20.0";
-const SIM_FILES = ["__init__.py", "core.py", "validate.py"];
+const SIM_FILES = ["__init__.py", "core.py", "validate.py", "cache.py", "batches.py"];
 const SIM_DIR = "/home/pyodide/_shared";
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));

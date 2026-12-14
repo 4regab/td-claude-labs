@@ -18,9 +18,11 @@ try:  # anthropic 2.x uses httpx2, 1.x uses httpx
 except ImportError:  # pragma: no cover
     import httpx as _httpx
 
-from . import core
+from . import batches, cache, core  # noqa: F401  (cache and batches are public too)
+from .cache import advance_time  # noqa: F401
 from .core import (  # noqa: F401  (public API)
     ApiError,
+    effort_of,
     add_listener,
     config,
     count_input_tokens,
@@ -49,6 +51,12 @@ DEFAULT_API_KEY = "sk-ant-sim-0000000000000000"
 
 def _respond(request):
     status, body = core.handle(request.method, request.url.raw_path.decode() if hasattr(request.url, "raw_path") else request.url.path, request.content)
+    if isinstance(body, batches.JsonlBody):  # batch results: a .jsonl file, one result per line
+        return _httpx.Response(
+            status,
+            content="".join(json.dumps(x) + "\n" for x in body).encode(),
+            headers={"request-id": core._new_id("req", 24), "content-type": "application/binary"},
+        )
     return _httpx.Response(
         status,
         json=body,

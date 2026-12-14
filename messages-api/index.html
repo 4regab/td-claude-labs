@@ -548,9 +548,71 @@ need(ANSWER.strip() == "break", "Not quite. Run the file and read the last line,
 ok("Your chat loop sent one request per line, each with the whole history and the same system prompt, printed only the text and stopped at {{quit}}. On your machine you type the lines yourself.")` }
 ];
 
+/* Exam practice: scenario questions in the style of the exam guide's samples. Practice items, not real exam content. */
+const QUIZ = { items: [
+ { domain: "Applications and Integration", skill: "Messages API Mechanics",
+   q: `<p>A support app on <code>claude-opus-5-5</code> sometimes crashes with <code>AttributeError: 'ThinkingBlock' object has no attribute 'text'</code>. The crash happens on some replies and not others. The code reads the answer like this:</p>`,
+   code: `answer = response.content[0].text`,
+   ask: "Which change fixes the defect?",
+   options: [
+     ["a", "Send <code>thinking={\"type\": \"disabled\"}</code> so replies never start with a thinking block"],
+     ["b", "Join the text of every block whose <code>type</code> is <code>\"text\"</code>, and skip the other blocks"],
+     ["c", "Read <code>response.content[-1].text</code>, because the answer is always the last block"],
+     ["d", "Lower <code>max_tokens</code> so Claude has no room to think"]],
+   answer: "b",
+   why: "A reply's <code>content</code> is a list of typed blocks, and only <code>text</code> blocks have <code>.text</code>. Claude decides per request whether to think, so a thinking block is first on some replies. Reading by type works for every reply. Thinking is always on for Opus 5.5, so <code>disabled</code> returns a 400 error. The last block can be a <code>tool_use</code> block. A lower <code>max_tokens</code> leaves less room for the answer and can leave a reply with only a thinking block." },
+ { domain: "Applications and Integration", skill: "Messages API Mechanics",
+   q: `<p>A tutoring chatbot answers the first question well. On the follow-up "Can you give an example of that?", it replies that it does not know what "that" means. Each request sends the system prompt and a <code>messages</code> list that holds only the newest user message.</p>`,
+   ask: "Which change most directly fixes this?",
+   options: [
+     ["a", "Turn on prompt caching for the system prompt so Claude remembers the session"],
+     ["b", "Raise <code>max_tokens</code> so Claude has room to recall the earlier turn"],
+     ["c", "Send the whole conversation on every request: earlier user turns and Claude's replies as <code>assistant</code> turns, ending with the new user turn"],
+     ["d", "Pass a session ID header so the API links the requests"]],
+   answer: "c",
+   why: "The Messages API is stateless. Claude sees only what is in the request, so the history must be sent each time, with turns alternating user and assistant. Prompt caching lowers the cost of a repeated prefix but never changes what Claude sees. <code>max_tokens</code> limits the output, not memory. There is no session header that stores a conversation for the Messages API." },
+ { domain: "Applications and Integration", skill: "Integration Resilience",
+   q: `<p>A wrapper retries every failed call. Logs show one request failing five times in a row with a 400 <code>invalid_request_error</code>, then the app reports "Claude is down". The request ends with an <code>assistant</code> turn.</p>`,
+   code: `def ask(messages):
+    for attempt in range(5):
+        try:
+            return client.messages.create(model=MODEL, max_tokens=1024, messages=messages)
+        except anthropic.APIError:
+            time.sleep(2 ** attempt)
+    raise RuntimeError("Claude is down")`,
+   ask: "Which change best fixes the retry logic?",
+   options: [
+     ["a", "Retry 10 times with a longer backoff so the request has more time to succeed"],
+     ["b", "On any error, switch to a smaller model and send the same request again"],
+     ["c", "Catch the 400 and send the same request with <code>stream=True</code>"],
+     ["d", "Retry only rate limit (429), overloaded (529), server and connection errors, and raise invalid request errors (400) at once so the request gets fixed"]],
+   answer: "d",
+   why: "A 400 means the request itself is wrong, here a final assistant turn (a prefill, which Claude 4.6 and later models reject). Sending it again can never succeed, so the wrapper only wastes time and hides the real error. Rate limits, overloads, server errors and timeouts are worth retrying with backoff, and the SDK already retries these twice by default. More retries, a different model or streaming all send the same invalid request." },
+ { domain: "Applications and Integration", skill: "Configuration and SDLC Integration",
+   q: `<p>A ticket classifier's accuracy dropped overnight. A teammate had edited the production system prompt in a config dashboard. Nobody can tell what changed, and the old prompt is gone.</p>`,
+   ask: "Which practice would have prevented this and makes the change easy to undo?",
+   options: [
+     ["a", "Keep the prompt in version control with the pinned model ID, and run the regression evaluation in CI before a prompt change is deployed"],
+     ["b", "Raise <code>effort</code> in production so small prompt changes matter less"],
+     ["c", "Move to the newest model whenever accuracy drops"],
+     ["d", "Write the prompt in capital letters so edits stand out"]],
+   answer: "a",
+   why: "Prompts are code: versioning gives you a diff and a rollback, and a regression run in CI catches the drop before users see it. Pinning the model ID keeps a model change from mixing with the prompt change. Effort does not undo a bad prompt. Switching models adds a second change instead of finding the first. Capital letters change nothing about tracking." },
+ { domain: "Applications and Integration", skill: "Messages API Mechanics",
+   q: `<p>Every night a job summarizes about 50,000 support tickets for a report that managers read the next morning. It sends one synchronous request per ticket, keeps hitting rate limits, and costs more than planned.</p>`,
+   ask: "Which approach fits best?",
+   options: [
+     ["a", "Use fast mode so each request finishes sooner"],
+     ["b", "Run more threads in parallel so the job ends before the rate limit resets"],
+     ["c", "Send the tickets through the Message Batches API and collect the results by <code>custom_id</code>"],
+     ["d", "Stream every reply so tokens arrive sooner"]],
+   answer: "c",
+   why: "The work is not time sensitive, which is what the Batch API is for: it costs 50% of standard prices, most batches finish within an hour, and results are available within 24 hours. More threads hit the same rate limits harder. Fast mode costs more per token and is not available with batches. Streaming changes how one reply arrives, not the price or the rate limits." }
+]};
+
 const HONESTY = "Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.";
 createLab({
-  id: "messages-api", rootPath: "../", title: "Your first Claude Messages API call", mainFile: "main.py", folder: "claude-lab", cwd: "~/claude-lab",
+  id: "messages-api", quiz: QUIZ, rootPath: "../", title: "Your first Claude Messages API call", mainFile: "main.py", folder: "claude-lab", cwd: "~/claude-lab",
   start: START, tasks, honesty: HONESTY, honestyShort: "Simulated Claude, no API key",
   files: { "demo_replies.py": { url: "./demo_replies.py" }, "cli_inputs.txt": { url: "./cli_inputs.txt" } },
   readme: `# Claude Messages API lab\n\nYour code lives in main.py. Run it in the terminal with:\n\n    python main.py\n\nExam domain: Applications and Integration (20%).\n\n## Honesty note\n\n${HONESTY}\n\n## Runtime\n\nThe real anthropic SDK runs in this tab on Pyodide.\nThe simulator replaces the network. It gets the exact JSON the SDK builds\nand answers in the shape of the real Messages API.\nEvery request and reply shows in the Requests tab.\n\n## input() in this lab\n\nThe lab terminal cannot type into a running program. In the lab,\ninput() reads the lines of cli_inputs.txt, one per call, and prints\neach one after the prompt. On your own machine you type them.\n\n## Terminal commands\n\n    python main.py   run your file\n    ls, cat <file>   look at the files\n    clear            clear the screen\n    help             list every command\n`,

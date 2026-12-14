@@ -113,6 +113,7 @@ footer.site a:focus-visible { outline: 2px solid var(--td-blue, #1A98FC); outlin
 .hero > .demo { animation-delay: 80ms; }
 .grid > .card:nth-child(1) { animation-delay: 120ms; } .grid > .card:nth-child(2) { animation-delay: 170ms; }
 .grid > .card:nth-child(3) { animation-delay: 220ms; } .grid > .card:nth-child(4) { animation-delay: 270ms; }
+.grid > .card:nth-child(5) { animation-delay: 320ms; } .grid > .card:nth-child(6) { animation-delay: 370ms; } .grid > .card:nth-child(7) { animation-delay: 420ms; }
 @media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); } .grid { grid-template-columns: minmax(0, 1fr); } .need { grid-template-columns: 1fr; } .need h2 { grid-row: auto; } }
 @media (max-width: 600px) { .topbar .tag { display: none; } .card { padding: 20px; } .card-foot .btn { width: 100%; } .lead { font-size: 16px; } .card-top { flex-wrap: wrap; } .weight { margin-left: 42px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-delay: 0s !important; } .demo .caret { animation: none; } }
@@ -215,9 +216,55 @@ footer.site a:focus-visible { outline: 2px solid var(--td-blue, #1A98FC); outlin
         <span class="btn btn-off only-soon" role="note">Coming soon</span>
       </div>
     </article>
+
+    <article class="card" data-lab="model-cost" data-status="ready">
+      <div class="card-top"><span class="num" aria-hidden="true">5</span><p class="domain"><b>Model Selection and Optimization</b></p><span class="weight">12% of the exam</span></div>
+      <h3>Cut the cost of a Claude app</h3>
+      <p class="desc">Read <code>usage</code>, place prompt cache breakpoints, send a Message Batch, and pick a model tier and effort level.</p>
+      <ul class="meta">
+        <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>25 min</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-level"/></svg>Beginner</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Python</li>
+      </ul>
+      <div class="card-foot">
+        <a class="btn btn-primary only-ready" href="model-cost/" aria-label="Open lab: Cut the cost of a Claude app">Open lab<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a>
+        <span class="btn btn-off only-soon" role="note">Coming soon</span>
+      </div>
+    </article>
+
+    <article class="card" data-lab="eval-debugging" data-status="ready">
+      <div class="card-top"><span class="num" aria-hidden="true">6</span><p class="domain"><b>Eval, Testing, and Debugging</b></p><span class="weight">10% of the exam</span></div>
+      <h3>Test and debug a Claude feature</h3>
+      <p class="desc">Build a golden set, grade with code and with an LLM judge you calibrate, and tell an integration bug from a model error.</p>
+      <ul class="meta">
+        <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>25 min</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-level"/></svg>Beginner</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Python</li>
+      </ul>
+      <div class="card-foot">
+        <a class="btn btn-primary only-ready" href="eval-debugging/" aria-label="Open lab: Test and debug a Claude feature">Open lab<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a>
+        <span class="btn btn-off only-soon" role="note">Coming soon</span>
+      </div>
+    </article>
+
+    <article class="card" data-lab="security-guardrails" data-status="ready">
+      <div class="card-top"><span class="num" aria-hidden="true">7</span><p class="domain"><b>Security and Safety</b></p><span class="weight">8% of the exam</span></div>
+      <h3>Defend an agent against prompt injection</h3>
+      <p class="desc">Watch an injected ticket take over a tool call, then stop it with least privilege, code guardrails and safe key handling.</p>
+      <ul class="meta">
+        <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>25 min</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-level"/></svg>Beginner</li>
+        <li><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Python</li>
+      </ul>
+      <div class="card-foot">
+        <a class="btn btn-primary only-ready" href="security-guardrails/" aria-label="Open lab: Defend an agent against prompt injection">Open lab<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a>
+        <span class="btn btn-off only-soon" role="note">Coming soon</span>
+      </div>
+    </article>
   </section>
 
   <div class="need"><h2>What you need</h2><p>About 12 MB on first visit (about 17 MB for the MCP lab), under a minute to load, then it works offline. Chrome, Edge or Firefox 112+, Safari 16.4+.</p></div>
+  <p class="note"><strong>Coverage.</strong> The seven labs cover seven of the eight exam domains, 92% of the exam weight. Claude Code (8%) is not here: it runs on your own machine. Each lab ends with five exam-style practice questions.</p>
   <p class="note"><strong>How the labs work.</strong> Python runs in your browser tab. The Claude labs use the real <code>anthropic</code> Python package. Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.</p>
 </main>
 

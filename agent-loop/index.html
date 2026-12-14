@@ -814,9 +814,68 @@ ok("Claude found {{%s}} from its description, your code ran it, and the agent an
      bad: [OPENG(SOL6G, 7), UNTOUCHED(7), T7.notWired, T7.vague, rep(SOL7G, "\n\n\n" + S["7run"], "")] } }
 ];
 
+/* Exam practice: scenario questions in the style of the exam guide's samples. Practice items, not real exam content. */
+const QUIZ = { items: [
+ { domain: "Agents and Workflows", skill: "Agent Pattern Diagnosis",
+   q: `<p>An agent answers correctly, but right after its final answer the next request fails with a 400 error, and on some questions the loop never ends. Here is the loop:</p>`,
+   code: `while True:
+    reply = client.messages.create(model=MODEL, max_tokens=1024, tools=TOOLS, messages=messages)
+    messages.append({"role": "assistant", "content": reply.content})
+    results = [run_tool(block) for block in reply.content if block.type == "tool_use"]
+    messages.append({"role": "user", "content": results})`,
+   ask: "Which change fixes the defect?",
+   options: [
+     ["a", "Catch the 400 error and end the loop when it happens"],
+     ["b", "Raise <code>max_tokens</code> so Claude can finish in one reply"],
+     ["c", "Stop when <code>reply.stop_reason</code> is not <code>\"tool_use\"</code>, before adding tool results, and cap the number of turns"],
+     ["d", "Send <code>tool_choice={\"type\": \"none\"}</code> after the first turn"]],
+   answer: "c",
+   why: "The loop never checks <code>stop_reason</code>. After the final answer there are no tool calls, so it sends a user turn with an empty list, which the API rejects. Checking for <code>tool_use</code> is the normal exit, and a turn cap stops a runaway loop. Catching the 400 hides the bug and still sends a bad request. <code>max_tokens</code> is not the cause. Turning tools off after one turn breaks tasks that need several tool calls." },
+ { domain: "Agents and Workflows", skill: "Agent Pattern Diagnosis",
+   q: `<p>Claude asks for two tools in one reply: <code>get_weather</code> for two cities. The next request fails with a 400 error saying a <code>tool_use</code> id was found without a <code>tool_result</code> block right after it. The code runs both tools but returns only the first result.</p>`,
+   ask: "Which change most directly fixes this?",
+   options: [
+     ["a", "Return one <code>tool_result</code> for every <code>tool_use</code>, each with the matching <code>tool_use_id</code>, all in the next user message"],
+     ["b", "Retry the request, because the error is temporary"],
+     ["c", "Remove the second city from the prompt so Claude calls only one tool"],
+     ["d", "Delete the second <code>tool_use</code> block from the assistant turn before sending it back"]],
+   answer: "a",
+   why: "Every <code>tool_use</code> block needs a <code>tool_result</code> with the same id in the user message that comes right after it. Parallel calls mean several results in that one message. Retrying sends the same invalid history. Changing the prompt avoids the case instead of handling it. Editing Claude's turn breaks the conversation it actually produced." },
+ { domain: "Agents and Workflows", skill: "Agent Pattern Diagnosis",
+   q: `<p>A tool that looks up an order sometimes times out. The loop catches the exception and returns an empty string as the <code>tool_result</code> content. Users report that the agent then confirms orders that were never found.</p>`,
+   ask: "Which change best fixes the behavior?",
+   options: [
+     ["a", "Remove the tool from <code>tools</code> after its first failure"],
+     ["b", "Add \"Never invent order details\" to the system prompt"],
+     ["c", "Delete the failed <code>tool_use</code> block from the history and continue"],
+     ["d", "Return the <code>tool_result</code> with <code>is_error: true</code> and a short message that says the lookup timed out"]],
+   answer: "d",
+   why: "An empty result looks like a successful lookup that found nothing to complain about, so Claude carries on. <code>is_error: true</code> with a clear message tells Claude the call failed, so it can retry, try another way or tell the user. A prompt rule does not tell Claude which call failed. Removing the tool breaks later turns. Deleting the <code>tool_use</code> block corrupts the history." },
+ { domain: "Agents and Workflows", skill: "Architecture and Runtime Selection",
+   q: `<p>A finance team wants to process supplier invoices: extract the fields, check them against the purchase order, then post them to the ERP system. The steps never change. Auditors need to see exactly which step ran and why, and a wrong posting is costly.</p>`,
+   ask: "Which architecture fits best?",
+   options: [
+     ["a", "An autonomous agent with all ERP tools that decides its own steps"],
+     ["b", "A workflow: code runs the fixed steps in order and calls Claude at defined points, with checks between steps"],
+     ["c", "An orchestrator agent that spawns a subagent for each invoice field"],
+     ["d", "An autonomous agent at <code>max</code> effort so it makes fewer mistakes"]],
+   answer: "b",
+   why: "When the steps are known and fixed, a workflow is more predictable, cheaper and easier to audit, and code can check each result before the next step. Agents fit open-ended tasks where the steps cannot be known ahead. A subagent per field adds cost and moving parts without need. Higher effort does not make an open-ended agent auditable." },
+ { domain: "Agents and Workflows", skill: "Agent SDK Construction and Hooks",
+   q: `<p>A coding agent built with the Claude Agent SDK must run the linter after every file it edits. The system prompt says "Always run the linter after editing a file", but traces show it sometimes skips the linter.</p>`,
+   ask: "Which change makes the linter run every time?",
+   options: [
+     ["a", "Write the instruction in capital letters and repeat it at the end of the prompt"],
+     ["b", "Raise <code>effort</code> so the agent follows instructions more closely"],
+     ["c", "Add a <code>run_linter</code> tool with a clear description"],
+     ["d", "Add a <code>PostToolUse</code> hook on the edit tools that runs the linter"]],
+   answer: "d",
+   why: "A hook is code that the harness runs on an event, so the linter runs after every edit no matter what the model decides. Prompt wording, effort and a new tool all leave the step up to the model, so it can still be skipped. The exam guide calls this making required actions execute deterministically rather than at the model's discretion." }
+]};
+
 const HONESTY = "Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.";
 createLab({
-  id: "agent-loop", rootPath: "../", title: "Build an agent loop by hand", mainFile: "main.py", folder: "agent-lab", cwd: "~/agent-lab",
+  id: "agent-loop", quiz: QUIZ, rootPath: "../", title: "Build an agent loop by hand", mainFile: "main.py", folder: "agent-lab", cwd: "~/agent-lab",
   start: START, tasks, honesty: HONESTY, honestyShort: "Simulated Claude, no API key",
   files: { "scenarios.py": { url: "./scenarios.py" } },
   readme: `# Agent loop lab\n\nYour code lives in main.py. Run it in the terminal with:\n\n    python main.py\n\nExam domain: Agents and Workflows (17%).\n\n## Honesty note\n\n${HONESTY}\n\n## Runtime\n\nThe real anthropic SDK runs in this tab on Pyodide.\nThe simulator replaces the network and answers in the shape of the real Messages API.\nscenarios.py shows how it decides which tool the simulated Claude asks for.\nEvery request and reply shows in the Requests tab.\nLab safety stop: the 20th request in one run gets a 400 error.\n\n## Terminal commands\n\n    python main.py   run your file\n    ls, cat <file>   look at the files\n    clear            clear the screen\n    help             list every command\n`,

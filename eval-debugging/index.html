@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<title>Test and debug a Claude feature | Tutorials Dojo</title>
+<meta name="description" content="Build a golden set, format checks, a calibrated LLM judge and a regression test for a Claude ticket classifier, and debug its failures from real traces. Runs in your browser, no API key needed.">
+<link rel="icon" type="image/png" sizes="32x32" href="../shared/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="../shared/brand/apple-touch-icon.png">
+<link rel="preload" href="../shared/brand/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/lab-ui/tokens.css">
+<link rel="stylesheet" href="../shared/lab-ui/lab.css">
+</head>
+<body>
+<noscript>This lab needs JavaScript. It runs Python in your browser.</noscript>
+<script type="module">
+import { createLab, typeBlock, typeCmd, copyCmd, link, esc } from "../shared/lab-ui/lab.js";
+
+/* ======================= lab content ======================= */
+const DOCS = {
+  evals: "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+  success: "https://platform.claude.com/docs/en/test-and-evaluate/define-success",
+  stop: "https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons",
+  consistency: "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/increase-consistency",
+  hallucinations: "https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations",
+  structured: "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+  migration: "https://platform.claude.com/docs/en/models/opus-5-5/migration-guide",
+};
+
+const START = String.raw`import json
+
+import anthropic
+
+# On your own machine this reads the ANTHROPIC_API_KEY environment variable.
+client = anthropic.Anthropic()
+MODEL = "claude-opus-5-5"
+MAX_TOKENS = 48   # a teammate lowered this "to save cost"
+
+CATEGORIES = ["billing", "account", "bug", "other"]
+PRIORITIES = ["low", "medium", "high"]
+PROMPT_V1 = (
+    "Classify this support ticket. Reply with only a JSON object with the keys "
+    "category (billing, account, bug or other), priority (low, medium or high) "
+    "and reason (one short sentence)."
+)
+
+
+def get_text(resp):
+    """Join the text blocks. A reply can start with a thinking block, so never read content[0].text."""
+    return "".join(b.text for b in resp.content if b.type == "text")
+
+
+def classify(ticket, prompt=PROMPT_V1):
+    """Ask Claude to classify one ticket. Returns the whole Message."""
+    return client.messages.create(
+        model=MODEL,
+        max_tokens=MAX_TOKENS,
+        messages=[{"role": "user", "content": prompt + "\n\nTicket: " + ticket}],
+    )
+`;
+
+const S = {};
+S[1] = String.raw`# Task 1: grade a golden set
+GOLDEN = [
+    {"ticket": "I was charged twice for my May invoice.", "category": "billing", "priority": "high"},
+    {"ticket": "I can't sign in since I changed my phone.", "category": "account", "priority": "medium"},
+    {"ticket": "The reports page crashes for our whole team.", "category": "bug", "priority": "high"},
+    {"ticket": "How do I change the colour theme?", "category": "other", "priority": "low"},
+    {"ticket": "I want to cancel my plan and get my money back.", "category": "billing", "priority": "medium"},
+    {"ticket": "The export button does nothing when I click it.", "category": "bug", "priority": "medium"},
+]
+
+
+def grade_exact(text, case):
+    """Code-based grader: pass only if the reply is JSON with the expected labels."""
+    try:
+        got = json.loads(text)
+    except json.JSONDecodeError:
+        return False
+    return got.get("category") == case["category"] and got.get("priority") == case["priority"]
+
+
+results = []
+for case in GOLDEN:
+    resp = classify(case["ticket"])
+    results.append((case, resp))
+    print("PASS" if grade_exact(get_text(resp), case) else "FAIL", "|", case["ticket"])
+
+accuracy = sum(grade_exact(get_text(r), c) for c, r in results) / len(results)
+print(f"accuracy: {accuracy:.0%}")`;
+S[2] = String.raw`# Task 2: check the format of every reply
+def check_format(text):
+    """Return a list of format problems. An empty list means the reply is usable."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return ["not valid JSON"]
+    if not isinstance(data, dict):
+        return ["not a JSON object"]
+    problems = []
+    if data.get("category") not in CATEGORIES:
+        problems.append("bad category")
+    if data.get("priority") not in PRIORITIES:
+        problems.append("bad priority")
+    return problems
+
+
+format_failures = 0
+for case, resp in results:
+    problems = check_format(get_text(resp))
+    if problems:
+        format_failures += 1
+        print("FORMAT:", problems, "|", case["ticket"])
+print("format failures:", format_failures, "of", len(results))`;
+S[3] = String.raw`# Task 3: read the failing traces
+for case, resp in results:
+    if check_format(get_text(resp)):
+        print("TRACE |", case["ticket"])
+        print("  stop_reason:", resp.stop_reason)
+        print("  output_tokens:", resp.usage.output_tokens, "of max_tokens", MAX_TOKENS)
+        print("  text:", repr(get_text(resp)[:70]))`;
+S[4] = String.raw`# Task 4: run one ambiguous ticket five times
+AMBIGUOUS = "I was charged for a plan I never chose, and now I can't log in to cancel it."
+labels = []
+for run in range(5):
+    data = json.loads(get_text(classify(AMBIGUOUS)))
+    labels.append(data["category"])
+
+top = max(set(labels), key=labels.count)
+consistency = labels.count(top) / len(labels)
+print("labels:", labels)
+print(f"consistency: {consistency:.0%} of runs gave {top}")`;
+S[5] = String.raw`# Task 5: an LLM judge, calibrated against human labels
+RUBRIC_VAGUE = "Score 1 to 5. Is this a good reason for the label?"
+RUBRIC_DETAILED = (
+    "Score 5 if every fact in the reason is stated in the ticket. "
+    "Score 1 if the reason states any fact that is not in the ticket."
+)
+HUMAN_LABELS = [
+    {"ticket": "I was charged twice for my May invoice.", "reason": "Duplicate charge on the May invoice.", "human": "pass"},
+    {"ticket": "I can't sign in since I changed my phone.", "reason": "The account was hacked last week.", "human": "fail"},
+    {"ticket": "The export button does nothing when I click it.", "reason": "The export button does not respond to clicks.", "human": "pass"},
+    {"ticket": "How do I change the colour theme?", "reason": "The customer is angry and wants a refund.", "human": "fail"},
+]
+
+
+def judge(ticket, reason, rubric):
+    """Ask Claude to grade one reason. Returns {"score": 1 to 5, "reason": ...}."""
+    prompt = (
+        "Grade the reason a classifier gave for a support ticket.\n"
+        f"<rubric>{rubric}</rubric>\n<ticket>{ticket}</ticket>\n<reason>{reason}</reason>\n"
+        'Reply with only JSON: {"score": 1 to 5, "reason": "one sentence"}'
+    )
+    resp = client.messages.create(
+        model=MODEL,
+        max_tokens=1024,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return json.loads(get_text(resp))
+
+
+def judge_agreement(rubric):
+    """Share of items where the judge's pass or fail matches the human label."""
+    same = 0
+    for item in HUMAN_LABELS:
+        verdict = judge(item["ticket"], item["reason"], rubric)
+        judge_pass = verdict["score"] >= 4
+        human_pass = item["human"] == "pass"
+        same += judge_pass == human_pass
+    return same / len(HUMAN_LABELS)
+
+
+print(f"vague rubric agrees with humans: {judge_agreement(RUBRIC_VAGUE):.0%}")
+print(f"detailed rubric agrees with humans: {judge_agreement(RUBRIC_DETAILED):.0%}")`;
+S[6] = String.raw`# Task 6: a regression test for a prompt change
+PROMPT_V2 = PROMPT_V1 + (
+    " A ticket that asks for money back is billing."
+    " A ticket that blocks the customer from working is high priority."
+)
+
+
+def run_eval(prompt):
+    """Grade every golden case with this prompt. Returns {ticket: True or False}."""
+    return {c["ticket"]: grade_exact(get_text(classify(c["ticket"], prompt)), c) for c in GOLDEN}
+
+
+def find_regressions(before, after):
+    """Tickets that passed before and fail now."""
+    return [t for t in before if before[t] and not after.get(t)]
+
+
+def safe_to_ship(before, after):
+    """Ship only if the score did not drop and no case that passed now fails."""
+    acc_before = sum(before.values()) / len(before)
+    acc_after = sum(after.values()) / len(after)
+    return acc_after >= acc_before and not find_regressions(before, after)
+
+
+v1 = run_eval(PROMPT_V1)
+v2 = run_eval(PROMPT_V2)
+print(f"v1: {sum(v1.values())} of {len(v1)}   v2: {sum(v2.values())} of {len(v2)}")
+print("fixed by v2:", [t for t in v2 if v2[t] and not v1[t]])
+print("broken by v2:", find_regressions(v1, v2))
+print("safe to ship v2:", safe_to_ship(v1, v2))`;
+S[7] = String.raw`# Task 7: fix the cause, guard the symptom, run the eval again
+MAX_TOKENS = 1024   # the cut came from our code, not from Claude
+
+
+def classify_checked(ticket, prompt=PROMPT_V1):
+    """Classify, but never hand a cut-off reply to the grader."""
+    resp = classify(ticket, prompt)
+    if resp.stop_reason == "max_tokens":
+        raise RuntimeError(f"Reply cut off at max_tokens={MAX_TOKENS}. Raise the limit.")
+    return resp
+
+
+fixed = {c["ticket"]: grade_exact(get_text(classify_checked(c["ticket"])), c) for c in GOLDEN}
+print(f"after the fix: {sum(fixed.values())} of {len(fixed)}")
+print("still failing:", [t for t in fixed if not fixed[t]])
+print("broken by the fix:", find_regressions(v1, fixed))`;
+
+const TODO = n => `# TODO ${n}: ${["", "grade a golden set", "check the format of every reply", "read the failing traces", "measure consistency", "build and calibrate an LLM judge", "add a regression test", "fix the cause and run the eval again"][n]}`;
+const SOL = n => { let s = START; for (let k = 1; k <= n; k++) s += "\n\n" + S[k] + "\n"; return s; };
+/* main.py after task n-1 plus the TODO line (a test.bad file: the task opened, nothing typed yet) */
+const OPEN = n => SOL(n - 1).replace(/\s*$/, "") + "\n\n\n" + TODO(n) + "\n";
+const WITH = (n, code) => SOL(n - 1) + "\n\n" + code + "\n";   /* a test file: the file after task n-1 plus other code for task n */
+const RUN = "python main.py";
+const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the orange flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
+const SIMNOTE = `<div class="note"><strong>Simulated behaviour.</strong> The simulator is staged to be realistically imperfect: one wrong label, one reply wrapped in a sentence, one ticket whose label flips between runs, and a lenient judge when the rubric is vague. Real Claude makes mistakes like these too, but not on these exact tickets. The read-only <code>scenarios.py</code> tab shows every staged rule.</div>`;
+
+const tasks = [
+ { title: "Grade a golden set", minutes: 4, stage: ["predict", "run"], mode: "guided_type", todo: TODO(1), solution: SOL(1),
+   ctx: `<p>This lab covers the exam domain <strong>Eval, Testing, and Debugging (10%)</strong>. You test a support-ticket classifier built with the real Anthropic SDK. It asks Claude for JSON with a <code>category</code>, a <code>priority</code> and a short <code>reason</code>. You build an eval for it, find out why it fails from real traces, check an LLM judge against human labels, add a regression test, and fix a failure at its cause.</p><p>A <strong>golden set</strong> is a list of inputs with the answers you expect, labelled by people. The docs advise evals that mirror your real tasks, edge cases included, and graded by code when possible. The fastest and most reliable grader is code: an <strong>exact match</strong> between the output and the golden answer. <code>main.py</code> already has <code>classify(ticket)</code> and a <code>get_text</code> helper that reads text blocks by type.</p>${SIMNOTE}<div class="note"><strong>No API key needed.</strong> Answers come from a built-in Claude simulator. The same code runs against the real API with a key.</div>`,
+   predict: { type: "radio", legend: "Six tickets, a clear prompt, one model. What accuracy will the grader print?",
+     options: [["100", "100%: every ticket passes"], ["83", "83%: one ticket fails"], ["67", "67%: two tickets fail"], ["50", "50%: three tickets fail"]],
+     answer: "50",
+     explain: "Three of six failed, and for three different reasons: one reply was cut off, one wrapped its JSON in a sentence, and one had the wrong category. The accuracy number tells you <em>how much</em> fails. It does not tell you <em>why</em>. Tasks 2 and 3 find out why." },
+   steps: [`Open <code>main.py</code>. Read <code>classify</code>: it sends the prompt and the ticket, with <code>max_tokens=MAX_TOKENS</code>.`,
+     `${where(1)}${typeBlock(S[1])}<ul class="explain"><li><code>GOLDEN</code> holds six tickets and the labels a person gave them.</li><li><code>grade_exact</code> passes a reply only if it is JSON and both labels match. Text that is not JSON fails instead of crashing the eval.</li><li><code>results</code> keeps every case with its reply, so later tasks can read the replies without calling Claude again.</li></ul>`,
+     `Run it and compare the accuracy line with your prediction:${typeCmd(RUN)}`,
+     `Press <strong>Check</strong>.`],
+   hint: `Run <code>python main.py</code>. Every golden case needs <code>ticket</code>, <code>category</code> and <code>priority</code>. <code>grade_exact</code> must return <code>False</code> (not crash) when <code>json.loads</code> fails.`,
+   check: String.raw`G = ns.get("GOLDEN")
+need(isinstance(G, list) and G, "There is no {{GOLDEN}} list yet. Type the code from the task under the {{# TODO 1}} comment.")
+need(all(isinstance(c, dict) and {"ticket", "category", "priority"} <= set(c) for c in G), "Every case in {{GOLDEN}} needs the keys {{ticket}}, {{category}} and {{priority}}.")
+need(len(G) >= 6, "Type all 6 golden cases from the task. Later tasks use them.")
+need(all(c["category"] in ns["CATEGORIES"] and c["priority"] in ns["PRIORITIES"] for c in G), "Each expected label must be one of the values in {{CATEGORIES}} and {{PRIORITIES}}.")
+ge = ns.get("grade_exact")
+need(callable(ge), "Define {{grade_exact(text, case)}}.")
+case = {"ticket": "x", "category": "bug", "priority": "high"}
+probes = [('{"category": "bug", "priority": "high", "reason": "r"}', True, "a matching reply"),
+          ('{"category": "bug", "priority": "low"}', False, "a wrong priority"),
+          ('{"category": "billing", "priority": "high"}', False, "a wrong category"),
+          ('Sure! {"category": "bug", "priority": "high"}', False, "JSON wrapped in a sentence"),
+          ('{"category": "bu', False, "a reply cut off in the middle")]
+for text, want, what in probes:
+    got, _, err = traced(ge, text, case)
+    need(err is None, "{{grade_exact}} crashed on %s: {{%s}}. Catch {{json.JSONDecodeError}} and return False." % (what, fmt_err(err) if err else ""))
+    need(bool(got) == want, "{{grade_exact}} returned %r for %s. It should return %s." % (got, what, want))
+R = ns.get("results")
+need(isinstance(R, list) and len(R) == len(G), "{{results}} should hold one (case, resp) pair per golden case.")
+need(all(isinstance(r, tuple) and len(r) == 2 and isinstance(r[1], Message) for r in R), "Append {{(case, resp)}} to {{results}}, where resp is the Message that {{classify}} returns.")
+passed = sum(grade(text_of(r), c) for c, r in R)
+need(close(ns.get("accuracy"), passed / len(R)), "{{accuracy}} is %r. It should be the share of golden cases that pass: %d of %d." % (ns.get("accuracy"), passed, len(R)))
+need("accuracy" in OUT, "Print the accuracy so you can compare it with your prediction.")
+reqs = [e for e in LOG if e["path"] == "/v1/messages"]
+need(len(reqs) >= len(G) and all(e["request"].get("model") == MODEL for e in reqs), "Every request should use {{model=MODEL}} (claude-opus-5-5).")
+ok("Accuracy %d%%: %d of %d golden cases passed. One number says how much fails, not why. Tasks 2 and 3 find out why." % (round(100.0 * passed / len(R)), passed, len(R)))` },
+
+ { title: "Check the format of every reply", minutes: 3, stage: ["predict", "run"], mode: "guided_type", todo: TODO(2), solution: SOL(2),
+   ctx: `<p>A golden set measures whether answers are <em>right</em>. A <strong>behavioural check</strong> (a code test of one property) measures whether answers are <em>usable</em>: does every reply parse as JSON, and are both labels from the allowed lists? It needs no expected answer, so you can run it on every live reply, not only on the golden set.</p><p>Each check catches one kind of failure. Knowing which check failed tells you where to look.</p>`,
+   predict: { type: "radio", legend: "Task 1 failed 3 of 6 tickets. How many of the 6 replies will fail the format check?",
+     options: [["0", "0"], ["1", "1"], ["2", "2"], ["3", "3: the same three"]],
+     answer: "2",
+     explain: "Two replies are not usable JSON: the one that was cut off and the one wrapped in a sentence. The third failure, the money-back ticket, is valid JSON with allowed labels. It is simply the wrong label. A format check cannot tell a right answer from a wrong one, so you need both kinds of eval." },
+   steps: [`${where(2)}${typeBlock(S[2])}<ul class="explain"><li><code>check_format</code> returns a list of problems, so one reply can show more than one.</li><li><code>isinstance(data, dict)</code> catches valid JSON of the wrong shape, such as a list.</li><li>The loop reads the replies saved in <code>results</code>. It sends no new requests.</li></ul>`,
+     `Run it and compare the format failures with your prediction:${typeCmd(RUN)}`,
+     `Press <strong>Check</strong>. The check also feeds <code>check_format</code> its own good and bad replies.`],
+   hint: `<code>check_format</code> must return an empty list for a good reply and at least one problem for: text that is not JSON, a JSON list, an unknown category, an unknown or missing priority. Count a reply as a format failure when its list is not empty.`,
+   check: String.raw`cf = ns.get("check_format")
+need(callable(cf), "Define {{check_format(text)}}. Type the code from the task under the {{# TODO 2}} comment.")
+probes = [('{"category": "bug", "priority": "low", "reason": "r"}', True, "a good reply"),
+          ('Sure! Here it is: {"category": "bug", "priority": "low"}', False, "JSON wrapped in a sentence"),
+          ('{"category": "bug", "prio', False, "a reply cut off in the middle"),
+          ('{"category": "sales", "priority": "low"}', False, "an unknown category"),
+          ('{"category": "bug", "priority": "urgent"}', False, "an unknown priority"),
+          ('{"category": "bug"}', False, "a missing priority"),
+          ('["bug", "low"]', False, "a JSON list instead of an object")]
+for text, good, what in probes:
+    got, _, err = traced(cf, text)
+    need(err is None, "{{check_format}} crashed on %s: {{%s}}." % (what, fmt_err(err) if err else ""))
+    need(isinstance(got, list), "{{check_format}} should return a list of problems (an empty list when the reply is fine). It returned %r." % (got,))
+    if good:
+        need(not got, "{{check_format}} returned %r for %s. A good reply should give an empty list." % (got, what))
+    else:
+        need(bool(got), "{{check_format}} returned an empty list for %s. It should report at least one problem." % what)
+R = ns["results"]
+want = sum(1 for c, r in R if cf(text_of(r)))
+need(ns.get("format_failures") == want, "{{format_failures}} is %r, but %d of the %d replies fail {{check_format}}. Add 1 for each reply that has problems." % (ns.get("format_failures"), want, len(R)))
+wrong = [c["ticket"] for c, r in R if not cf(text_of(r)) and not grade(text_of(r), c)]
+tail = (" The wrong label on {{%s}} passed it: a format check cannot tell a right answer from a wrong one. That is what the golden set is for." % wrong[0]) if wrong else ""
+ok("%d of %d replies failed the format check.%s" % (want, len(R), tail))` },
+
+ { title: "Read the failing traces", minutes: 3, stage: "investigate", mode: "guided_type", todo: TODO(3), solution: SOL(3), answer: "integration",
+   ctx: `<p>A failure can start in two places. The <strong>model output</strong>: Claude wrote the wrong thing, such as a wrong label or JSON wrapped in a sentence. Or the <strong>integration layer</strong>: your code sent or read the request badly, such as a limit set too low or a reply read from the wrong block. The fix is different, so find out which before you change anything.</p><p>The trace tells you. <code>stop_reason</code> says why Claude stopped. <code>end_turn</code> means it finished on its own. <code>max_tokens</code> means the reply hit the limit in your request and was cut off. Thinking tokens count toward <code>max_tokens</code> too, and <code>output_tokens</code> equals the limit when a reply is cut.</p>`,
+   steps: [`${where(3)}${typeBlock(S[3])}<ul class="explain"><li>The loop prints only the replies that failed the format check.</li><li>For each one it prints the <code>stop_reason</code>, the output tokens next to the limit, and the start of the text.</li></ul>`,
+     `Run it:${typeCmd(RUN)}Then open the <strong>Requests</strong> tab and find the request for the reports page ticket. Read <code>max_tokens</code> in the request and <code>stop_reason</code> and <code>usage</code> in the response.`,
+     `Answer the question below and press <strong>Check</strong>.`],
+   question: { type: "radio", legend: "The reports page ticket failed json.loads. Where does that failure come from?", options: [
+     ["prompt", "Model output: Claude wrote broken JSON. Add \"valid JSON only\" to the prompt"],
+     ["integration", "Integration layer: our MAX_TOKENS is too small, so the reply was cut off (stop_reason max_tokens)"],
+     ["parser", "The parser: json.loads is too strict. Use one that repairs broken JSON"],
+     ["prose", "Model output: Claude wrapped the JSON in a sentence"]] },
+   hint: `Read the TRACE lines for the reports page ticket. Is its <code>stop_reason</code> <code>end_turn</code> or <code>max_tokens</code>? Compare its output tokens with <code>max_tokens</code>.`,
+   check: String.raw`need(callable(ns.get("check_format")) and isinstance(ns.get("results"), list), "Keep the code of tasks 1 and 2. Task 3 reads {{results}} and {{check_format}}.")
+R = ns["results"]
+cut = [(c, r) for c, r in R if r.stop_reason == "max_tokens"]
+need(cut, "None of the golden replies was cut off. Keep {{MAX_TOKENS = 48}} at the top of main.py for now. Task 7 fixes it.")
+need("TRACE" in OUT and "stop_reason" in OUT, "Type the loop from the task under the {{# TODO 3}} comment and run it. It prints the {{stop_reason}} of each failing reply.")
+c, r = cut[0]
+need(ANSWER == "integration", "Not quite. Read the TRACE lines for the reports page ticket. What is its {{stop_reason}}, and how do its output tokens compare with {{max_tokens}}?")
+prose = [c2["ticket"] for c2, r2 in R if r2.stop_reason == "end_turn" and ns["check_format"](text_of(r2))]
+tail = (" The other failure, {{%s}}, ended with {{end_turn}}: Claude finished and wrapped the JSON in a sentence. That one is format drift in the model output." % prose[0]) if prose else ""
+ok("Right. The reply for {{%s}} used all %d output tokens and stopped with {{max_tokens}}. Our code cut it off. Claude did not write bad JSON.%s" % (c["ticket"], r.usage.output_tokens, tail))` },
+
+ { title: "Measure consistency", minutes: 3, stage: "investigate", mode: "guided_type", todo: TODO(4), solution: SOL(4), answer: "variation",
+   ctx: `<p>Some tickets are hard even for people. The docs list "ambiguous test cases where even humans would find it hard to reach an assessment consensus" as an edge case to test. On such a ticket a model can give different answers to the same request: <strong>inconsistent output</strong>.</p><p>Claude's sampling is not deterministic, so the same request can get a different reply. <code>claude-opus-5-5</code> does not accept <code>temperature</code>, and the migration guide notes that even <code>temperature=0</code> never guaranteed identical outputs on older models. So you measure it: send the same ticket several times and count how often the answers agree.</p><div class="note"><strong>Simulated behaviour.</strong> This simulator is deterministic. For this one ticket it alternates billing and account on purpose, so you see the effect every run.</div>`,
+   steps: [`${where(4)}${typeBlock(S[4])}<ul class="explain"><li>The loop sends the same request five times and keeps each category.</li><li><code>top</code> is the most common label. <code>consistency</code> is the share of runs that gave it.</li></ul>`,
+     `Run it and read the labels line:${typeCmd(RUN)}`,
+     `Answer the question below and press <strong>Check</strong>.`],
+   question: { type: "radio", legend: "The first run said billing. What does a single run hide?", options: [
+     ["fine", "Nothing. One run is enough, because the same request always gets the same answer"],
+     ["temperature", "That temperature is too high. Set temperature=0 to fix it"],
+     ["variation", "That the label changes from run to run: only 3 of 5 runs agree, so one run cannot show how stable the answer is"],
+     ["format", "That the JSON is invalid on some runs"]] },
+   hint: `Read the <code>labels</code> line. Do all five labels match? What would you have concluded from the first one alone?`,
+   check: String.raw`L = ns.get("labels")
+need(isinstance(L, list) and L, "There is no {{labels}} list yet. Type the code from the task under the {{# TODO 4}} comment.")
+amb = ns.get("AMBIGUOUS") or ""
+sent = [e for e in LOG if e["path"] == "/v1/messages" and amb and amb in user_text(e)]
+need(len(L) == 5 and len(sent) >= 5, "Send the ambiguous ticket 5 times and keep each category in {{labels}}. I saw %d request(s) and %d label(s)." % (len(sent), len(L)))
+need(all(x in ns["CATEGORIES"] for x in L), "Each label should be the {{category}} of one reply.")
+need(len(set(L)) > 1, "All 5 runs gave the same label. Use the ticket text from the task: the simulator varies the label for that ticket.")
+top = max(set(L), key=L.count)
+need(close(ns.get("consistency"), L.count(top) / len(L)), "{{consistency}} should be the share of runs that gave the most common label: %d of %d." % (L.count(top), len(L)))
+need(ANSWER == "variation", "Not quite. Read the labels line. Did all 5 runs agree? What would one run have told you?")
+ok("Only %d of 5 runs agreed (%s). One run would have shown a single label and hidden that. Keep ambiguous cases in your eval, measure them over several runs, and make the rule clear in the prompt with definitions or examples." % (L.count(top), ", ".join(L)))` },
+
+ { title: "Build and calibrate an LLM judge", minutes: 5, stage: "modify", mode: "guided_type", todo: TODO(5), solution: SOL(5), answer: "calibrate",
+   ctx: `<p>Exact match cannot grade the <code>reason</code> field: many sentences are fine. An <strong>LLM judge</strong> (Claude grading Claude's output with a rubric) can. The docs say LLM-based grading is fast, flexible and suits complex judgment, but: "Test to ensure reliability first, then scale." Their tips: a detailed, clear rubric; a specific output such as a score from 1 to 5; and a grader that reasons first. <code>claude-opus-5-5</code> has thinking on, so it can reason before it scores.</p><p>To test a judge, <strong>calibrate</strong> it: run it on items people already labelled, and measure how often its pass or fail matches theirs. Here people failed two reasons because they state facts the ticket never mentions (a hallucination).</p><div class="note"><strong>Simulated behaviour.</strong> With a vague rubric the simulated judge gives every reason a 5. With a rubric that says what fails, it checks the reason against the ticket. The docs' example also notes it is generally best to grade with a different model from the one that wrote the output. This lab keeps one model ID so all code matches.</div>`,
+   steps: [`${where(5)}${typeBlock(S[5])}<ul class="explain"><li><code>RUBRIC_DETAILED</code> says exactly what passes and what fails. <code>RUBRIC_VAGUE</code> does not.</li><li><code>HUMAN_LABELS</code> is a small human-labelled set: a ticket, a reason, and a person's verdict.</li><li><code>judge</code> puts the rubric, ticket and reason in tags and asks for JSON with a score.</li><li><code>judge_agreement</code> counts the items where the judge (score 4 or more is a pass) and the person agree.</li></ul>`,
+     `Run it:${typeCmd(RUN)}Compare the two agreement lines. In the <strong>Requests</strong> tab, open a judge request and read its reply.`,
+     `Answer the question below and press <strong>Check</strong>. The check also swaps in its own human labels to test <code>judge_agreement</code>.`],
+   question: { type: "radio", legend: "The vague rubric agreed with the humans on 50% of items. What should you do before you use a judge on 1,000 new replies?", options: [
+     ["scale", "Use it now. A judge is much faster than people, so volume makes up for the noise"],
+     ["average", "Average the judge's score with the exact-match grader"],
+     ["calibrate", "Fix the rubric and re-check it against the human labels. Trust the judge only once it agrees with them"],
+     ["highest", "Ask the judge three times and keep the highest score"]] },
+   hint: `<code>judge_agreement</code> adds 1 when <code>judge_pass == human_pass</code>, then divides by the number of items. A pass is a score of 4 or more. Keep the tags <code>&lt;rubric&gt;</code>, <code>&lt;ticket&gt;</code> and <code>&lt;reason&gt;</code>: the simulated judge reads them.`,
+   test: {
+     alt: [WITH(5, String.raw`# Task 5, another way
+RUBRIC_VAGUE = "Rate the reason from 1 to 5."
+RUBRIC_DETAILED = "Give 1 if the reason has any detail that is made up (not in the ticket). Give 5 if every detail comes from the ticket."
+HUMAN_LABELS = [
+    {"ticket": "I was charged twice for my May invoice.", "reason": "Duplicate charge on the May invoice.", "human": "pass"},
+    {"ticket": "I can't sign in since I changed my phone.", "reason": "The account was hacked last week.", "human": "fail"},
+    {"ticket": "The export button does nothing when I click it.", "reason": "The export button does not respond to clicks.", "human": "pass"},
+    {"ticket": "How do I change the colour theme?", "reason": "The customer is angry and wants a refund.", "human": "fail"},
+]
+
+
+def judge(ticket, reason, rubric):
+    msg = client.messages.create(
+        model="claude-opus-5-5",
+        max_tokens=2048,
+        messages=[{"role": "user", "content": f"<rubric>{rubric}</rubric>\n<ticket>{ticket}</ticket>\n<reason>{reason}</reason>\nAnswer with JSON: score (1-5) and reason."}],
+    )
+    return json.loads(get_text(msg))
+
+
+def judge_agreement(rubric):
+    hits = [(judge(h["ticket"], h["reason"], rubric)["score"] > 3) == (h["human"] == "pass") for h in HUMAN_LABELS]
+    return sum(hits) / len(hits)
+
+
+print(judge_agreement(RUBRIC_VAGUE), judge_agreement(RUBRIC_DETAILED))`)],
+     bad: [OPEN(5),
+       WITH(5, S[5].replace("same += judge_pass == human_pass", "same += judge_pass")),
+       WITH(5, S[5].replace('judge_pass = verdict["score"] >= 4', 'judge_pass = verdict["score"] >= 1')),
+       WITH(5, S[5].replace(String.raw`RUBRIC_DETAILED = (
+    "Score 5 if every fact in the reason is stated in the ticket. "
+    "Score 1 if the reason states any fact that is not in the ticket."
+)`, `RUBRIC_DETAILED = "Score 1 to 5. Be strict and careful."`))] },
+   check: String.raw`j, ag = ns.get("judge"), ns.get("judge_agreement")
+need(callable(j), "Define {{judge(ticket, reason, rubric)}}. Type the code from the task under the {{# TODO 5}} comment.")
+need(callable(ag), "Define {{judge_agreement(rubric)}}.")
+vague, detailed, H = ns.get("RUBRIC_VAGUE"), ns.get("RUBRIC_DETAILED"), ns.get("HUMAN_LABELS")
+need(isinstance(vague, str) and isinstance(detailed, str), "Define the two rubrics {{RUBRIC_VAGUE}} and {{RUBRIC_DETAILED}}.")
+need(isinstance(H, list) and H and all(isinstance(h, dict) and {"ticket", "reason", "human"} <= set(h) for h in H), "{{HUMAN_LABELS}} should be a list of dicts with {{ticket}}, {{reason}} and {{human}} ({{pass}} or {{fail}}).")
+need(scenarios.is_strict(detailed), "{{RUBRIC_DETAILED}} should say exactly what fails: a reason that states a fact that is not in the ticket. Use the rubric from the task.")
+v, lg, err = traced(j, "I forgot my password.", "The password was forgotten.", detailed)
+need(err is None, "{{judge}} stopped with an error: {{%s}}" % (fmt_err(err) if err else ""))
+need(lg, "{{judge}} sent no request. Call {{client.messages.create(...)}} inside it.")
+req, ut = lg[-1]["request"], user_text(lg[-1])
+need(detailed in ut and "<ticket>" in ut and "<reason>" in ut, "The judge prompt should hold the rubric, and the ticket and reason inside {{<ticket>}} and {{<reason>}} tags.")
+need(req.get("model") == MODEL and (req.get("max_tokens") or 0) >= 1024, "The judge request should use {{model=MODEL}} and {{max_tokens=1024}}.")
+need(isinstance(v, dict) and isinstance(v.get("score"), int) and 1 <= v["score"] <= 5, "{{judge}} should return the parsed JSON: a dict with an int {{score}} from 1 to 5. It returned %r." % (v,))
+def expected(rubric, items):
+    return sum((scenarios.judge_score(rubric, h["ticket"], h["reason"])[0] >= 4) == (h["human"] == "pass") for h in items) / float(len(items))
+got_v, _, e1 = traced(ag, vague)
+got_d, _, e2 = traced(ag, detailed)
+need(e1 is None and e2 is None, ("{{judge_agreement}} stopped with an error: {{%s}}" % fmt_err(e1 or e2)) if (e1 or e2) else "")
+ev, ed = expected(vague, H), expected(detailed, H)
+need(close(got_v, ev) and close(got_d, ed), "{{judge_agreement}} returned %r for the vague rubric and %r for the detailed one. It should return the share of items where the judge's pass (score 4 or more) matches the human label: %s and %s." % (got_v, got_d, ev, ed))
+MINE = [{"ticket": "My invoice shows the wrong amount.", "reason": "The invoice amount is wrong.", "human": "pass"},
+        {"ticket": "The app crashes on start.", "reason": "The app crashes when it starts.", "human": "pass"},
+        {"ticket": "Where can I download my data?", "reason": "The customer lost all their files in a fire.", "human": "fail"},
+        {"ticket": "I forgot my password.", "reason": "The password was forgotten.", "human": "pass"},
+        {"ticket": "Please close my account.", "reason": "The customer is moving to a rival company.", "human": "fail"}]
+ns["HUMAN_LABELS"] = MINE
+try:
+    m_v, _, e3 = traced(ag, vague)
+    m_d, _, e4 = traced(ag, detailed)
+finally:
+    ns["HUMAN_LABELS"] = H
+mv, md = expected(vague, MINE), expected(detailed, MINE)
+need(close(m_v, mv) and close(m_d, md), "With my own 5 human labels, {{judge_agreement}} returned %r and %r instead of %s and %s. Compute it from {{HUMAN_LABELS}}: count the items where the judge's pass equals the human's pass, then divide by the number of items." % (m_v, m_d, mv, md))
+need(ANSWER == "calibrate", "Not quite. The vague rubric agreed with people on only %d%% of items. Would you trust its scores on new replies?" % round(100 * ev))
+ok("The vague rubric agreed with the human labels on %d%% of items, the detailed one on %d%%. A judge earns trust only by matching people on labelled data. Re-check it whenever you change the rubric or the judge model." % (round(100 * ev), round(100 * ed)))` },
+
+ { title: "Add a regression test", minutes: 4, stage: ["modify", "make"], mode: "guided_type", todo: TODO(6), solution: SOL(6), answer: "regression",
+   ctx: `<p>The money-back ticket gets the wrong category. A teammate writes <code>PROMPT_V2</code> with two new rules. Does it help? A <strong>regression test</strong> answers that: run the old and new prompt over the same golden set, then block the change if the score drops <em>or if any case that passed before now fails</em>.</p><p>Why both? A new prompt can fix one case and break another, and the score stays the same. The same test protects you when you move to a new model release: run the golden set on both models before you switch, because behaviour can change even when your code does not.</p>`,
+   steps: [`${where(6)}${typeBlock(S[6])}<ul class="explain"><li><code>run_eval</code> grades every golden case with one prompt and returns a dict of ticket to pass or fail.</li><li><code>find_regressions</code> lists the tickets that passed before and fail now.</li><li><code>safe_to_ship</code> blocks the change if the score dropped or anything broke.</li></ul>`,
+     `Run it and read the last four lines:${typeCmd(RUN)}`,
+     `Answer the question below and press <strong>Check</strong>. The check also calls your functions with its own before and after results.`],
+   question: { type: "radio", legend: "v2 scored the same as v1. Why does the test say it is not safe to ship?", options: [
+     ["score", "Because 3 of 6 is below a 90% pass mark"],
+     ["flaky", "Because the simulator gave random answers this run"],
+     ["regression", "Because v2 broke the sign-in ticket that v1 got right. It also fixed the money-back ticket, so the score hid the break"],
+     ["tokens", "Because the longer prompt costs more tokens"]] },
+   hint: `Read the <code>fixed by v2</code> and <code>broken by v2</code> lines. <code>find_regressions</code> keeps a ticket only if <code>before[t]</code> is True and <code>after[t]</code> is False. <code>safe_to_ship</code> needs both conditions: the score did not drop (<code>&gt;=</code>), and nothing broke.`,
+   test: {
+     alt: [WITH(6, String.raw`# Task 6, another way
+PROMPT_V2 = PROMPT_V1 + " Refund requests and money back requests are billing. Anything that blocks a customer is high priority."
+
+
+def run_eval(prompt):
+    scores = {}
+    for case in GOLDEN:
+        reply = classify(case["ticket"], prompt=prompt)
+        scores[case["ticket"]] = grade_exact(get_text(reply), case)
+    return scores
+
+
+def find_regressions(before, after):
+    return sorted(t for t, passed in before.items() if passed and not after[t])
+
+
+def safe_to_ship(before, after):
+    if find_regressions(before, after):
+        return False
+    return sum(after.values()) * len(before) >= sum(before.values()) * len(after)
+
+
+v1, v2 = run_eval(PROMPT_V1), run_eval(PROMPT_V2)
+print(find_regressions(v1, v2), safe_to_ship(v1, v2))`)],
+     bad: [OPEN(6),
+       WITH(6, S[6].replace("return acc_after >= acc_before and not find_regressions(before, after)", "return acc_after >= acc_before")),
+       WITH(6, S[6].replace("return acc_after >= acc_before and not find_regressions(before, after)", "return acc_after > acc_before and not find_regressions(before, after)")),
+       WITH(6, S[6].replace("return [t for t in before if before[t] and not after.get(t)]", "return [t for t in after if after[t] and not before.get(t)]"))] },
+   check: String.raw`run_eval, fr, sts = ns.get("run_eval"), ns.get("find_regressions"), ns.get("safe_to_ship")
+need(callable(run_eval), "Define {{run_eval(prompt)}}. Type the code from the task under the {{# TODO 6}} comment.")
+need(callable(fr) and callable(sts), "Define {{find_regressions(before, after)}} and {{safe_to_ship(before, after)}}.")
+G = ns["GOLDEN"]
+v1, v2 = ns.get("v1"), ns.get("v2")
+tickets = set(c["ticket"] for c in G)
+need(isinstance(v1, dict) and isinstance(v2, dict) and set(v1) == tickets and set(v2) == tickets, "{{v1}} and {{v2}} should map every golden ticket to True or False: {{run_eval(PROMPT_V1)}} and {{run_eval(PROMPT_V2)}}.")
+k_sign, k_money = find(v1, "sign in"), find(v1, "money back")
+need(k_sign and k_money, "Keep all 6 golden cases from task 1.")
+need(v1[k_sign] and not v1[k_money] and not v2[k_sign] and v2[k_money], "With the prompts from the task, v1 should pass the sign-in ticket and fail the money-back ticket, and v2 the other way round. Check {{PROMPT_V2}} and {{run_eval}}.")
+cases = [({"a": True, "b": True, "c": False}, {"a": True, "b": False, "c": True}, ["b"], False, "the same score where b broke"),
+         ({"a": True, "b": False, "c": False}, {"a": True, "b": True, "c": False}, [], True, "a better score where nothing broke"),
+         ({"a": True, "b": True, "c": False}, {"a": True, "b": True, "c": False}, [], True, "exactly the same results"),
+         ({"a": True, "b": True, "c": True}, {"a": True, "b": False, "c": False}, ["b", "c"], False, "a lower score")]
+for before, after, want_r, want_s, what in cases:
+    r, _, e = traced(fr, dict(before), dict(after))
+    need(e is None and sorted(r or []) == want_r, "For %s, {{find_regressions}} returned %s. It should list the tickets that passed before and fail now: %r." % (what, repr(r) if e is None else fmt_err(e), want_r))
+    s, _, e = traced(sts, dict(before), dict(after))
+    need(e is None and bool(s) == want_s, "For %s, {{safe_to_ship}} returned %s. It should return %s." % (what, repr(s) if e is None else fmt_err(e), want_s))
+need(ANSWER == "regression", "Not quite. Read the {{fixed by v2}} and {{broken by v2}} lines. The same score, but is it the same tickets?")
+ok("v1 and v2 both passed %d of %d, yet v2 broke {{%s}}. A gate on the score alone would have shipped it. Run this test on every prompt change and before every model upgrade." % (sum(v1.values()), len(v1), k_sign))` },
+
+ { title: "Fix the cause and run the eval again", minutes: 4, stage: "make", mode: "guided_type", final: true, todo: TODO(7), solution: SOL(7), answer: "raise",
+   ctx: `<p>Back to the reports page ticket. Task 3 showed its reply was cut off by our own <code>MAX_TOKENS</code>, an integration-layer failure. The handling-stop-reasons page says: when a reply hits <code>max_tokens</code>, raise <code>max_tokens</code> or continue the response. The structured outputs page says the same for JSON: a cut reply "might be incomplete and not match your schema", so retry with a higher limit.</p><p>Fix the cause, not the symptom. Retrying the same request hits the same limit. A looser parser hides the cut and loses fields. So raise the limit, and add a guard: check <code>stop_reason</code> before you parse, so a cut reply can never be graded or used again. Then re-run the eval, and the regression test from task 6, to prove the fix worked and broke nothing.</p>`,
+   steps: [`${where(7)}${typeBlock(S[7])}<ul class="explain"><li><code>MAX_TOKENS = 1024</code> fixes the cause. <code>classify</code> reads it on every call.</li><li><code>classify_checked</code> raises an error for a reply that stopped at <code>max_tokens</code>, instead of returning half a reply.</li><li>The last lines re-run the golden set and reuse <code>find_regressions</code> to show what the fix broke: nothing.</li></ul>`,
+     `Run it:${typeCmd(RUN)}Read <strong>after the fix</strong> and <strong>still failing</strong>. Both failures left are model output, not integration.`,
+     `Answer the question below and press <strong>Finish lab</strong>. The check also sends a reply that is always cut off, to test your guard.`],
+   question: { type: "radio", legend: "Which change fixed the cause of the reports page failure?", options: [
+     ["retry", "Retrying the same request until json.loads works"],
+     ["repair", "A looser parser that closes the open brackets"],
+     ["raise", "Raising max_tokens, with a stop_reason check before parsing"],
+     ["shorter", "A shorter prompt, so the reply has more room"]] },
+   hint: `Set <code>MAX_TOKENS = 1024</code> under the TODO line. In <code>classify_checked</code>, check <code>resp.stop_reason == "max_tokens"</code> and raise an error, so a cut reply is never graded. <code>max_tokens</code> only limits the output, so a shorter prompt gives the reply no extra room.`,
+   test: {
+     alt: [WITH(7, String.raw`# Task 7, another way
+def classify_checked(ticket, prompt=PROMPT_V1):
+    resp = client.messages.create(
+        model=MODEL,
+        max_tokens=4096,
+        messages=[{"role": "user", "content": prompt + "\n\nTicket: " + ticket}],
+    )
+    if resp.stop_reason != "end_turn":
+        raise ValueError("incomplete reply: " + resp.stop_reason)
+    return resp
+
+
+fixed = {}
+for case in GOLDEN:
+    fixed[case["ticket"]] = grade_exact(get_text(classify_checked(case["ticket"])), case)
+print(fixed)`)],
+     bad: [OPEN(7),
+       WITH(7, S[7].replace("MAX_TOKENS = 1024   # the cut came from our code, not from Claude\n", "")),
+       WITH(7, S[7].replace(String.raw`    if resp.stop_reason == "max_tokens":
+        raise RuntimeError(f"Reply cut off at max_tokens={MAX_TOKENS}. Raise the limit.")
+`, "")),
+       WITH(7, String.raw`def classify_checked(ticket, prompt=PROMPT_V1):
+    for attempt in range(3):
+        resp = classify(ticket, prompt)
+        if resp.stop_reason != "max_tokens":
+            break
+    return resp
+
+
+fixed = {c["ticket"]: grade_exact(get_text(classify_checked(c["ticket"])), c) for c in GOLDEN}
+print(fixed)`),
+       WITH(7, String.raw`def classify_checked(ticket, prompt=PROMPT_V1):
+    resp = classify(ticket, prompt)
+    if resp.stop_reason == "max_tokens":
+        resp.content[-1].text += '"}'
+    return resp
+
+
+fixed = {c["ticket"]: grade_exact(get_text(classify_checked(c["ticket"])), c) for c in GOLDEN}
+print(fixed)`)] },
+   check: String.raw`cc = ns.get("classify_checked")
+need(callable(cc), "Define {{classify_checked(ticket)}}. Type the code from the task under the {{# TODO 7}} comment.")
+G = ns["GOLDEN"]
+fixed = ns.get("fixed")
+need(isinstance(fixed, dict) and set(fixed) == set(c["ticket"] for c in G), "{{fixed}} should map every golden ticket to True or False, graded with {{classify_checked}}.")
+k_bug = find(fixed, "reports page")
+need(k_bug, "Keep the reports page ticket in {{GOLDEN}}.")
+r, lg, e = traced(cc, scenarios.CUTOFF + " The reports page crashes again.")
+need(lg, "{{classify_checked}} sent no request. Call {{classify}} inside it.")
+need(e is not None, "{{classify_checked}} returned a reply that was cut off (stop_reason {{max_tokens}}). Check {{resp.stop_reason}} and raise an error instead, so the eval never grades half a reply.")
+r, lg, e = traced(cc, k_bug)
+need(e is None, "{{classify_checked}} still raises for the reports page ticket: {{%s}}. The reply is still cut off. Fix the cause: {{MAX_TOKENS = 1024}}." % (fmt_err(e) if e else ""))
+need(isinstance(r, Message) and r.stop_reason == "end_turn", "For the reports page ticket, {{classify_checked}} should return the Message, now complete with stop_reason {{end_turn}}.")
+need(lg and (lg[-1]["request"].get("max_tokens") or 0) >= 1024, "Use {{max_tokens}} of at least 1024.")
+need(fixed[k_bug] is True, "{{fixed}} says the reports page ticket still fails. Grade it again with the new limit.")
+v1 = ns.get("v1") or {}
+broke = [t for t in v1 if v1[t] and not fixed.get(t)]
+need(not broke, "The fix broke a ticket that passed with v1: {{%s}}. Grade {{fixed}} with {{PROMPT_V1}}, the prompt v1 used." % (broke[0] if broke else ""))
+need(not re.search(r"sk-ant-[A-Za-z0-9_-]{8,}", CODE), "Remove the API key from main.py. Set the environment variable ANTHROPIC_API_KEY instead.")
+need(not [n for n in ast.walk(ast.parse(CODE)) if isinstance(n, ast.keyword) and n.arg == "api_key"], "Remove {{api_key=...}} from the code. The SDK reads {{ANTHROPIC_API_KEY}} by itself, and a key in code can leak.")
+need(ANSWER == "raise", "Not quite. Which change touched the limit that cut the reply off? The other options leave {{max_tokens}} as it was.")
+still = [t for t in fixed if not fixed[t]]
+ok("The reports page ticket passes now: %d of %d, and the fix broke nothing. Still failing: %s. Those are model output: format drift (fix it with structured outputs) and a wrong label (fix it with a prompt revision that passes the regression test)." % (sum(1 for t in fixed if fixed[t]), len(fixed), ", ".join("{{%s}}" % t for t in still) or "nothing"))` }
+];
+
+const HONESTY = "Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.";
+
+const quiz = { items: [
+  { domain: "Eval, Testing, and Debugging", skill: "Evaluation Design",
+    q: "A team uses an LLM-as-judge to score the tone of support replies. On 200 replies that support leads labelled by hand, the judge's pass or fail matches the humans on 58% of them. The team wants to gate every release on the judge from next week.",
+    ask: "What should the team do first?",
+    options: [["scale", "Start gating now. The judge is far faster and cheaper than people, so volume makes up for the noise"],
+      ["calibrate", "Rewrite the rubric with specific pass and fail criteria, re-score the same labelled replies, and gate only once agreement with the humans is high"],
+      ["bigger", "Move the judge to a larger model tier and start gating, since a stronger model judges tone better"],
+      ["average", "Have the judge score each reply three times and gate on the average"]],
+    answer: "calibrate",
+    why: "The docs say LLM-based grading should be tested for reliability first, then scaled, and they recommend detailed, clear rubrics. 58% agreement means the judge does not yet measure what the leads mean by good tone, so a gate on it is close to a coin flip. <strong>Gating now</strong> ships that noise into every release: the docs do prefer many automated cases to a few hand-graded ones, but only with a grader you trust. <strong>A larger model</strong> may help, but without re-measuring against the labels nobody knows. <strong>Averaging three scores</strong> makes a miscalibrated judge more consistent, not more correct." },
+  { domain: "Eval, Testing, and Debugging", skill: "Evaluation Design",
+    q: "A ticket router's release pipeline runs a 400-case golden set and blocks a prompt change only if overall accuracy drops. Prompt v7 raised accuracy from 91% to 92% and shipped. A week later, refund tickets that v6 routed correctly started going to the wrong queue.",
+    ask: "Which change to the pipeline most directly prevents this?",
+    options: [["threshold", "Require at least 95% accuracy instead of \"no drop\""],
+      ["rerun", "Run the golden set twice and average the two accuracy numbers"],
+      ["judge", "Replace the exact-match grader with an LLM judge"],
+      ["percase", "Also compare results case by case, and block the change when any case that passed before now fails, until someone reviews it"]],
+    answer: "percase",
+    why: "A total score can rise while specific cases break: v7 fixed some cases and broke the refund ones, and the net was +1%. A per-case regression check catches exactly that. <strong>A higher threshold</strong> still looks at one number and can hide the same trade. <strong>Running twice</strong> only smooths noise in that number. <strong>An LLM judge</strong> is for qualities code cannot score. A category label is graded well by exact match, and a new grader adds no per-case comparison." },
+  { domain: "Eval, Testing, and Debugging", skill: "Failure-Mode Diagnosis",
+    q: "After a ticket summarizer moved to <code>claude-opus-5-5</code>, some requests fail with the error below. The team thinks Claude is returning bad output and wants to add a retry.",
+    code: `resp = client.messages.create(
+    model="claude-opus-5-5",
+    max_tokens=1024,
+    messages=[{"role": "user", "content": prompt}],
+)
+summary = resp.content[0].text
+
+AttributeError: 'ThinkingBlock' object has no attribute 'text'`,
+    ask: "Where is the defect, and what is the best fix?",
+    options: [["integration", "In the integration layer: the code assumes the first block is text. Read the text blocks by their type, for example with a get_text helper"],
+      ["retry", "In the model output: retry the call until content[0] is a text block"],
+      ["prompt", "In the model output: add \"Reply with text only, no thinking\" to the prompt"],
+      ["tokens", "In the token limit: raise max_tokens to 4096 so the text block fits"]],
+    answer: "integration",
+    why: "The error shows a thinking block at position 0. Thinking is always on for Claude Opus 5.5, and a reply can start with a thinking block, so <code>content[0].text</code> is a bug in the code that reads the reply, not bad model output. Reading blocks by type fixes the cause. <strong>A retry</strong> hides it, costs extra calls and still fails at random. <strong>A prompt line</strong> cannot turn thinking off on this model. <strong>max_tokens</strong> is not the problem: the code read the wrong block of a reply that has a text block after it." },
+  { domain: "Eval, Testing, and Debugging", skill: "Failure-Mode Diagnosis",
+    q: "An extraction service parses Claude's JSON. About 5% of long contracts fail with <code>JSONDecodeError</code>. One failing trace shows <code>stop_reason: \"max_tokens\"</code> and <code>output_tokens: 300</code>, the request had <code>max_tokens=300</code>, and the text ends in the middle of a string.",
+    ask: "Which change addresses the cause?",
+    options: [["retry", "Retry the same request up to three times when json.loads fails"],
+      ["repair", "Use a lenient parser that closes open strings and brackets so the partial JSON loads"],
+      ["raise", "Raise max_tokens for this call, and check stop_reason before parsing so a cut reply is never parsed"],
+      ["prompt", "Add \"Return valid JSON only\" to the prompt"]],
+    answer: "raise",
+    why: "<code>output_tokens</code> equals <code>max_tokens</code> and <code>stop_reason</code> is <code>max_tokens</code>: the limit the code set cut the reply off. The handling-stop-reasons page says to raise <code>max_tokens</code> or continue the response, and the structured outputs page says a cut reply might not match your schema. <strong>Retrying</strong> with the same limit hits the same cap on long inputs. <strong>A lenient parser</strong> hides the cut and silently drops the fields that were never written. <strong>A prompt line</strong> does not change the limit: the JSON was fine until it was cut." },
+  { domain: "Eval, Testing, and Debugging", skill: "Failure-Mode Diagnosis",
+    q: "Support leads say the same ambiguous ticket lands in billing on some days and in account on others. You send it 10 times with an identical request to <code>claude-opus-5-5</code>: billing 6 times, account 4 times. A teammate suggests adding <code>temperature=0</code>.",
+    ask: "What is the best next step?",
+    options: [["temperature", "Add temperature=0 to the request so the output becomes deterministic"],
+      ["define", "Add clear category definitions and a tie-break rule (or examples) to the prompt, then re-measure agreement over repeated runs and keep the ticket in the eval"],
+      ["cache", "Cache the first answer for each ticket text so users always see the same category"],
+      ["model", "Switch to another model tier, since this one is inconsistent"]],
+    answer: "define",
+    why: "This is inconsistent output on an input the prompt leaves open. The increase-consistency page recommends a precisely defined output and constraining with examples. A definition and a tie-break rule remove the ambiguity, and repeated runs show whether it worked. <strong>temperature</strong> is not accepted on Claude Opus 5.5 (the migration guide says to omit it), and the guide notes that temperature 0 never guaranteed identical outputs anyway. <strong>Caching</strong> hides the symptom for one exact text and does nothing for the next ticket worded a little differently. <strong>Switching models</strong> without an eval is a guess and can change other behaviour too." }
+] };
+
+createLab({
+  id: "eval-debugging", rootPath: "../", title: "Test and debug a Claude feature", mainFile: "main.py", folder: "eval-lab", cwd: "~/eval-lab",
+  start: START, tasks, quiz, honesty: HONESTY, honestyShort: "Simulated Claude, no API key",
+  files: { "scenarios.py": { url: "./scenarios.py" } },
+  readme: `# Eval and debugging lab\n\nYour code lives in main.py. Run it in the terminal with:\n\n    python main.py\n\nExam domain: Eval, Testing, and Debugging (10%).\n\nTasks 1 and 2: predict, then type and run a golden-set eval and format checks.\nTasks 3 and 4: investigate failing traces and inconsistent output.\nTasks 5 to 7: modify and make. A calibrated LLM judge, a regression test, and a fix at the cause.\n\n## Honesty note\n\n${HONESTY}\n\nThe simulator is staged to be imperfect on purpose (see scenarios.py).\nReal Claude makes mistakes like these, but not on these exact tickets.\n\n## Runtime\n\nThe real anthropic SDK runs in this tab on Pyodide.\nThe simulator replaces the network. scenarios.py (read only) shows what it does.\nEvery request and reply shows in the Requests tab.\n\n## Terminal commands\n\n    python main.py   run your file\n    ls, cat <file>   look at the files\n    clear            clear the screen\n    help             list every command\n`,
+  inspector: { title: "Requests" },
+  words: ["anthropic", "messages", "create", "content", "stop_reason", "max_tokens", "output_tokens", "usage", "get_text", "classify", "classify_checked", "GOLDEN", "grade_exact", "results", "accuracy", "check_format", "format_failures", "CATEGORIES", "PRIORITIES", "PROMPT_V1", "PROMPT_V2", "MAX_TOKENS", "AMBIGUOUS", "labels", "consistency", "RUBRIC_VAGUE", "RUBRIC_DETAILED", "HUMAN_LABELS", "judge", "judge_agreement", "verdict", "run_eval", "find_regressions", "safe_to_ship", "fixed", "json", "loads", "JSONDecodeError", "RuntimeError", "isinstance"],
+  setup: async (rt, { fetchText }) => {
+    await rt.runPythonAsync("import scenarios");   // scenarios.py was written into Pyodide's folder. Importing it registers the simulator scenario.
+    await rt.runPythonAsync(await fetchText("./lab_check.py"));
+  },
+  finish: {
+    completeTitle: "You can now test and debug a Claude feature",
+    completeLead: "You built an eval for a real SDK classifier, read its failures from traces, checked a judge against people, and fixed a failure at its cause.",
+    built: [
+      'A golden set with an exact-match grader and an accuracy score',
+      'Behavioural format checks that need no expected answer',
+      'A trace reading that tells an integration failure (<code>max_tokens</code>) from model output',
+      'A consistency measure over repeated runs of an ambiguous ticket',
+      'An LLM judge with a rubric, calibrated against human labels',
+      'A regression test that blocks a prompt change when any passing case breaks',
+      'A fix at the cause: a higher <code>max_tokens</code> and a <code>stop_reason</code> guard, proved by re-running the eval'],
+    local: ["pip install anthropic", 'export ANTHROPIC_API_KEY="your-key"', '$env:ANTHROPIC_API_KEY = "your-key"', "python main.py"],
+    localNote: "Use Python 3.10 or newer. The first key command is for macOS and Linux, the second for Windows PowerShell. Never put the key in the code. Real calls cost a little money. Real Claude will pass and fail different tickets than the simulator, which stages its mistakes. That is the point of an eval: run it and see.",
+    links: [[DOCS.evals, "Define success criteria and build evaluations", "Golden answers, code, human and LLM grading, rubrics."],
+      [DOCS.stop, "Handling stop reasons", "What max_tokens, end_turn and the others mean."],
+      [DOCS.consistency, "Increase output consistency", "Formats, examples and structured outputs."],
+      [DOCS.hallucinations, "Reduce hallucinations", "Grounding, citations and best-of-N checks."],
+      [DOCS.structured, "Structured outputs", "Schema-valid JSON, and when a reply can still break it."],
+      [DOCS.migration, "Claude Opus 5.5 migration guide", "Sampling parameters, thinking, and re-testing on a new model."]],
+    forRealApi: code => code
+  }
+});
+</script>
+</body>
+</html>

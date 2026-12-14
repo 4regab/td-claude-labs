@@ -13,7 +13,7 @@ page.on("request", r => LOCAL(r.url()) ? r.continue() : r.abort("blockedbyclient
 await page.goto(BASE + "/tools/test/boot.html");
 await page.waitForFunction(() => window.__ready);
 await page.evaluate(w => window.__boot({ worker: w }), worker);
-const files = { "test_claude_sim.py": fs.readFileSync(path.join(tests, "test_claude_sim.py"), "utf8"), "run_tests.py": fs.readFileSync(path.join(tests, "run_tests.py"), "utf8") };
+const files = { "test_claude_sim.py": fs.readFileSync(path.join(tests, "test_claude_sim.py"), "utf8"), "test_cache_effort_batches.py": fs.readFileSync(path.join(tests, "test_cache_effort_batches.py"), "utf8"), "run_tests.py": fs.readFileSync(path.join(tests, "run_tests.py"), "utf8") };
 const out = await page.evaluate(async files => {
   const lines = [];
   await rt.runPythonAsync("import os; os.makedirs('/home/pyodide/sim_tests', exist_ok=True)");

@@ -12,6 +12,9 @@ Every lab follows PRIMM over 7 tasks: predict and run (guided typing), investiga
 | Build an agent loop by hand | `agent-loop/` | Agents and Workflows, 17% | ready |
 | Structured output you can trust | `structured-output/` | Prompt and Context Engineering, 15% | ready |
 | Build your first MCP server with Python | `mcp-server/` | Tools and MCP, 10% | ready |
+| Cut the cost of a Claude app | `model-cost/` | Model Selection and Optimization, 12% | ready |
+| Test and debug a Claude feature | `eval-debugging/` | Eval, Testing, and Debugging, 10% | ready |
+| Defend an agent against prompt injection | `security-guardrails/` | Security and Safety, 8% | ready |
 
 ## Run it
 Serve the repo root over http and open the landing page. The new labs use an ES module, which browsers do not load from `file://`.
@@ -24,6 +27,7 @@ Then open http://localhost:8000/. (`mcp-server/index.html` also works from `file
 ## What is in the repo
 - `index.html`: the landing page. One card per lab. A card's `data-status` attribute (`soon` or `ready`) switches its badge and link.
 - `LABS.md`: the contract for building a lab. It starts with the simulator API.
+- `EXAM-MAP.md`: which lab task or exam-practice question covers each objective in the CCDV-F exam guide, and the gaps that remain.
 - `mcp-server/`: the finished MCP lab (real `fastmcp` on Pyodide). Its own README explains it.
 - `shared/claude_sim/`: a Claude Messages API simulator for the Claude labs (see below).
 - `shared/pyodide-boot.js`: the loader every Claude lab uses (Pyodide 0.29.3, progress, `anthropic` install, simulator, a runner for the learner's file).
@@ -38,8 +42,8 @@ The Claude labs use the **real `anthropic` Python SDK 2.20.0**, installed with m
 - The default answer is a deterministic echo. Each lab registers its own behaviour with `claude_sim.register(name, handler)` in its `scenarios.py`.
 - Token counts are approximate: one token per 4 characters.
 - Every request and response is logged and sent to the page, for the labs' "Requests" tab.
-- Not simulated: streaming, batches, files, caching effects. Two known differences from the real API are listed in `LABS.md`.
-- Tests: `shared/claude_sim/tests/` (59 tests, run in CPython and in Pyodide; output saved in `pyodide-test-output.txt`). Run `python shared/claude_sim/tests/run_tests.py` after `pip install anthropic==2.20.0`.
+- Also simulated: prompt caching (breakpoints, cache writes and reads in `usage`, 5-minute and 1-hour TTLs), effort levels, and Message Batches (create, poll, results by `custom_id`). Not simulated: streaming and files. Two known differences from the real API are listed in `LABS.md`.
+- Tests: `shared/claude_sim/tests/` (85 tests, run in CPython and in Pyodide; output saved in `pyodide-test-output.txt`). Run `python shared/claude_sim/tests/run_tests.py` after `pip install anthropic==2.20.0`.
 
 ## Versions and facts (checked while building)
 - Model IDs and stop reasons from the Claude API docs (platform.claude.com/docs): `end_turn`, `max_tokens`, `stop_sequence`, `tool_use`, `pause_turn`, `refusal`, `model_context_window_exceeded`. Current models: `claude-fable-5-2`, `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`.

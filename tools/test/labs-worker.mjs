@@ -6,7 +6,7 @@
  */
 import { launch, BASE, sleep, LOCAL } from "./lib.mjs";
 const args = process.argv.slice(2).filter(a => !a.startsWith("--"));
-const labs = args.length ? args : ["messages-api", "agent-loop", "structured-output", "mcp-server"];
+const labs = args.length ? args : ["messages-api", "agent-loop", "structured-output", "mcp-server", "model-cost", "eval-debugging", "security-guardrails"];
 const q = process.argv.includes("--page-thread") ? "?worker=0" : "";
 let fails = 0;
 const ok = (c, label, extra = "") => { if (!c) fails++; console.log((c ? "PASS " : "FAIL ") + label + (extra ? "  -> " + extra : "")); };

@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<title>Cut the cost of a Claude app | Tutorials Dojo</title>
+<meta name="description" content="Measure what a Claude request costs, then cut it with prompt caching, Message Batches and the right model tier and effort. Runs in your browser, no API key needed.">
+<link rel="icon" type="image/png" sizes="32x32" href="../shared/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="../shared/brand/apple-touch-icon.png">
+<link rel="preload" href="../shared/brand/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/lab-ui/tokens.css">
+<link rel="stylesheet" href="../shared/lab-ui/lab.css">
+</head>
+<body>
+<noscript>This lab needs JavaScript. It runs Python in your browser.</noscript>
+<script type="module">
+import { createLab, typeBlock, typeCmd, copyCmd, link, esc } from "../shared/lab-ui/lab.js";
+
+/* ======================= lab content ======================= */
+const START = String.raw`import anthropic
+from review_data import RULES, TOOLS, POLICIES, QUESTIONS, TICKET_SYSTEM, LABELLED_TICKETS
+
+MODEL = "claude-opus-5-5"
+
+# On your own machine this reads the ANTHROPIC_API_KEY environment variable.
+client = anthropic.Anthropic()
+
+
+def get_text(message):
+    """Join the text of every text block. Skip thinking and tool_use blocks."""
+    return "".join(block.text for block in message.content if block.type == "text")
+`;
+const S = {};
+/* tasks 1 and 2: Predict and Run */
+S[1] = String.raw`# Task 1: send one review request and price it
+# US dollars per million tokens (MTok), from the pricing page.
+# Haiku 5.5: these prices are for prompts up to 100,000 tokens.
+PRICES = {
+    "claude-opus-5-5": {"input": 4.00, "output": 20.00},
+    "claude-haiku-5-5": {"input": 0.10, "output": 0.50},
+}
+
+
+def cost(usage, model=MODEL):
+    """Dollar cost of one request without caching."""
+    p = PRICES[model]
+    return (usage.input_tokens * p["input"] + usage.output_tokens * p["output"]) / 1_000_000
+
+
+first = client.messages.create(
+    model=MODEL,
+    max_tokens=1024,
+    tools=TOOLS,
+    system=RULES + "\n\n" + POLICIES["acme"],
+    messages=[{"role": "user", "content": "Can Acme cancel the contract early?"}],
+)
+print("Answer:", get_text(first))
+print("Input tokens:", first.usage.input_tokens, "| output tokens:", first.usage.output_tokens)
+print("Input cost:  $%.6f" % (first.usage.input_tokens * PRICES[MODEL]["input"] / 1_000_000))
+print("Output cost: $%.6f" % (first.usage.output_tokens * PRICES[MODEL]["output"] / 1_000_000))
+print("Total cost:  $%.6f" % cost(first.usage))`;
+S[2] = String.raw`# Task 2: cache the rules with one breakpoint
+CACHED_SYSTEM = [
+    {"type": "text", "text": RULES, "cache_control": {"type": "ephemeral"}},
+    {"type": "text", "text": POLICIES["acme"]},
+]
+
+
+def show(label, message):
+    u = message.usage
+    print(label, "| write:", u.cache_creation_input_tokens, "| read:", u.cache_read_input_tokens, "| uncached:", u.input_tokens)
+
+
+q1 = client.messages.create(
+    model=MODEL,
+    max_tokens=1024,
+    tools=TOOLS,
+    system=CACHED_SYSTEM,
+    messages=[{"role": "user", "content": "Can Acme cancel the contract early?"}],
+)
+show("q1", q1)
+q2 = client.messages.create(
+    model=MODEL,
+    max_tokens=1024,
+    tools=TOOLS,
+    system=CACHED_SYSTEM,
+    messages=[{"role": "user", "content": "Who owns the data Acme uploads?"}],
+)
+show("q2", q2)`;
+/* tasks 3 and 4: Investigate */
+S[3] = String.raw`# Task 3: investigate a breakpoint on the question
+def ask_v1(customer, question):
+    """Version 1 of the service: the task 1 request with one breakpoint, on the question."""
+    return client.messages.create(
+        model=MODEL,
+        max_tokens=1024,
+        tools=TOOLS,
+        system=RULES + "\n\n" + POLICIES[customer],
+        messages=[{"role": "user", "content": [
+            {"type": "text", "text": question, "cache_control": {"type": "ephemeral"}},
+        ]}],
+    )
+
+
+for question in QUESTIONS[:3]:
+    show("v1", ask_v1("initech", question))`;
+S[4] = String.raw`# Task 4: investigate layered breakpoints
+EPHEMERAL = {"type": "ephemeral"}
+
+
+def ask(customer, question):
+    """Breakpoint 1 after the rules (the same for every customer), breakpoint 2 after the customer's policy."""
+    return client.messages.create(
+        model=MODEL,
+        max_tokens=1024,
+        tools=TOOLS,
+        system=[
+            {"type": "text", "text": RULES, "cache_control": EPHEMERAL},
+            {"type": "text", "text": POLICIES[customer], "cache_control": EPHEMERAL},
+        ],
+        messages=[{"role": "user", "content": question}],
+    )
+
+
+show("globex 1", ask("globex", "Can Globex cancel the contract early?"))
+show("globex 2", ask("globex", "Who owns the data Globex uploads?"))
+show("initech", ask("initech", "Can Initech cancel the contract early?"))`;
+/* tasks 5 to 7: Modify and Make (guided typing too; the checks judge behaviour, so other correct code also passes) */
+S[5] = String.raw`# Task 5: price cache writes and reads
+CACHE_WRITE = 1.25   # a 5-minute cache write costs 1.25 x the base input price
+CACHE_READ = {"claude-opus-5-5": 0.05, "claude-haiku-5-5": 0.10}   # a cache read: this x the base input price
+
+
+def cost_cached(usage, model=MODEL):
+    """Dollar cost of one request, with cache writes and reads at their own prices."""
+    p = PRICES[model]
+    dollars = usage.input_tokens * p["input"]
+    dollars += usage.cache_creation_input_tokens * p["input"] * CACHE_WRITE
+    dollars += usage.cache_read_input_tokens * p["input"] * CACHE_READ[model]
+    dollars += usage.output_tokens * p["output"]
+    return dollars / 1_000_000
+
+
+def cost_uncached(usage, model=MODEL):
+    """The same request with no caching: every input token at the base price."""
+    p = PRICES[model]
+    all_input = usage.input_tokens + usage.cache_creation_input_tokens + usage.cache_read_input_tokens
+    return (all_input * p["input"] + usage.output_tokens * p["output"]) / 1_000_000
+
+
+day = [ask("umbrella", question) for question in QUESTIONS]
+with_cache = sum(cost_cached(r.usage) for r in day)
+without_cache = sum(cost_uncached(r.usage) for r in day)
+print("10 questions with caching:    $%.6f" % with_cache)
+print("10 questions without caching: $%.6f" % without_cache)
+print("Saving: %.0f%%" % (100 * (1 - with_cache / without_cache)))`;
+S[6] = String.raw`# Task 6: run the nightly risk reports as a Message Batch
+import time
+
+requests = []
+for customer in ["acme", "globex", "initech", "umbrella"]:
+    requests.append({
+        "custom_id": "report-" + customer,
+        "params": {
+            "model": MODEL,
+            "max_tokens": 1024,
+            "system": RULES + "\n\n" + POLICIES[customer],
+            "messages": [{"role": "user", "content": "Write the nightly risk report."}],
+        },
+    })
+# Copied from an old script. Claude Opus 5.5 does not accept temperature.
+requests.append({
+    "custom_id": "report-legacy",
+    "params": {
+        "model": MODEL,
+        "max_tokens": 1024,
+        "temperature": 0.2,
+        "messages": [{"role": "user", "content": "Write the nightly risk report."}],
+    },
+})
+
+batch = client.messages.batches.create(requests=requests)
+while batch.processing_status != "ended":
+    time.sleep(60)
+    batch = client.messages.batches.retrieve(batch.id)
+print("Request counts:", batch.request_counts)
+
+reports, errored, order, batch_cost = {}, [], [], 0.0
+for item in client.messages.batches.results(batch.id):
+    order.append(item.custom_id)
+    if item.result.type == "succeeded":
+        reports[item.custom_id] = get_text(item.result.message)
+        batch_cost += cost(item.result.message.usage) * 0.5
+    else:
+        errored.append(item.custom_id)
+print("Results came back in this order:", order)
+print("Errored:", errored)
+print(reports["report-globex"])
+print("Batch cost: $%.6f, half the standard price" % batch_cost)`;
+S[7] = String.raw`# Task 7: pick a model tier and effort for ticket triage
+MONTHLY_TICKETS = 2_000_000
+BUDGET = 100.00       # US dollars a month
+MIN_ACCURACY = 0.95
+
+
+def triage_eval(model, effort):
+    """Label every ticket in LABELLED_TICKETS. Return (accuracy, dollars per ticket)."""
+    right, dollars = 0, 0.0
+    for ticket, label in LABELLED_TICKETS:
+        r = client.messages.create(
+            model=model,
+            max_tokens=1024,
+            system=TICKET_SYSTEM,
+            messages=[{"role": "user", "content": ticket}],
+            output_config={"effort": effort},
+        )
+        if get_text(r).strip().lower() == label:
+            right += 1
+        dollars += cost(r.usage, model)
+    return right / len(LABELLED_TICKETS), dollars / len(LABELLED_TICKETS)
+
+
+for model, effort in [("claude-opus-5-5", "medium"), ("claude-haiku-5-5", "low")]:
+    accuracy, per_ticket = triage_eval(model, effort)
+    monthly = per_ticket * MONTHLY_TICKETS
+    meets = accuracy >= MIN_ACCURACY and monthly <= BUDGET
+    print(model, effort, "| accuracy: %.0f%%" % (accuracy * 100), "| per month: $%.2f" % monthly, "| meets both:", meets)`;
+
+const TODO = n => `# TODO ${n}: ${["", "send one review request and price it", "cache the rules with one breakpoint", "investigate a breakpoint on the question", "investigate layered breakpoints", "price cache writes and reads", "run the nightly reports as a batch", "pick a model tier and effort"][n]}`;
+const SOL = n => { let s = START; for (let k = 1; k <= n; k++) s += "\n\n" + S[k] + "\n"; return s; };
+/* main.py after task n-1 and the TODO line (a test.bad file: the task opened, nothing typed yet) */
+const OPEN = n => SOL(n - 1).replace(/\s*$/, "") + "\n\n\n" + TODO(n) + "\n";
+const WITH = (n, code) => SOL(n - 1) + "\n\n" + code + "\n";   /* a test file: the file after task n-1 plus other code for task n */
+
+/* The copy people download runs on a real machine. review_data.py is a side file of this lab, so the download puts its
+   text in place of the import line when it could be loaded. Otherwise the import stays (see localNote). */
+let DATA_PY = null;
+try { fetch("./review_data.py").then(r => (r.ok ? r.text() : null)).then(t => { DATA_PY = t; }).catch(() => {}); } catch (e) { /* no fetch */ }
+const forRealApi = code => {
+  if (!DATA_PY) return code;
+  return code.replace(/^from review_data import .*$/m, "# ---- review_data.py (sample data from the lab) ----\n" + DATA_PY.trim() + "\n# ---- end of review_data.py ----");
+};
+const RUN = "python main.py";
+const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the orange flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
+const SIMNOTE = `<div class="note"><strong>Simulated numbers.</strong> The simulator counts one token per 4 characters and adds a made-up thinking cost. Real token counts differ (Claude Opus 4.7 and later Opus models use a newer tokenizer). The cache rules, the prices and the relative effect are real. Every <code>python main.py</code> starts with an empty cache.</div>`;
+
+const tasks = [
+ { title: "Price one review request", minutes: 3, stage: ["predict", "run"], mode: "guided_type", todo: TODO(1), solution: SOL(1),
+   ctx: `<p>This lab covers the exam domain <strong>Model Selection and Optimization (12%)</strong>. You run ClauseCheck, a made-up contract review service. Every request sends the same review rules and tool definitions, then one customer's policy document, then the user's question. You price it, cut the cost with prompt caching and Message Batches, and pick a model tier and effort for a high-volume job.</p><p>A request's <code>usage</code> says what you pay for. <code>input_tokens</code> is everything you sent. <code>output_tokens</code> is everything Claude wrote, thinking included. On <code>claude-opus-5-5</code> input costs $4 and output $20 per million tokens (MTok). On <code>claude-haiku-5-5</code> it is $0.10 and $0.50 (for prompts up to 100,000 tokens).</p>${SIMNOTE}<div class="note"><strong>No API key needed.</strong> Answers come from a built-in Claude simulator. The same code runs against the real API with a key. Open the read-only <code>review_data.py</code> tab to see the rules, the tool and the policies.</div>`,
+   predict: { type: "radio", legend: "Output tokens cost 5 times as much as input tokens. Which part of this request will cost the most?",
+     options: [["output", "The output: Claude's answer and its thinking"], ["input", "The input: mostly the rules and tool definitions"], ["question", "The user's question"], ["even", "Input and output cost about the same"]],
+     answer: "input",
+     explain: "The input wins by far. The answer is short, but the rules, the tool definition and the policy are well over a thousand tokens, and you send them again on every request. Find the biggest cost driver in <code>usage</code> before you optimise. Here it is the repeated prefix, which is exactly what prompt caching is for." },
+   steps: [`${where(1)}${typeBlock(S[1])}<ul class="explain"><li><code>PRICES</code> holds the base prices per million tokens.</li><li><code>cost</code> multiplies each token count by its price and divides by one million.</li><li>The system prompt is the rules plus Acme's policy. <code>tools=TOOLS</code> sends the tool definition.</li></ul>`,
+     `In the terminal, type this and press Enter:${typeCmd(RUN)}Compare the input cost and the output cost with your prediction. Open the <strong>Requests</strong> tab to see the request JSON.`,
+     `Press <strong>Check</strong>.`],
+   hint: `Run <code>python main.py</code>. The request needs <code>tools=TOOLS</code>, the rules and the policy in <code>system</code>, and <code>max_tokens=1024</code>. <code>cost</code> divides by 1,000,000 because prices are per million tokens.`,
+   check: String.raw`need(isinstance(ns.get("first"), Message), "There is no {{first}} reply yet. Type the code from the task under the {{# TODO 1}} comment in main.py.")
+first = ns["first"]
+req = req_of(first)
+need(req.get("model") == MODEL, "Use {{model=MODEL}} ({{claude-opus-5-5}}).")
+need((req.get("max_tokens") or 0) >= 1024, "Use {{max_tokens=1024}}. Thinking counts toward max_tokens.")
+need(req.get("tools"), "Send the tool definitions: {{tools=TOOLS}}.")
+need(RULES in sys_text(req) and "Customer: Acme" in sys_text(req), "The system prompt should be the rules plus Acme's policy: {{system=RULES + \"\\n\\n\" + POLICIES[\"acme\"]}}.")
+P = ns.get("PRICES")
+need(isinstance(P, dict) and MODEL in P and HAIKU in P, "Define {{PRICES}} with an entry for {{claude-opus-5-5}} and one for {{claude-haiku-5-5}}.")
+need(close(P[MODEL].get("input"), 4) and close(P[MODEL].get("output"), 20), "Opus 5.5 costs $4 per million input tokens and $20 per million output tokens.")
+need(close(P[HAIKU].get("input"), 0.10) and close(P[HAIKU].get("output"), 0.50), "Haiku 5.5 costs $0.10 per million input tokens and $0.50 per million output tokens.")
+cost = ns.get("cost")
+need(callable(cost), "Define the function {{cost(usage, model=MODEL)}}.")
+a, err = call(cost, U(1_000_000, 0))
+need(err is None, "{{cost}} stopped with an error: {{%s}}" % (fmt_err(err) if err else ""))
+need(close(a, 4.0), "For 1,000,000 input tokens on Opus 5.5, {{cost}} returned %r. It should be 4.0 dollars. Divide by 1,000,000: prices are per million tokens." % a)
+b, _ = call(cost, U(0, 1_000_000))
+need(close(b, 20.0), "For 1,000,000 output tokens on Opus 5.5, {{cost}} returned %r. It should be 20.0. Price output tokens at the output price." % b)
+h, err = call(cost, U(1_000_000, 1_000_000), HAIKU)
+need(close(h, 0.60), "{{cost(usage, \"claude-haiku-5-5\")}} returned %r for a million input and a million output tokens. It should be 0.60: use the prices of the model you pass." % h)
+u = first.usage
+pin, pout = u.input_tokens * 4 / 1e6, u.output_tokens * 20 / 1e6
+need(close(cost(u), pin + pout), "{{cost(first.usage)}} does not match the token counts and prices.")
+ok("Input: %d tokens, $%.6f. Output: %d tokens, $%.6f (%d of them thinking). The input is %d%% of the cost, and most of it is the rules and tool definition you send on every request." % (u.input_tokens, pin, u.output_tokens, pout, u.output_tokens_details.thinking_tokens, round(100 * pin / (pin + pout))))` },
+
+ { title: "Cache the rules with one breakpoint", minutes: 3, stage: ["predict", "run"], mode: "guided_type", todo: TODO(2), solution: SOL(2),
+   ctx: `<p>Prompt caching stores a <em>prefix</em> of your prompt so the next request can read it instead of paying for it again. The prefix is built in a fixed order: <code>tools</code>, then <code>system</code>, then <code>messages</code>. Mark the end of the part you want cached with <code>"cache_control": {"type": "ephemeral"}</code> on a block. That mark is a <em>breakpoint</em>. Everything up to and including that block is cached.</p><p>The first request <em>writes</em> the cache (5-minute lifetime, 1.25 times the input price). A later request with the identical prefix <em>reads</em> it (0.05 times the input price on Opus 5.5). <code>usage</code> then splits the input into three numbers: <code>cache_creation_input_tokens</code> (written), <code>cache_read_input_tokens</code> (read) and <code>input_tokens</code> (only the tokens after the last breakpoint). The prefix must be at least 512 tokens on Opus 5.5, Sonnet 5.5 and Haiku 5.5, or nothing is cached and there is no error (both cache numbers are 0).</p><p>To put a breakpoint in the system prompt, send <code>system</code> as a list of text blocks.</p>`,
+   predict: { type: "radio", legend: "q1 and q2 send the same tools and system blocks but different questions. How many tokens will q2 read from the cache?",
+     options: [["zero", "0: the question is different, so nothing matches"], ["same", "The same number q1 wrote"], ["all", "All of q2's input tokens"], ["half", "About half of what q1 wrote"]],
+     answer: "same",
+     explain: "q2 reads exactly what q1 wrote: the tools and the rules, up to the breakpoint. Acme's policy and the question come after the breakpoint, so they are uncached <code>input_tokens</code> on both requests. One breakpoint on the rules block also caches the tools, because tools come first in the prefix." },
+   steps: [`${where(2)}${typeBlock(S[2])}<ul class="explain"><li><code>CACHED_SYSTEM</code> is the system prompt as two text blocks: the rules with a breakpoint, then Acme's policy without one.</li><li><code>show</code> prints the three input numbers from <code>usage</code>.</li><li>q1 and q2 send the same tools and system blocks with different questions.</li></ul>`,
+     `Run it:${typeCmd(RUN)}Read the <strong>q1</strong> and <strong>q2</strong> lines. In the <strong>Requests</strong> tab, find <code>cache_control</code> in the request and the cache numbers in the response.`,
+     `Press <strong>Check</strong>.`],
+   hint: `Put <code>"cache_control": {"type": "ephemeral"}</code> on the block that holds <code>RULES</code>, not on the question. Send exactly the same <code>tools</code> and <code>system</code> in q1 and q2, or the prefix will not match.`,
+   check: String.raw`q1, q2 = ns.get("q1"), ns.get("q2")
+need(isinstance(q1, Message) and isinstance(q2, Message), "There are no {{q1}} and {{q2}} replies yet. Type the code from the task under the {{# TODO 2}} comment.")
+r1, r2 = req_of(q1), req_of(q2)
+need(r1.get("model") == MODEL and (r1.get("max_tokens") or 0) >= 1024, "Use {{model=MODEL}} and {{max_tokens=1024}}.")
+need(isinstance(r1.get("system"), list), "Send {{system}} as a list of text blocks, so one block can carry {{cache_control}}.")
+need(RULES in sys_text(r1), "The system blocks should hold the rules ({{RULES}}) and Acme's policy.")
+need(bps(r1), "q1 has no breakpoint. Add {{cache_control}} with the type {{ephemeral}} to the rules block.")
+need(not bp_on_question(r1), "The breakpoint is on the question. The question changes on every request, so put the breakpoint on the rules block.")
+w1 = q1.usage.cache_creation_input_tokens
+need(w1 >= claude_sim.count_text_tokens(RULES), "q1 wrote %d tokens to the cache. Put the breakpoint on the block that holds {{RULES}}, so the tools and the rules are cached." % w1)
+need(q2.usage.cache_read_input_tokens == w1 and q2.usage.cache_creation_input_tokens == 0, "q2 read %d and wrote %d tokens. It should read what q1 wrote. Send exactly the same tools and system blocks in both requests." % (q2.usage.cache_read_input_tokens, q2.usage.cache_creation_input_tokens))
+ok("q1 wrote %d tokens (the tools and the rules). q2 read the same %d tokens at 0.05 times the price. Only Acme's policy and the question, %d tokens, were uncached." % (w1, w1, q2.usage.input_tokens))` },
+
+ { title: "Investigate a breakpoint on the question", minutes: 3, stage: "investigate", mode: "guided_type", todo: TODO(3), solution: SOL(3), answer: "question_changes",
+   ctx: `<p>The first version of ClauseCheck put its only breakpoint after the user's question. That sounds safe: everything gets cached. Run it for three questions from one customer and read the numbers.</p><p>How a read works: at each breakpoint the API looks back, block by block (at most 20 blocks), for a prefix that an earlier request <em>wrote</em>. Writes only happen at breakpoints. So a read needs an earlier request with the same prefix up to a breakpoint.</p>`,
+   steps: [`${where(3)}${typeBlock(S[3])}<ul class="explain"><li><code>ask_v1</code> is the task 1 request with one change: the question is a content block with <code>cache_control</code>.</li><li>The loop asks Initech three different questions from <code>QUESTIONS</code>.</li></ul>`,
+     `Run it:${typeCmd(RUN)}Read the three <strong>v1</strong> lines: write, read and uncached.`,
+     `Answer the question below and press <strong>Check</strong>.`],
+   question: { type: "radio", legend: "Every v1 request wrote to the cache and none read from it. Why?", options: [
+     ["minimum", "The prompt is below the 512-token minimum, so caching is off"],
+     ["expired", "Each cache entry expires as soon as the request ends"],
+     ["question_changes", "The cached prefix ends with the question, which is different every time, so no later request has the same prefix"],
+     ["not_allowed", "cache_control is not allowed in messages, only in system"]] },
+   hint: `Compare what the three requests have in common with where the breakpoint is. A read needs the identical prefix up to a breakpoint that an earlier request wrote.`,
+   check: String.raw`need(callable(ns.get("ask_v1")), "Define {{ask_v1(customer, question)}}. Type the code from the task under the {{# TODO 3}} comment.")
+v1 = [e for e in LOG if e["path"] == "/v1/messages" and e["status"] == 200 and bp_on_question(e["request"])]
+need(len(v1) >= 3, "I found %d request(s) with a breakpoint on the question. Run the loop that calls {{ask_v1}} for three questions." % len(v1))
+us = [e["response"]["usage"] for e in v1]
+need(all(u["cache_creation_input_tokens"] > 0 for u in us), "Each v1 request should write to the cache. Keep the rules and the policy in {{system}} so the prefix is over 512 tokens.")
+need(all(u["cache_read_input_tokens"] == 0 for u in us), "A v1 request read from the cache. Ask three different questions, as in the task.")
+need(ANSWER.strip() == "question_changes", "Not quite. The prompt is far over 512 tokens (look at the write numbers), and entries live 5 minutes. Look at where the breakpoint is, and what changes between the three requests.")
+ok("All three requests wrote about %d tokens at 1.25 times the input price and read 0. A breakpoint on a block that changes every request (the question, a timestamp) makes caching cost more than no caching." % us[0]["cache_creation_input_tokens"])` },
+
+ { title: "Investigate layered breakpoints", minutes: 4, stage: "investigate", mode: "guided_type", todo: TODO(4), solution: SOL(4), answer: "shared_prefix",
+   ctx: `<p>Put breakpoints where the content changes at a different pace. ClauseCheck has three layers: the tools and rules (the same for every customer, change with a release), the policy (one per customer, changes a few times a day) and the question (changes every request). So: breakpoint 1 after the rules, breakpoint 2 after the policy, and none on the question. You can use up to 4 breakpoints.</p><p>Tasks 1 to 4 run in one <code>python main.py</code>, within 5 minutes, so the entry task 2 wrote for the tools and rules is still alive. A read also restarts its 5 minutes.</p>`,
+   steps: [`${where(4)}${typeBlock(S[4])}<ul class="explain"><li>The rules block and the policy block each carry <code>cache_control</code>. The question is a plain string, after both breakpoints.</li><li>The calls ask Globex twice, then Initech once.</li></ul>`,
+     `Run it:${typeCmd(RUN)}Read the <strong>globex 1</strong>, <strong>globex 2</strong> and <strong>initech</strong> lines.`,
+     `Answer the question below and press <strong>Check</strong>. The check also calls <code>ask</code> with a fresh cache.`],
+   question: { type: "radio", legend: "Look at the initech line. What did that request read and write?", options: [
+     ["nothing_read", "It read nothing. Initech is new to this version, so it wrote everything"],
+     ["shared_prefix", "It read the tools and rules (written in task 2) and wrote only Initech's policy"],
+     ["all_read", "It read everything, Initech's policy too, because task 3 already sent that policy"],
+     ["globex_policy", "It read Globex's policy, the last policy written"]] },
+   hint: `Compare the initech read number with the globex 1 read number, and its write number with the size of one policy. Task 3 never wrote a prefix that ends at the policy: its only breakpoint was on the question.`,
+   check: String.raw`f = ns.get("ask")
+need(callable(f), "Define {{ask(customer, question)}}. Type the code from the task under the {{# TODO 4}} comment.")
+claude_sim.cache.clear()   # the check starts from an empty cache
+start = len(LOG)
+try:
+    a = f("acme", "Lab check: can Acme cancel early?")
+    b = f("globex", "Lab check: can Globex cancel early?")
+    c = f("globex", "Lab check: who owns the data?")
+except Exception as e:
+    need(False, "{{ask}} stopped with an error: {{%s}}" % fmt_err(e))
+new = LOG[start:]
+need(len(new) == 3 and all(e["status"] == 200 for e in new), "Each call to {{ask}} should send one request.")
+reqs = [e["request"] for e in new]
+need(all(r.get("model") == MODEL and (r.get("max_tokens") or 0) >= 1024 for r in reqs), "Use {{model=MODEL}} and {{max_tokens=1024}}.")
+need(all(RULES in sys_text(r) for r in reqs) and "Customer: Globex" in sys_text(reqs[1]), "Send the rules and {{POLICIES[customer]}} as the system blocks.")
+need(not any(bp_on_question(r) for r in reqs), "A breakpoint is on the question. The question changes on every request: put no breakpoint on it.")
+need(len(bps(reqs[0])) >= 2, "Use two breakpoints: one on the rules block and one on the policy block.")
+ua, ub, uc = a.usage, b.usage, c.usage
+need(ua.cache_read_input_tokens == 0 and ua.cache_creation_input_tokens > 0, "With an empty cache the first call should write and read nothing.")
+need(0 < ub.cache_read_input_tokens < ua.cache_creation_input_tokens and ub.cache_creation_input_tokens > 0, "A second customer should read the shared tools and rules and write only its own policy. Put breakpoint 1 on the rules block and breakpoint 2 on the policy block.")
+need(uc.cache_creation_input_tokens == 0 and uc.cache_read_input_tokens == ub.cache_read_input_tokens + ub.cache_creation_input_tokens, "A repeat question from the same customer should read the rules and its policy and write nothing.")
+need(ANSWER.strip() == "shared_prefix", "Not quite. Compare the initech read number with the globex 1 read number, and its write number with the size of one policy.")
+ok("A new customer read the shared %d tokens and wrote only its own policy (%d tokens). A repeat question read %d tokens and wrote nothing. Layering by change pace is what makes the cache pay." % (ub.cache_read_input_tokens, ub.cache_creation_input_tokens, uc.cache_read_input_tokens))` },
+
+ { title: "Price cache writes and reads", minutes: 4, stage: "modify", mode: "guided_type", todo: TODO(5), solution: SOL(5), answer: "write_and_uncached",
+   ctx: `<p>Your <code>cost</code> from task 1 prices only <code>input_tokens</code>, so it misses the cached tokens. Now price all three parts. A 5-minute cache write costs 1.25 times the base input price. A read costs 0.05 times on Opus 5.5 and Sonnet 5.5, and 0.1 times on Haiku 5.5 ($0.01 per MTok). So a 5-minute write pays for itself after one read. (A 1-hour write, <code>{"type": "ephemeral", "ttl": "1h"}</code>, costs 2 times and pays off after two reads. <code>usage.cache_creation</code> splits writes by lifetime. This task uses only 5-minute writes.)</p><p>Then compare one customer's day of 10 questions with and without caching.</p>`,
+   steps: [`${where(5)}${typeBlock(S[5])}<ul class="explain"><li><code>cost_cached</code> adds the three input parts, each at its own price, and the output.</li><li><code>cost_uncached</code> is what the same request would cost with no caching: every input token at the base price.</li><li><code>day</code> asks Umbrella Health the 10 questions with <code>ask</code> from task 4.</li></ul>`,
+     `Run it:${typeCmd(RUN)}Read the <strong>Saving</strong> line.`,
+     `Answer the question below and press <strong>Check</strong>. The check calls your functions with its own usage numbers.`],
+   question: { type: "radio", legend: "A cache read is 95% cheaper than base input on Opus 5.5, yet the saving is lower. Why?", options: [
+     ["expired", "The cache expired between some of the questions"],
+     ["read_price", "A cache read on Opus 5.5 costs half the base price, not 5%"],
+     ["output_charge", "Caching adds a charge to output tokens"],
+     ["write_and_uncached", "The first request paid 1.25 times to write Umbrella's policy, and the questions and the output are never cached"]] },
+   hint: `Type the code as shown. For the question, look at what is not cached: the question after the last breakpoint, and the output Claude writes.`,
+   test: {
+     alt: [WITH(5, String.raw`# Task 5, another way
+RATES = {"claude-opus-5-5": (4.00, 20.00, 0.05), "claude-haiku-5-5": (0.10, 0.50, 0.10)}
+
+
+def cost_cached(u, model="claude-opus-5-5"):
+    base, out, hit = RATES[model]
+    parts = [(u.input_tokens, base), (u.cache_creation_input_tokens, base * 1.25), (u.cache_read_input_tokens, base * hit), (u.output_tokens, out)]
+    return sum(n * price for n, price in parts) / 1e6
+
+
+def cost_uncached(u, model="claude-opus-5-5"):
+    base, out, _ = RATES[model]
+    return ((u.input_tokens + u.cache_creation_input_tokens + u.cache_read_input_tokens) * base + u.output_tokens * out) / 1e6
+
+
+total_c = total_u = 0.0
+for q in QUESTIONS:
+    reply = ask("umbrella", q)
+    total_c += cost_cached(reply.usage)
+    total_u += cost_uncached(reply.usage)
+print("saving", round(100 - 100 * total_c / total_u), "%")`)],
+     bad: [OPEN(5),
+       WITH(5, S[5].replace(`"claude-opus-5-5": 0.05`, `"claude-opus-5-5": 0.10`)),
+       WITH(5, S[5].replace(`    dollars += usage.cache_creation_input_tokens * p["input"] * CACHE_WRITE\n`, `    dollars += usage.cache_creation_input_tokens * p["input"]\n`)),
+       WITH(5, S[5].replace(`all_input = usage.input_tokens + usage.cache_creation_input_tokens + usage.cache_read_input_tokens`, `all_input = usage.input_tokens`))] },
+   check: String.raw`cc, cu = ns.get("cost_cached"), ns.get("cost_uncached")
+need(callable(cc) and callable(cu), "Define {{cost_cached(usage, model=MODEL)}} and {{cost_uncached(usage, model=MODEL)}}. Type the code from the task under the {{# TODO 5}} comment.")
+v, err = call(cc, U(1_000_000, 0))
+need(err is None, "{{cost_cached}} stopped with an error: {{%s}}" % (fmt_err(err) if err else ""))
+need(close(v, 4.0), "For 1,000,000 uncached input tokens {{cost_cached}} returned %r. It should be 4.0: {{input_tokens}} at the base price." % v)
+v, _ = call(cc, U(0, 1_000_000))
+need(close(v, 20.0), "For 1,000,000 output tokens {{cost_cached}} returned %r. It should be 20.0." % v)
+v, _ = call(cc, U(0, 0, write=1_000_000))
+need(close(v, 5.0), "For 1,000,000 cache-write tokens on Opus 5.5 {{cost_cached}} returned %r. A 5-minute write costs 1.25 x $4 = $5.00 per million." % v)
+v, _ = call(cc, U(0, 0, read=1_000_000))
+need(close(v, 0.20), "For 1,000,000 cache-read tokens on Opus 5.5 {{cost_cached}} returned %r. A read costs 0.05 x $4 = $0.20 per million." % v)
+v, err = call(cc, U(0, 0, read=1_000_000), HAIKU)
+need(close(v, 0.01), "For 1,000,000 cache-read tokens on Haiku 5.5 {{cost_cached}} returned %r. A Haiku 5.5 read costs 0.1 x $0.10 = $0.01 per million." % v)
+fake = U(1000, 100, write=2000, read=10000)
+v, err = call(cu, fake)
+need(err is None, "{{cost_uncached}} stopped with an error: {{%s}}" % (fmt_err(err) if err else ""))
+need(close(v, ref_cost(fake, cached=False)), "{{cost_uncached}} returned %r for 1,000 input, 2,000 written, 10,000 read and 100 output tokens. Without caching all 13,000 input tokens cost the base price: %.6f." % (v, ref_cost(fake, cached=False)))
+day = [e for e in LOG if e["path"] == "/v1/messages" and e["status"] == 200 and "Customer: Umbrella" in sys_text(e["request"])]
+need(len(day) >= len(QUESTIONS), "Ask Umbrella Health all %d questions with {{ask(\"umbrella\", question)}}." % len(QUESTIONS))
+us = [e["response"]["usage"] for e in day]
+need(sum(u["cache_read_input_tokens"] for u in us) > 0, "The Umbrella requests read nothing from the cache. Use {{ask}} from task 4, which has the two breakpoints.")
+withc, without = sum(ref_cost(u) for u in us), sum(ref_cost(u, cached=False) for u in us)
+outc = sum(u["output_tokens"] for u in us) * 20 / 1e6
+need(ANSWER.strip() == "write_and_uncached", "Not quite. The entries did not expire (each read restarts the 5 minutes). Look at what is never cached: the question after the last breakpoint, and the output.")
+ok("10 questions cost $%.6f with caching and $%.6f without: %d%% saved. Now the output is %d%% of the cached cost. The next lever is output: effort, max_tokens or the Batch API." % (withc, without, round(100 * (1 - withc / without)), round(100 * outc / withc)))` },
+
+ { title: "Run the nightly reports as a batch", minutes: 4, stage: ["modify", "make"], mode: "guided_type", todo: TODO(6), solution: SOL(6), answer: "errored_not_billed",
+   ctx: `<p>Every night ClauseCheck writes a risk report for each customer. Nobody waits for them, so send them through the <strong>Message Batches API</strong>: 50% off input and output, and prompt caching discounts stack on top. Most batches finish within 1 hour. Results are ready when every request is done, or after 24 hours at most, and they are kept for 29 days.</p><p>Each request has a <code>custom_id</code> (letters, digits, <code>_</code> and <code>-</code>, up to 64, unique in the batch) and the usual <code>params</code>. Results do not come back in request order, so match them by <code>custom_id</code>. A bad request does not fail the batch: it comes back as an <code>errored</code> result, and errored requests are not billed.</p><div class="note"><strong>No real waiting.</strong> The simulator ends a batch on the next poll, so <code>time.sleep(60)</code> returns at once in the lab. On your machine the loop really waits a minute between polls.</div>`,
+   steps: [`${where(6)}${typeBlock(S[6])}<ul class="explain"><li>Each request gets <code>custom_id</code> <code>report-</code> plus the customer.</li><li><code>report-legacy</code> was copied from an old script and still sets <code>temperature</code>.</li><li>The <code>while</code> loop retrieves the batch until <code>processing_status</code> is <code>"ended"</code>.</li><li>The results loop files each report under <code>item.custom_id</code>, collects errored ids and adds half the standard cost.</li></ul>`,
+     `Run it:${typeCmd(RUN)}Compare the order of the results with the order you sent. Read the <strong>Errored</strong> line. The <strong>Requests</strong> tab shows the create call, each poll and the results call.`,
+     `Answer the question below and press <strong>Check</strong>.`],
+   question: { type: "radio", legend: "What happened to report-legacy?", options: [
+     ["batch_failed", "The whole batch failed, so no reports came back"],
+     ["dropped", "It was dropped and is missing from the results"],
+     ["errored_not_billed", "It came back as an errored result (invalid_request_error) and is not billed. The other four succeeded"],
+     ["ignored", "It succeeded. The API ignored temperature"]] },
+   hint: `Poll with <code>client.messages.batches.retrieve(batch.id)</code> until <code>processing_status</code> is <code>"ended"</code> before you read the results. File each report under <code>item.custom_id</code>, not by its position.`,
+   test: {
+     alt: [WITH(6, String.raw`# Task 6, another way
+import time
+
+
+def params(customer):
+    return {"model": MODEL, "max_tokens": 2048, "system": RULES + "\n\n" + POLICIES[customer],
+            "messages": [{"role": "user", "content": "Write the nightly risk report."}]}
+
+
+jobs = [{"custom_id": "nightly_" + c, "params": params(c)} for c in POLICIES]
+jobs.append({"custom_id": "nightly_old", "params": {**params("acme"), "temperature": 0}})
+b = client.messages.batches.create(requests=jobs)
+while True:
+    b = client.messages.batches.retrieve(b.id)
+    if b.processing_status == "ended":
+        break
+    time.sleep(30)
+results = list(client.messages.batches.results(b.id))
+reports = {r.custom_id: get_text(r.result.message) for r in results if r.result.type == "succeeded"}
+errored = [r.custom_id for r in results if r.result.type != "succeeded"]
+batch_cost = sum(cost(r.result.message.usage) for r in results if r.result.type == "succeeded") / 2
+print(sorted(reports), errored, batch_cost)`)],
+     bad: [OPEN(6),
+       WITH(6, S[6].replace(`for item in client.messages.batches.results(batch.id):
+    order.append(item.custom_id)
+    if item.result.type == "succeeded":
+        reports[item.custom_id] = get_text(item.result.message)`, `for req, item in zip(requests, client.messages.batches.results(batch.id)):
+    order.append(item.custom_id)
+    if item.result.type == "succeeded":
+        reports[req["custom_id"]] = get_text(item.result.message)`)),
+       WITH(6, S[6].replace(`batch_cost += cost(item.result.message.usage) * 0.5`, `batch_cost += cost(item.result.message.usage)`)),
+       WITH(6, S[6].replace(`while batch.processing_status != "ended":
+    time.sleep(60)
+    batch = client.messages.batches.retrieve(batch.id)
+`, ``))] },
+   check: String.raw`bs = claude_sim.batches.all_batches()
+need(bs, "No batch was created. Type the code from the task under the {{# TODO 6}} comment. It calls {{client.messages.batches.create(requests=requests)}}.")
+b = bs[-1]
+need(len(b["requests"]) >= 5, "The batch should hold a report request for each of the 4 customers plus the legacy request. It holds %d." % len(b["requests"]))
+need(all(r["params"].get("model") == MODEL and (r["params"].get("max_tokens") or 0) >= 1024 for r in b["requests"]), "Every request in the batch needs {{model=MODEL}} and {{max_tokens}} of at least 1024.")
+need(b["status"] == "ended", "The batch never ended. Retrieve it in a loop until {{processing_status}} is {{ended}}.")
+need(any(e["path"].endswith("/results") and e["status"] == 200 for e in LOG), "Read the results with {{client.messages.batches.results(batch.id)}}.")
+res = b["results"]
+good = {r["custom_id"]: vis_text(r["result"]["message"]) for r in res if r["result"]["type"] == "succeeded"}
+bad = sorted(r["custom_id"] for r in res if r["result"]["type"] != "succeeded")
+need(len(good) >= 4, "At least four report requests should succeed. %d did." % len(good))
+need(bad, "No request came back errored. Keep the legacy request with {{temperature}}: it shows how a batch handles a bad request.")
+rep = ns.get("reports")
+need(isinstance(rep, dict), "{{reports}} should be a dict that maps each succeeded {{custom_id}} to its report text.")
+matched = set(rep) == set(good) and all(rep[k] == good[k] for k in good)
+need(matched or sorted(map(str, rep.values())) != sorted(good.values()), "Some reports are filed under the wrong {{custom_id}}. Results come back in a different order from the requests: use {{item.custom_id}}, not the position.")
+need(set(rep) == set(good), "{{reports}} should map each succeeded {{custom_id}} to its report text. It has the keys: %s." % ", ".join(sorted(map(str, rep))))
+need(all(rep[k] == good[k] for k in good), "Some reports are filed under the wrong {{custom_id}}. Results come back in a different order from the requests: use {{item.custom_id}}, not the position.")
+err = ns.get("errored")
+need(isinstance(err, list) and sorted(err) == bad, "{{errored}} should list the custom_id of every result that did not succeed: %s." % ", ".join(bad))
+want = sum(ref_cost(r["result"]["message"]["usage"]) for r in res if r["result"]["type"] == "succeeded") * 0.5
+got = ns.get("batch_cost")
+need(not close(got, 2 * want), "{{batch_cost}} is the full standard price. The Batch API bills 50%: multiply by 0.5.")
+need(close(got, want), "{{batch_cost}} is %r. Add {{cost(message.usage) * 0.5}} for each succeeded result: it should be %.6f." % (got, want))
+need(ANSWER.strip() == "errored_not_billed", "Not quite. Read the {{Request counts}} line and the {{Errored}} line. Four reports came back.")
+ok("Four reports came back out of order and you filed each by its custom_id. %s came back errored (not billed) without failing the batch. Cost: $%.6f, half the standard price." % (", ".join(bad), want))` },
+
+ { title: "Pick a model tier and effort", minutes: 4, stage: "make", mode: "guided_type", final: true, todo: TODO(7), solution: SOL(7), answer: "haiku_low",
+   ctx: `<p>A new job: label 2 million support tickets a month as <code>billing</code>, <code>bug</code>, <code>how_to</code> or <code>other</code>. The requirements: at least 95% accuracy on a labelled set, and at most $100 a month. Pick the cheapest model tier and effort that meets both, and prove it with an evaluation instead of a guess.</p><p><strong>Effort</strong> (<code>output_config={"effort": ...}</code>: <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>) sets how many tokens Claude spends, on text, tool calls and thinking. Opus 5.5 and Haiku 5.5 default to <code>medium</code>. The models overview describes Haiku 5.5 as built for high-volume, latency-sensitive tasks such as classification, with the fastest latency. Steer it with the prompt and the effort level, not <code>temperature</code> (Claude Opus 5.5 rejects <code>temperature</code> with a 400 error).</p><p>Keep the same labelled set as a <em>regression eval</em>: when a new model release ships, run it again (with a fresh effort sweep) before you switch the pinned model ID. Replies here are simulated, and both tiers label all four tickets right. With the real API, your eval measures it.</p>`,
+   steps: [`${where(7)}${typeBlock(S[7])}<ul class="explain"><li><code>triage_eval</code> sends each labelled ticket with the given model and effort, counts the right labels and adds the cost with the model's own prices.</li><li><code>output_config={"effort": effort}</code> sets the effort. <code>"medium"</code> is the Opus 5.5 default.</li><li>The loop prints accuracy, the monthly cost at 2 million tickets, and whether both requirements are met.</li></ul>`,
+     `Run it:${typeCmd(RUN)}Compare the two lines. In the <strong>Requests</strong> tab, compare <code>output_tokens_details.thinking_tokens</code> in a Haiku reply and an Opus reply.`,
+     `Answer the question below and press <strong>Finish lab</strong>. The check also calls <code>triage_eval</code> itself.`],
+   question: { type: "radio", legend: "Which configuration should run the ticket triage?", options: [
+     ["haiku_low", "Haiku 5.5 at low effort: it meets the accuracy bar on the labelled set and fits the budget"],
+     ["opus_safe", "Opus 5.5 at medium effort: the strongest model is the safe choice for any task"],
+     ["opus_low", "Opus 5.5 at low effort: less thinking brings it under budget"],
+     ["fable", "Fable 5.2: the most capable model gives the best labels"]] },
+   hint: `Pass the effort as <code>output_config={"effort": effort}</code> and price each reply with <code>cost(r.usage, model)</code>, so Haiku is priced at Haiku prices. For the question, read <strong>meets both</strong> on each line. Opus input alone, at $4 per million, already costs more than $100 a month here.`,
+   test: {
+     alt: [WITH(7, String.raw`# Task 7, another way
+def triage_eval(model_id, level):
+    hits, spend = 0, 0.0
+    for text, want in LABELLED_TICKETS:
+        reply = client.messages.create(
+            model=model_id,
+            max_tokens=2048,
+            system=TICKET_SYSTEM,
+            messages=[{"role": "user", "content": text}],
+            extra_body={"output_config": {"effort": level}},
+        )
+        hits += get_text(reply).strip() == want
+        spend += cost(reply.usage, model_id)
+    n = len(LABELLED_TICKETS)
+    return hits / n, spend / n
+
+
+results = {cfg: triage_eval(*cfg) for cfg in [("claude-haiku-5-5", "low"), ("claude-opus-5-5", "medium")]}
+for cfg, (acc, per) in results.items():
+    print(cfg, acc, round(per * 2_000_000, 2))`)],
+     bad: [OPEN(7),
+       WITH(7, S[7].replace(`dollars += cost(r.usage, model)`, `dollars += cost(r.usage)`)),
+       WITH(7, S[7].replace(`            output_config={"effort": effort},\n`, ``))] },
+   check: String.raw`f = ns.get("triage_eval")
+need(callable(f), "Define {{triage_eval(model, effort)}}. Type the code from the task under the {{# TODO 7}} comment.")
+ran = [e for e in LOG if e["path"] == "/v1/messages" and e["status"] == 200 and TICKET_SYSTEM in sys_text(e["request"])]
+need(any(e["request"].get("model") == HAIKU for e in ran) and any(e["request"].get("model") == MODEL for e in ran), "Run {{triage_eval}} for both configurations: Opus 5.5 at medium and Haiku 5.5 at low.")
+def probe(model, effort):
+    start = len(LOG)
+    out, err = call(f, model, effort)
+    return out, err, LOG[start:]
+rh, eh, lh = probe(HAIKU, "low")
+need(eh is None, "{{triage_eval}} stopped with an error: {{%s}}" % (fmt_err(eh) if eh else ""))
+ro, eo, lo = probe(MODEL, "medium")
+n = len(LABELLED_TICKETS)
+need(len(lh) == n and all(e["status"] == 200 for e in lh), "{{triage_eval}} should send one request per labelled ticket (%d)." % n)
+need(all(e["request"].get("model") == HAIKU for e in lh), "Send the requests with the {{model}} you were given.")
+need(all(claude_sim.effort_of(e["request"]) == "low" and (e["request"].get("output_config") or {}).get("effort") == "low" for e in lh), "Pass the effort to the API as {{output_config}}, a dict with the key {{effort}}, as in the task.")
+need(all((e["request"].get("max_tokens") or 0) >= 1024 and TICKET_SYSTEM in sys_text(e["request"]) for e in lh), "Use {{max_tokens=1024}} and {{system=TICKET_SYSTEM}}.")
+need(isinstance(rh, tuple) and len(rh) == 2, "{{triage_eval}} should return a pair: (accuracy, dollars per ticket).")
+acc, per = rh
+need(close(acc, 1.0), "Accuracy should be 1.0: the simulated replies label all %d tickets right. Compare {{get_text(r).strip().lower()}} with the label." % n)
+want_h = sum(ref_cost(e["response"]["usage"], HAIKU) for e in lh) / n
+need(not close(per, sum(ref_cost(e["response"]["usage"]) for e in lh) / n), "Haiku replies are priced at Opus prices. Call {{cost(r.usage, model)}}.")
+need(close(per, want_h), "Dollars per ticket for Haiku should be %.8f (the average cost per ticket). Got %r." % (want_h, per))
+want_o = sum(ref_cost(e["response"]["usage"]) for e in lo) / n
+need(isinstance(ro, tuple) and close(ro[1], want_o), "Dollars per ticket for Opus 5.5 should be %.8f." % want_o)
+th = lh[0]["response"]["usage"]["output_tokens_details"]["thinking_tokens"]
+to = lo[0]["response"]["usage"]["output_tokens_details"]["thinking_tokens"]
+need(ANSWER.strip() == "haiku_low", "Not quite. The requirement is the cheapest configuration with at least 95% accuracy and at most $100 a month. Read the {{meets both}} column.")
+ok("Haiku 5.5 at low effort: $%.2f a month against $%.2f on Opus 5.5 at medium, with the same accuracy on the labelled set (simulated). Low effort also cut the thinking tokens per reply (%d against %d here, made-up numbers). Rerun this eval before you switch to a new model release." % (want_h * 2e6, want_o * 2e6, th, to))` }
+];
+
+/* exam practice: scenario questions in the style of the exam guide. Practice items written for this lab, not real exam content */
+const D = "Model Selection and Optimization";
+const quiz = { items: [
+ { domain: D, skill: "Cost Diagnosis and Optimization",
+   q: "A support assistant on <code>claude-opus-5-5</code> sends about 6,000 tokens of tool definitions and product docs with every request. The developer put <code>cache_control</code> on the last system block. The system prompt starts with the line <code>Current time: 2026-12-14 09:41:07</code>, then the docs. Every request shows <code>cache_creation_input_tokens</code> and a <code>cache_read_input_tokens</code> of 0.",
+   ask: "Which change most directly fixes the cache misses?",
+   options: [["ttl", "Use the 1-hour lifetime: <code>{\"type\": \"ephemeral\", \"ttl\": \"1h\"}</code>"],
+     ["move_time", "Move the time line out of the cached prefix, for example into the user message after the breakpoint"],
+     ["haiku", "Switch to <code>claude-haiku-5-5</code>, whose cache reads are cheaper"],
+     ["more_bps", "Add three more breakpoints inside the docs so more of them are cached"]],
+   answer: "move_time",
+   why: "The cached prefix is everything up to the breakpoint, in the order tools, system, messages. The time changes every second and sits at the start of the system prompt, so every request has a new prefix and can only write. Move it after the last breakpoint and the docs are identical across requests, so they are read at 0.05 times the input price. A 1-hour lifetime does not help: a prefix that never repeats is never read, and a 1-hour write costs 2 times instead of 1.25 times. Haiku makes each token cheaper but still never reads the cache. Extra breakpoints inside the docs also come after the time line, so their prefixes change on every request too." },
+ { domain: D, skill: "Cost Diagnosis and Optimization",
+   q: "A nightly job sends 3,000 contract summaries as one Message Batch. Some summaries are filed under the wrong contract, and some nights the job crashes with <code>AttributeError</code>. This is the code that reads the results:",
+   code: `batch = client.messages.batches.create(requests=requests)
+# ... poll until batch.processing_status == "ended" ...
+results = list(client.messages.batches.results(batch.id))
+for req, item in zip(requests, results):
+    text = get_text(item.result.message)
+    save_summary(req["custom_id"], text)`,
+   ask: "What is the defect, and what is the best fix?",
+   options: [["wait", "The results are read too early. Sleep 24 hours before reading them"],
+     ["sort", "Sort <code>results</code> by <code>custom_id</code> before the <code>zip</code>"],
+     ["resend", "Results get lost in transit. Send the missing contracts again in a new batch"],
+     ["by_id", "Results are not in request order, and errored results have no message. Look up each result by <code>item.custom_id</code> and check <code>item.result.type</code> before reading the message"]],
+   answer: "by_id",
+   why: "The Batch API does not return results in request order, so pairing them by position files summaries under the wrong contract. A request that errored, was canceled or expired has no <code>message</code>, which is the <code>AttributeError</code>. Use <code>item.custom_id</code> and branch on <code>item.result.type</code>. Waiting longer does not change the order, and the code already polls until the batch ended. Sorting only the results still pairs them with requests in the original order, and errored results still crash. Nothing is lost in transit: every request has a result line." },
+ { domain: D, skill: "Generation Mechanics and Model Options",
+   q: "A summarizer on <code>claude-opus-5-5</code> sets <code>max_tokens=400</code> and <code>output_config={\"effort\": \"high\"}</code>. On long contracts some replies come back with <code>stop_reason</code> <code>max_tokens</code> and only a few words of text. The usage shows that most output tokens went to thinking.",
+   ask: "Which change most directly fixes this?",
+   options: [["room", "Give the reply room: raise <code>max_tokens</code>, and lower the effort (for example to <code>medium</code>, the default) so less of the budget goes to thinking"],
+     ["disable", "Turn thinking off with <code>thinking={\"type\": \"disabled\"}</code>"],
+     ["temp", "Add <code>temperature=0</code> so the model writes less"],
+     ["retry", "Retry the same request until it ends with <code>end_turn</code>"]],
+   answer: "room",
+   why: "Thinking tokens count toward <code>max_tokens</code>, and effort affects all output tokens, thinking included. At high effort a 400-token limit can run out before the answer starts. Raise the limit, lower the effort, or both. Thinking is always on for Opus 5.5, so <code>disabled</code> returns a 400 error. Claude Opus 5.5 does not accept <code>temperature</code>, and it never controlled length. A retry sends the same limit and effort, so it can be cut off again and you pay each time." },
+ { domain: D, skill: "Model Tier Selection and Release Planning",
+   q: "A help desk routes 5 million chat messages a day into 6 queues. The router must answer while the user waits, reach 95% accuracy on a 500-message labelled set, and stay inside a fixed monthly budget. On that set <code>claude-haiku-5-5</code> at low effort scores 96% and <code>claude-opus-5-5</code> scores 97%.",
+   ask: "Which choice best meets the requirements?",
+   options: [["opus", "<code>claude-opus-5-5</code> at its default effort: the higher score is worth it"],
+     ["batch", "<code>claude-opus-5-5</code> through the Message Batches API, for the 50% discount"],
+     ["haiku", "<code>claude-haiku-5-5</code> at low effort: it clears the 95% bar, it is the fastest tier, and its base prices are 40 times lower"],
+     ["fable", "<code>claude-fable-5-2</code>: the most capable model routes most reliably"]],
+   answer: "haiku",
+   why: "The binding constraints are latency, a 95% bar and the budget. Haiku 5.5 clears the bar, has the fastest comparative latency, and is described as built for high-volume, latency-sensitive tasks such as classification and routing. Its $0.10 / $0.50 per MTok is 40 times below Opus 5.5's $4 / $20. The extra point from Opus is not a requirement, and Opus costs 40 times more and is slower. A batch halves the price, but most batches take up to an hour and some up to 24 hours, which breaks \"while the user waits\". Fable 5.2 costs twice as much as Opus ($8 / $40) and is not faster." },
+ { domain: D, skill: "Model Tier Selection and Release Planning",
+   q: "Your ticket summarizer runs on <code>claude-opus-4-6</code> with <code>temperature=0</code>. You plan to move it to <code>claude-opus-5-5</code> next sprint. Finance wants the new monthly cost, and product wants no drop in quality.",
+   ask: "Which plan is best?",
+   options: [["switch", "Change the model ID in production, keep <code>temperature=0</code> so outputs stay the same, and watch for complaints"],
+     ["eval", "Run your regression eval set on both models with the same prompts, remove <code>temperature</code>, compare quality and the measured usage per request, then switch the pinned model ID"],
+     ["prices", "Estimate the cost from the price table alone: $4 / $20 against $5 / $25, so the bill drops by 20%"],
+     ["stay", "Stay on <code>claude-opus-4-6</code>, because any model change can change behavior"]],
+   answer: "eval",
+   why: "Behavior changes between releases, so a regression eval is the evidence that quality holds before you switch. Opus 5.5 rejects <code>temperature</code> with a 400 error, so the first plan's requests fail, and <code>temperature=0</code> never guaranteed identical outputs anyway. The price table alone misleads: Claude Opus 4.7 and later Opus models use a newer tokenizer that can turn the same text into up to about 35% more tokens, and the effort defaults change output tokens, so measure usage on your real prompts. Staying forever ignores that models retire. Every model ID is a pinned snapshot, so you decide when to switch: after the eval passes." }
+] };
+
+const HONESTY = "Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.";
+createLab({
+  id: "model-cost", rootPath: "../", title: "Cut the cost of a Claude app", mainFile: "main.py", folder: "cost-lab", cwd: "~/cost-lab",
+  start: START, tasks, quiz, honesty: HONESTY, honestyShort: "Simulated Claude, no API key",
+  files: { "review_data.py": { url: "./review_data.py" } },
+  readme: `# Model cost lab\n\nYour code lives in main.py. Run it in the terminal with:\n\n    python main.py\n\nExam domain: Model Selection and Optimization (12%).\n\n## Honesty note\n\n${HONESTY}\nThe simulator counts one token per 4 characters and adds a made-up\nthinking cost, so real token counts differ. The cache rules, the prices\nand the relative effects are real.\n\n## Runtime\n\nThe real anthropic SDK runs in this tab on Pyodide.\nThe simulator replaces the network. It gets the exact JSON the SDK builds\nand answers in the shape of the real API, prompt caching and\nMessage Batches included. Every request shows in the Requests tab.\nEvery python main.py starts with an empty prompt cache.\n\n## Files\n\n    main.py          your code\n    review_data.py   sample rules, tool, policies, questions and tickets (read-only)\n\n## Terminal commands\n\n    python main.py   run your file\n    ls, cat <file>   look at the files\n    clear            clear the screen\n    help             list every command\n`,
+  inspector: { title: "Requests" },
+  words: ["anthropic", "messages", "create", "usage", "input_tokens", "output_tokens", "cache_control", "ephemeral", "cache_creation_input_tokens", "cache_read_input_tokens", "PRICES", "cost", "cost_cached", "cost_uncached", "CACHE_WRITE", "CACHE_READ", "RULES", "TOOLS", "POLICIES", "QUESTIONS", "TICKET_SYSTEM", "LABELLED_TICKETS", "get_text", "show", "ask", "ask_v1", "batches", "retrieve", "results", "custom_id", "processing_status", "request_counts", "output_config", "effort", "triage_eval"],
+  setup: async (rt, { fetchText }) => {
+    await rt.runPythonAsync(await fetchText("./scenarios.py"));
+    await rt.runPythonAsync(await fetchText("./lab_check.py"));
+  },
+  finish: {
+    completeTitle: "You measured Claude costs and cut them",
+    completeLead: "Your code uses the real Anthropic SDK. Here is what you built and how to run it on your own machine.",
+    built: [
+      'A <code>cost(usage, model)</code> function and the finding that the repeated prefix drives the cost',
+      'One breakpoint that caches the tools and rules, read by the next request',
+      'Proof that a breakpoint on the question writes every time and never reads',
+      'Layered breakpoints: shared rules, then the per-customer policy',
+      'A cache-aware cost: writes at 1.25 times, reads at 0.05 times, and the saving over a day',
+      'A Message Batch with <code>custom_id</code> matching, an errored request and the 50% price',
+      'A small eval that picks Haiku 5.5 at low effort for high-volume triage'],
+    local: ["pip install anthropic", 'export ANTHROPIC_API_KEY="your-key"', '$env:ANTHROPIC_API_KEY = "your-key"', "python main.py"],
+    localNote: "Use Python 3.10 or newer. The first key command is for macOS and Linux, the second for Windows PowerShell. Never put the key in the code. The downloaded main.py has the sample data from review_data.py pasted in. If it still says from review_data import, save the review_data.py tab next to it. Real calls cost a little money, real token counts differ from the simulator's, and the batch loop really waits a minute between polls.",
+    links: [["https://platform.claude.com/docs/en/about-claude/pricing", "Pricing", "Base, cache, batch and long-context prices for every model."],
+      ["https://platform.claude.com/docs/en/build-with-claude/prompt-caching", "Prompt caching", "Breakpoints, prefix order, lifetimes and the usage fields."],
+      ["https://platform.claude.com/docs/en/build-with-claude/batch-processing", "Message Batches", "custom_id, polling, results and limits."],
+      ["https://platform.claude.com/docs/en/build-with-claude/effort", "Effort", "Levels, defaults per model and what effort changes."],
+      ["https://platform.claude.com/docs/en/about-claude/models/overview", "Models overview", "Tiers, comparative latency, prices and model IDs."]],
+    forRealApi
+  }
+});
+</script>
+</body>
+</html>

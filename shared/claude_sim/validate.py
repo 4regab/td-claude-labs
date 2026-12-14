@@ -42,7 +42,15 @@ NO_ADAPTIVE_THINKING = ("claude-haiku-4-5", "claude-haiku-4-5-20251001")
 # The docs say these requests return a 400 but do not print the message, so the wording below is the simulator's own.
 NO_SAMPLING_PARAMS = tuple(m for m in MODELS if m not in ("claude-opus-4-6", "claude-sonnet-4-6", "claude-haiku-4-5", "claude-haiku-4-5-20251001"))
 
-MSG_PREFILL = "This model does not support assistant message prefill. The conversation must end with a user message."
+# Effort (output_config.effort) from https://platform.claude.com/docs/en/build-with-claude/effort (checked 2026-12-14).
+EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
+NO_EFFORT = ("claude-haiku-4-5", "claude-haiku-4-5-20251001")   # not in any of the effort page's model lists
+NO_XHIGH = ("claude-opus-4-6", "claude-sonnet-4-6")              # "Not every model that supports max supports xhigh"
+# Thinking cannot be turned off at xhigh or max on these models (400): Haiku 5.5 and Opus 5 with "disabled",
+# Sonnet 5.5 with "between_tools".
+NO_THINKING_OFF_AT_HIGH = ("claude-haiku-5-5", "claude-opus-5", "claude-sonnet-5-5")
+
+MSG_PREFILL ="This model does not support assistant message prefill. The conversation must end with a user message."
 MSG_FORCED_TOOLS = 'tool_choice: type "tool" and "any" are not supported for this model.'
 MSG_THINKING = '"thinking.type.%s" is not supported for this model. Use "thinking.type.adaptive" and "output_config.effort" to control thinking behavior.'
 MSG_SONNET55_DISABLED = ('To turn thinking off on this model, send "thinking": {"type": "between_tools"} instead of {"type": "disabled"}. '
@@ -74,6 +82,20 @@ def model_rules(req):
     model = req["model"]
     th = req.get("thinking")
     ttype = th.get("type") if isinstance(th, dict) else None
+    oc = req.get("output_config")
+    if oc is not None and not isinstance(oc, dict):
+        return _err("output_config: Input should be a valid dictionary")
+    effort = (oc or {}).get("effort")
+    if effort is not None:
+        # The docs do not print these messages, so the wording is the simulator's own.
+        if effort not in EFFORT_LEVELS:
+            return _err("output_config.effort: Input should be 'low', 'medium', 'high', 'xhigh' or 'max'")
+        if model in NO_EFFORT:
+            return _err("output_config.effort: effort is not supported on this model.")
+        if effort == "xhigh" and model in NO_XHIGH:
+            return _err("output_config.effort: 'xhigh' is not supported on this model.")
+        if effort in ("xhigh", "max") and model in NO_THINKING_OFF_AT_HIGH and ttype in ("disabled", "between_tools"):
+            return _err('"thinking.type.%s" is not supported at effort %s. Use adaptive thinking at this level.' % (ttype, effort))
     if ttype == "disabled" and model == "claude-sonnet-5-5":
         return _err(MSG_SONNET55_DISABLED)
     if ttype == "disabled" and model in THINKING_ALWAYS_ON:

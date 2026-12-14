@@ -910,8 +910,70 @@ need(ANSWER.strip() == "nocite" and any("sorted out within a week" in t for t in
 ok("Only grounded claims are left: %d from the shipping policy, each with a citation that matches the text. The uncited claim and my broken citations were dropped. Your {{main.py}} is ready for the real API." % len(rA))` },
 ];
 
+/* Exam practice: scenario questions in the style of the exam guide's samples. Practice items, not real exam content. */
+const QUIZ = { items: [
+ { domain: "Prompt and Context Engineering", skill: "Structured Output and Defensive Parsing",
+   q: `<p>An order importer uses structured outputs. On long customer emails, <code>json.loads</code> sometimes raises <code>JSONDecodeError</code> and the import job stops.</p>`,
+   code: `reply = client.messages.create(
+    model=MODEL,
+    max_tokens=300,
+    output_config={"format": {"type": "json_schema", "schema": ORDER_SCHEMA}},
+    messages=[{"role": "user", "content": email}],
+)
+order = json.loads(get_text(reply))
+save(order)`,
+   ask: "Which change addresses the cause?",
+   options: [
+     ["a", "Wrap <code>json.loads</code> in <code>try</code> and save an empty order when it fails"],
+     ["b", "Check <code>reply.stop_reason</code> before parsing: on <code>max_tokens</code> (or <code>refusal</code>) do not parse, and give long emails a higher <code>max_tokens</code>"],
+     ["c", "Remove the schema and ask for \"valid JSON only\" in the prompt"],
+     ["d", "Add \"keep the JSON short\" to the prompt"]],
+   answer: "b",
+   why: "The schema controls what Claude may write, but a reply that hits <code>max_tokens</code> stops halfway, so the JSON is cut off. Thinking also counts toward the 300 tokens. Reading <code>stop_reason</code> first catches that case, and a higher limit fixes it. Saving an empty order hides lost data. Dropping the schema makes the output less reliable, not more. Asking for short JSON does not stop a cut." },
+ { domain: "Prompt and Context Engineering", skill: "Grounding and Source Citation",
+   q: `<p>A policy assistant answers questions from the company handbook. When asked about something the handbook does not cover, it gives a confident answer that sounds like policy but is made up.</p>`,
+   ask: "Which change most reliably fixes this?",
+   options: [
+     ["a", "Lower the temperature so Claude invents less"],
+     ["b", "Move to a larger model tier"],
+     ["c", "Add \"Do not hallucinate\" to the end of the user message"],
+     ["d", "Send the handbook as document blocks with citations on, tell Claude to answer only from them and to say it was not found otherwise, and drop any claim in code that has no citation"]],
+   answer: "d",
+   why: "Grounding means three things together: the source goes in the request, the instructions allow a \"not found\" answer, and the citations let code check every claim against the document. Claude 5 models do not accept <code>temperature</code>, and lower randomness would not add missing facts anyway. A larger model can still invent. A one-line plea is weaker than a source, permission to say not found and a check in code." },
+ { domain: "Prompt and Context Engineering", skill: "Grounding and Source Citation",
+   q: `<p>A team answers employee questions from a 25,000-token handbook that changes once a month. Every question may need any part of it. A teammate proposes building a vector search pipeline that sends the top three chunks with each question.</p>`,
+   ask: "What is the better design here?",
+   options: [
+     ["a", "Send the whole handbook in every request, with a prompt cache breakpoint after it"],
+     ["b", "Build the retrieval pipeline, because retrieval is always more accurate"],
+     ["c", "Send only the first ten pages to keep requests small"],
+     ["d", "Summarize the handbook to 1,000 tokens and send the summary"]],
+   answer: "a",
+   why: "The corpus is small, stable and fits easily in the context window, so supplying it all means Claude never misses the right passage. Caching the handbook prefix makes the repeated tokens cheap. Retrieval earns its complexity when the corpus is too large, too costly to send, or changes too often to cache, and it can miss a passage. Sending part of it or a summary drops facts Claude may need." },
+ { domain: "Prompt and Context Engineering", skill: "Prompt Revision",
+   q: `<p>A regression evaluation shows that an extraction prompt now puts the customer's name in the <code>product</code> field for emails that list several items. The instructions and the email are pasted together in one user message, and the prompt has no examples.</p>`,
+   ask: "Which revision is most likely to close the gap and keep it closed?",
+   options: [
+     ["a", "Raise <code>effort</code> to <code>max</code> and keep the prompt as it is"],
+     ["b", "Add \"BE VERY CAREFUL WITH PRODUCTS\" in capital letters"],
+     ["c", "Put the stable instructions in the system prompt, wrap the email in <code>&lt;email&gt;</code> tags, add examples that include a multi-item email, and add the failing cases to the regression set"],
+     ["d", "Switch to a larger model and change nothing else"]],
+   answer: "c",
+   why: "Separating instructions from data and tagging the email stops Claude from mixing them up. Examples that cover the failing case show the wanted output. Adding the failures to the regression set keeps the gap from reopening. Effort, capital letters and a bigger model leave the unclear prompt in place, so the failure can come back." },
+ { domain: "Prompt and Context Engineering", skill: "Context Management for Long-Running Sessions",
+   q: `<p>A research agent runs for hours. After about 150 tool calls its answers drift and it starts to ignore its original instructions. Most of its context is old, raw search results that are no longer needed.</p>`,
+   ask: "Which technique best restores the intended behavior?",
+   options: [
+     ["a", "Raise <code>max_tokens</code> so the agent can write longer answers"],
+     ["b", "Prune or compact old tool results into short summaries while keeping the instructions, or hand the searches to a subagent that returns only a summary"],
+     ["c", "Repeat the whole system prompt inside every tool result"],
+     ["d", "Move to a model with a larger context window"]],
+   answer: "b",
+   why: "The problem is context bloat: stale tool output crowds out what matters. Pruning or compaction removes the noise and keeps the instructions and the findings, and a subagent keeps raw search output out of the main context. <code>max_tokens</code> limits output, not input. Repeating the prompt adds even more tokens. A bigger window delays the problem but keeps the noise." }
+]};
+
 createLab({
-  id: "structured-output", rootPath: "../", title: "Structured output you can trust", mainFile: "main.py", folder: "structured-lab", cwd: "~/structured-lab",
+  id: "structured-output", quiz: QUIZ, rootPath: "../", title: "Structured output you can trust", mainFile: "main.py", folder: "structured-lab", cwd: "~/structured-lab",
   start: START, tasks, honesty: HONESTY, honestyShort: "Simulated Claude, no API key",
   files: { "scenarios.py": { url: "./scenarios.py" } },
   readme: `# Structured output lab\n\nYour code lives in main.py. Run it in the terminal with:\n\n    python main.py\n\nExam domain: Prompt and Context Engineering (15%).\n\nTasks 1 and 2: predict, then type and run.\nTasks 3 and 4: investigate the real requests in the Requests tab.\nTasks 5 to 7: modify and make. You type the code, run it and answer a question. The check tests what the code does.\n\n## Honesty note\n\n${HONESTY}\n\n## Runtime\n\nThe real anthropic SDK runs in this tab on Pyodide.\nThe simulator replaces the network. scenarios.py (read only) shows what it does.\nEvery request and reply shows in the Requests tab.\n\n## Terminal commands\n\n    python main.py   run your file\n    ls, cat <file>   look at the files\n    clear            clear the screen\n    help             list every command\n`,

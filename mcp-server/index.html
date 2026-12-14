@@ -578,8 +578,66 @@ const HELP = `Commands:
   help                       show this list
 Ctrl+C stops the server. Tab completes names.`;
 
+/* Exam practice: scenario questions in the style of the exam guide's samples. Practice items, not real exam content. */
+const QUIZ = { items: [
+ { domain: "Tools and MCP", skill: "Tool Design and Response Shaping",
+   q: `<p>An MCP server gives a support agent this tool. Traces show slow, costly turns, and the agent often picks the wrong order out of hundreds of rows with 40 columns each.</p>`,
+   code: `@mcp.tool
+def search_orders(customer: str) -> list[dict]:
+    """Search orders."""
+    return db.query("SELECT * FROM orders WHERE customer = ?", customer)`,
+   ask: "Which change best fixes the tool?",
+   options: [
+     ["a", "Raise <code>max_tokens</code> on the client so the agent can read the whole result"],
+     ["b", "Return the same rows as one CSV string instead of JSON"],
+     ["c", "Return only the fields the agent needs (id, status, date, total), add a <code>limit</code> and optional filters, and describe them in the docstring"],
+     ["d", "Move the agent to a model with a larger context window"]],
+   answer: "c",
+   why: "A tool result should be minimal and actionable: the model reads every token of it. Fewer fields and fewer rows make turns cheaper and faster and make the right order easy to find, and a docstring that explains the parameters drives correct calls. <code>max_tokens</code> limits output, not tool input. CSV is the same data in another shape. A bigger window holds more noise without removing it." },
+ { domain: "Tools and MCP", skill: "MCP Server Development and Integration",
+   q: `<p>A platform team built an MCP server for the internal inventory system. Now 200 employees must use it from their own Claude clients over the network, and every call must be tied to the person who made it.</p>`,
+   ask: "Which transport and setup fit?",
+   options: [
+     ["a", "stdio, with every employee running a local copy that holds the shared database password"],
+     ["b", "A remote server over Streamable HTTP with per-user authentication (OAuth)"],
+     ["c", "stdio, with the server code copied into each employee's repository"],
+     ["d", "Expose the inventory database as a resource with no authentication, because it is internal"]],
+   answer: "b",
+   why: "stdio runs the server as a local subprocess of one client, which fits a single user's machine. A shared, remote server uses Streamable HTTP, and the MCP authorization spec (based on OAuth) covers HTTP transports, so each call can be tied to a user. Local copies with a shared password spread the credential and lose per-user identity. \"Internal\" is not a reason to skip authentication." },
+ { domain: "Tools and MCP", skill: "MCP Server Development and Integration",
+   q: `<p>A server must offer two things: a read-only product catalogue that the client app can list and attach as context, and an action that creates a support ticket in another system.</p>`,
+   ask: "How should the server expose them?",
+   options: [
+     ["a", "Both as tools, so the model can call either one"],
+     ["b", "Both as resources, so the client can read them"],
+     ["c", "The catalogue as a prompt and the ticket action as a resource"],
+     ["d", "The catalogue as a resource and the ticket action as a tool"]],
+   answer: "d",
+   why: "Resources are data the client application reads by URI, with no side effects, like the catalogue. Tools are functions the model calls to do something, like creating a ticket. Prompts are reusable templates a user picks. A resource cannot run an action, and making read-only data a tool hands the client's choice to the model." },
+ { domain: "Tools and MCP", skill: "Capability Mechanism Selection",
+   q: `<p>A company wants one \"check stock levels\" capability, backed by its live inventory API, available in Claude Code, Claude Desktop and its own Agent SDK app. The platform team must maintain it in one place.</p>`,
+   ask: "Which mechanism fits best?",
+   options: [
+     ["a", "An MCP server that wraps the inventory API, connected to each client"],
+     ["b", "A custom tool written again in each application's code"],
+     ["c", "A Skill with written instructions about stock levels"],
+     ["d", "The built-in web search tool pointed at the inventory website"]],
+   answer: "a",
+   why: "MCP is the standard way to give many clients the same live capability: one server, maintained by one team, that every MCP client can discover and call. Custom tools in each app mean several copies to keep in sync. A Skill packages instructions and resources for Claude, but a live service that many clients share belongs behind a server. Web search reads public pages, not your inventory API." },
+ { domain: "Tools and MCP", skill: "Tool Design and Response Shaping",
+   q: `<p>A booking tool takes a date. When Claude passes \"next Friday\", the tool returns <code>{\"ok\": true, \"bookings\": []}</code>, and Claude tells the user there are no bookings that day.</p>`,
+   ask: "Which change best fixes the tool?",
+   options: [
+     ["a", "Return a JSON-RPC error for every input the tool does not like"],
+     ["b", "Check the input and raise a tool error with a message that names the expected format, such as YYYY-MM-DD, so the call returns <code>isError: true</code>"],
+     ["c", "Catch every exception in the tool and return an empty list"],
+     ["d", "Add \"always use dates\" to the system prompt"]],
+   answer: "b",
+   why: "A bad argument is a tool error: the result comes back with <code>isError: true</code> and a message the model can read, so Claude can fix the date and call again. A JSON-RPC error is for protocol problems, such as an unknown method, and the model may never see it. Returning an empty list hides the problem, which is what went wrong here. A prompt rule is weaker than a clear error from the tool itself." }
+]};
+
 const lab = createLab({
-  id: "mcp-server", rootPath: "../", title: "Build your first MCP server with Python", mainFile: "server.py", folder: "study-helper", cwd: "~/study-helper",
+  id: "mcp-server", quiz: QUIZ, rootPath: "../", title: "Build your first MCP server with Python", mainFile: "server.py", folder: "study-helper", cwd: "~/study-helper",
   start: START, tasks, honesty: HONESTY, honestyShort: "Real FastMCP, in this tab",
   readme: `# Study Helper (lab project)\n\nYour MCP server lives in server.py.\n\nExam domain: Tools and MCP (10%).\n\n## Terminal commands\n\n    fastmcp run server.py       start the server (Ctrl+C stops it)\n    fastmcp inspect server.py   print a summary of the server\n    python server.py            run the file (needs the main block)\n    help                        list every command\n\n## Runtime\n\nReal fastmcp ${FASTMCP_VERSION} runs in this tab on Pyodide ${PYODIDE_VERSION} (Python 3.13).\nThe MCP Inspector and Messages views use FastMCP's own in-memory client.\nReal stdio and HTTP transports are not available in a browser.\n\nThree small stand-ins make FastMCP run in a tab. None shows in your code:\n  1. watchfiles has no browser build. FastMCP uses it only for a dev file watcher.\n  2. fcntl is Unix only. The stdio transport imports it.\n  3. Browsers have no threads, so sync tools run inline.\n`,
   inspector: { title: "MCP Inspector", short: "Inspector" },   /* short: the phone tab bar label, so it fits on one line */
