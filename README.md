@@ -51,4 +51,4 @@ The Claude labs use the **real `anthropic` Python SDK 2.20.0**, installed with m
 - Newer Pyodide 314.x failed with `cryptography` in the MCP lab, so every lab pins Pyodide 0.29.3.
 
 ## Brand
-Colors and fonts follow tutorialsdojo.com (navy `#122b46`, orange `#f09a3e`, Inter and JetBrains Mono). The "TD" mark is a placeholder, not the official logo.
+The labs use the design system of the Tutorials Dojo lab family (TD SystemDesign Lab, TD MergeLab): Geist and Geist Mono, TD Blue `#0984e3` as the one accent, slate paper, a navy editor and terminal, and the four-state progress mark. The logo is the official Tutorials Dojo PNG. Rules and tokens: `shared/brand/BRAND.md` and `shared/lab-ui/tokens.css`.

@@ -9,7 +9,7 @@
 <meta name="description" content="Type real code against the Claude Messages API. It runs in your browser, no API key needed.">
 <link rel="icon" type="image/png" sizes="32x32" href="../shared/brand/favicon-32.png">
 <link rel="apple-touch-icon" href="../shared/brand/apple-touch-icon.png">
-<link rel="preload" href="../shared/brand/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shared/brand/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/lab-ui/tokens.css">
 <link rel="stylesheet" href="../shared/lab-ui/lab.css">
 </head>
@@ -187,7 +187,7 @@ const forRealApi = code => {
   return out.join("\n").replace(/\n{4,}/g, "\n\n\n");
 };
 const RUN = "python main.py";
-const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the orange flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
+const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the blue flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
 
 const tasks = [
  { title: "Send your first request", minutes: 3, stage: ["predict", "run"], mode: "guided_type", todo: TODO(1), solution: SOL(1),
@@ -271,7 +271,7 @@ ok("The {{max_tokens}} reply reported %d output tokens, the same as its limit, a
  { title: "Watch the history grow", minutes: 3, stage: "investigate", mode: "guided_type", todo: TODO(4), solution: SOL(4), answerFromSolution: true,
    ctx: `<p>The API has no memory. Claude only sees the <code>messages</code> in the request you send. To continue a chat, send the whole history again: your first question, Claude's reply as an <code>assistant</code> turn, then your new question as a <code>user</code> turn.</p><p>Turns should alternate between <code>user</code> and <code>assistant</code>. If two turns with the same role come in a row, the API combines them into one turn, and Claude never sees its own answer. Pass <code>response.content</code> back as it is. Do not edit the blocks. End the conversation with a <code>user</code> turn. A last <code>assistant</code> turn is a prefill, and <code>claude-opus-5-5</code> returns a 400 error for a prefill.</p>`,
    predict: { type: "radio", legend: "How many turns will the <code>messages</code> list of the follow-up request hold?",
-     options: [["1", "1: just the new question"], ["2", "2: the first question and the new question"], ["3", "3: your question, Claude's reply, the new question"]],
+     options: [["1", "1: only the new question"], ["2", "2: the first question and the new question"], ["3", "3: your question, Claude's reply, the new question"]],
      answer: "3",
      explain: "The follow-up sends user, assistant, user. Claude needs its own first answer to know what \"it\" means in the new question. Because you send everything again, the input tokens grow with every turn." },
    steps: [`${where(4)}${typeBlock(S[4])}<ul class="explain"><li>The first <code>append</code> adds Claude's reply as an <code>assistant</code> turn.</li><li>The second <code>append</code> adds your new question as a <code>user</code> turn.</li><li>The second request sends all of it, so its <code>input_tokens</code> are higher.</li></ul>`,
@@ -590,7 +590,7 @@ const QUIZ = { items: [
    why: "A 400 means the request itself is wrong, here a final assistant turn (a prefill, which Claude 4.6 and later models reject). Sending it again can never succeed, so the wrapper only wastes time and hides the real error. Rate limits, overloads, server errors and timeouts are worth retrying with backoff, and the SDK already retries these twice by default. More retries, a different model or streaming all send the same invalid request." },
  { domain: "Applications and Integration", skill: "Configuration and SDLC Integration",
    q: `<p>A ticket classifier's accuracy dropped overnight. A teammate had edited the production system prompt in a config dashboard. Nobody can tell what changed, and the old prompt is gone.</p>`,
-   ask: "Which practice would have prevented this and makes the change easy to undo?",
+   ask: "Which practice would have prevented this and lets you roll the change back?",
    options: [
      ["a", "Keep the prompt in version control with the pinned model ID, and run the regression evaluation in CI before a prompt change is deployed"],
      ["b", "Raise <code>effort</code> in production so small prompt changes matter less"],

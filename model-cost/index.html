@@ -9,7 +9,7 @@
 <meta name="description" content="Measure what a Claude request costs, then cut it with prompt caching, Message Batches and the right model tier and effort. Runs in your browser, no API key needed.">
 <link rel="icon" type="image/png" sizes="32x32" href="../shared/brand/favicon-32.png">
 <link rel="apple-touch-icon" href="../shared/brand/apple-touch-icon.png">
-<link rel="preload" href="../shared/brand/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shared/brand/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/lab-ui/tokens.css">
 <link rel="stylesheet" href="../shared/lab-ui/lab.css">
 </head>
@@ -243,7 +243,7 @@ const forRealApi = code => {
   return code.replace(/^from review_data import .*$/m, "# ---- review_data.py (sample data from the lab) ----\n" + DATA_PY.trim() + "\n# ---- end of review_data.py ----");
 };
 const RUN = "python main.py";
-const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the orange flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
+const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the blue flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
 const SIMNOTE = `<div class="note"><strong>Simulated numbers.</strong> The simulator counts one token per 4 characters and adds a made-up thinking cost. Real token counts differ (Claude Opus 4.7 and later Opus models use a newer tokenizer). The cache rules, the prices and the relative effect are real. Every <code>python main.py</code> starts with an empty cache.</div>`;
 
 const tasks = [

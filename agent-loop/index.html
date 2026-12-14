@@ -9,7 +9,7 @@
 <meta name="description" content="Type a Claude tool-use agent loop yourself. It runs in your browser, no API key needed.">
 <link rel="icon" type="image/png" sizes="32x32" href="../shared/brand/favicon-32.png">
 <link rel="apple-touch-icon" href="../shared/brand/apple-touch-icon.png">
-<link rel="preload" href="../shared/brand/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shared/brand/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/lab-ui/tokens.css">
 <link rel="stylesheet" href="../shared/lab-ui/lab.css">
 </head>
@@ -474,37 +474,37 @@ print(run_agent("What score do I need to pass the SAA-C03 exam?"))
 };
 
 const RUN = "python main.py";
-const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the orange flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
+const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the blue flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
 
-/* The agent loop as a picture: blue = your code, orange = a message, green = the final answer. */
+/* The agent loop as a picture: blue = your code, gray = a message, green = the final answer. */
 const DIAGRAM = `<svg viewBox="0 0 372 196" role="img" aria-labelledby="dgT dgD" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;max-width:440px;height:auto;margin:14px auto 0">
   <title id="dgT">Agent loop diagram</title>
   <desc id="dgD">Your code sends a request with messages and tools to the Claude API. Claude replies with a stop_reason, here tool_use or end_turn. On tool_use your code runs the tool and sends a tool_result back in a new request.</desc>
-  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#333c4e"/></marker></defs>
-  <rect x="2" y="4" width="134" height="188" rx="10" fill="#fff" stroke="#333c4e" stroke-width="1.5"/>
-  <text x="69" y="24" text-anchor="middle" font-weight="700" font-size="12.5" fill="#333c4e">Your code</text>
-  <text x="69" y="39" text-anchor="middle" font-size="10" fill="#5b6577">the loop in main.py</text>
-  <rect x="12" y="62" width="114" height="48" rx="7" fill="#eaf5ff" stroke="#0b6fc2" stroke-width="1.5"/>
-  <text x="69" y="82" text-anchor="middle" font-weight="700" font-size="12" fill="#0a62ac">Run the tool</text>
-  <text x="69" y="98" text-anchor="middle" font-size="10" fill="#333c4e">your Python function</text>
-  <rect x="12" y="128" width="114" height="48" rx="7" fill="#fff4e6" stroke="#f09a3e" stroke-width="1.5"/>
-  <text x="69" y="148" text-anchor="middle" font-weight="700" font-size="12" fill="#333c4e">tool_result</text>
-  <text x="69" y="164" text-anchor="middle" font-size="10" fill="#333c4e">goes back to Claude</text>
-  <line x1="138" y1="58" x2="234" y2="58" stroke="#333c4e" stroke-width="1.8" marker-end="url(#ar)"/>
-  <rect x="152" y="40" width="70" height="17" rx="8.5" fill="#fff4e6" stroke="#f09a3e"/>
-  <text x="187" y="52" text-anchor="middle" font-size="10" font-weight="700" fill="#333c4e">request</text>
-  <line x1="234" y1="152" x2="138" y2="152" stroke="#333c4e" stroke-width="1.8" marker-end="url(#ar)"/>
-  <rect x="150" y="134" width="74" height="17" rx="8.5" fill="#fff4e6" stroke="#f09a3e"/>
-  <text x="187" y="146" text-anchor="middle" font-size="10" font-weight="700" fill="#333c4e">response</text>
-  <rect x="236" y="4" width="134" height="188" rx="10" fill="#fff" stroke="#333c4e" stroke-width="1.5"/>
-  <text x="303" y="24" text-anchor="middle" font-weight="700" font-size="12.5" fill="#333c4e">Claude API</text>
-  <text x="303" y="39" text-anchor="middle" font-size="10" fill="#5b6577">says what happens next</text>
-  <rect x="246" y="62" width="114" height="48" rx="7" fill="#fff4e6" stroke="#f09a3e" stroke-width="1.5"/>
-  <text x="303" y="82" text-anchor="middle" font-weight="700" font-size="12" fill="#333c4e">tool_use</text>
-  <text x="303" y="98" text-anchor="middle" font-size="10" fill="#333c4e">asks you for a tool</text>
-  <rect x="246" y="128" width="114" height="48" rx="7" fill="#eaf6ee" stroke="#1b7a3a" stroke-width="1.5"/>
-  <text x="303" y="148" text-anchor="middle" font-weight="700" font-size="12" fill="#1b7a3a">end_turn</text>
-  <text x="303" y="164" text-anchor="middle" font-size="10" fill="#333c4e">the final answer</text>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1e293b"/></marker></defs>
+  <rect x="2" y="4" width="134" height="188" rx="10" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="69" y="24" text-anchor="middle" font-weight="600" font-size="12.5" fill="#1e293b">Your code</text>
+  <text x="69" y="39" text-anchor="middle" font-size="10" fill="#64748b">the loop in main.py</text>
+  <rect x="12" y="62" width="114" height="48" rx="7" fill="#f1f7fd" stroke="#0670c2" stroke-width="1.5"/>
+  <text x="69" y="82" text-anchor="middle" font-weight="600" font-size="12" fill="#0670c2">Run the tool</text>
+  <text x="69" y="98" text-anchor="middle" font-size="10" fill="#1e293b">your Python function</text>
+  <rect x="12" y="128" width="114" height="48" rx="7" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="69" y="148" text-anchor="middle" font-weight="600" font-size="12" fill="#1e293b">tool_result</text>
+  <text x="69" y="164" text-anchor="middle" font-size="10" fill="#1e293b">goes back to Claude</text>
+  <line x1="138" y1="58" x2="234" y2="58" stroke="#1e293b" stroke-width="1.8" marker-end="url(#ar)"/>
+  <rect x="152" y="40" width="70" height="17" rx="8.5" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="187" y="52" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">request</text>
+  <line x1="234" y1="152" x2="138" y2="152" stroke="#1e293b" stroke-width="1.8" marker-end="url(#ar)"/>
+  <rect x="150" y="134" width="74" height="17" rx="8.5" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="187" y="146" text-anchor="middle" font-size="10" font-weight="600" fill="#1e293b">response</text>
+  <rect x="236" y="4" width="134" height="188" rx="10" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="303" y="24" text-anchor="middle" font-weight="600" font-size="12.5" fill="#1e293b">Claude API</text>
+  <text x="303" y="39" text-anchor="middle" font-size="10" fill="#64748b">says what happens next</text>
+  <rect x="246" y="62" width="114" height="48" rx="7" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="303" y="82" text-anchor="middle" font-weight="600" font-size="12" fill="#1e293b">tool_use</text>
+  <text x="303" y="98" text-anchor="middle" font-size="10" fill="#1e293b">asks you for a tool</text>
+  <rect x="246" y="128" width="114" height="48" rx="7" fill="#e9f8f2" stroke="#0a8a6c" stroke-width="1.5"/>
+  <text x="303" y="148" text-anchor="middle" font-weight="600" font-size="12" fill="#0a8a6c">end_turn</text>
+  <text x="303" y="164" text-anchor="middle" font-size="10" fill="#1e293b">the final answer</text>
 </svg>`;
 
 /* Delete steps. Guided code is typed under the TODO line, at the end of main.py, so a task that replaces earlier code
@@ -565,7 +565,7 @@ ok("Claude stopped with {{stop_reason: tool_use}} and asked for {{get_exam_info}
      `Keep typing below it. <code>run_agent</code> calls <code>make_tool_result</code>. Python looks that name up when <code>run_agent</code> runs, so it may be defined below. Then add the line that starts the agent:${typeBlock(S["2b"] + "\n\n\n" + S["2c"], { goto: false })}<ul class="explain"><li><code>run_tool</code> is already in your file. It calls the right Python function for the tool name.</li><li><code>tool_use_id</code> is copied from Claude's block, so Claude knows which call this result answers.</li><li><code>content</code> is the tool's answer as text.</li></ul>`,
      `Run it:${typeCmd(RUN)}Count the <code>stop_reason</code> lines in the terminal and the cards in the <strong>Requests</strong> tab. Compare with your prediction.`,
      `Press <strong>Check</strong>.`],
-   hint: `<p>Copy the id from Claude's block: <code>block.id</code>. The messages must go user, assistant, user: each <code>tool_result</code> needs its <code>tool_use</code> in the assistant message right before it. A 400 error about <code>tool_use_id</code> means the id or the order is wrong. The lab simulator also refuses two messages in a row with the same role. The real API merges them into one turn instead. If you see an extra request in the terminal, the old script from task 1 is still in your file. That is fine for the check, but deleting it keeps the output easy to read.</p>`,
+   hint: `<p>Copy the id from Claude's block: <code>block.id</code>. The messages must go user, assistant, user: each <code>tool_result</code> needs its <code>tool_use</code> in the assistant message right before it. A 400 error about <code>tool_use_id</code> means the id or the order is wrong. The lab simulator also refuses two messages in a row with the same role. The real API merges them into one turn instead. If you see an extra request in the terminal, the old script from task 1 is still in your file. That is fine for the check, but deleting it keeps the output short and clear.</p>`,
    check: String.raw`agent = get("run_agent", "I do not see a function called {{run_agent}}. Type the code from the task under the {{# TODO 2}} comment.")
 need(callable(agent), "{{run_agent}} must be a function.")
 # Judge run_agent on its own: earlier code still in the file (the task 1 script) may send requests too, and that is fine.
@@ -748,7 +748,7 @@ ok("The stuck agent now stops after %d requests and returns a message. A normal 
      bad: [OPENG(SOL5G, 6), UNTOUCHED(6), rep(SOL6G, S["6agent"], T6.returnsNone), rep(SOL6G, S["6agent"], T6.onlyEndTurn)] } },
 
  { title: "Make a new tool: the passing score", minutes: 5, stage: "make", mode: "guided_type", final: true, todo: TODO(7), solution: SOL7G,
-   ctx: `<p>Now you add a tool from scratch. Learners often ask what score they need to pass. <code>main.py</code> already has the numbers in <code>PASS_SCORES</code>, but Claude cannot reach them. It needs a tool.</p><p>A new tool always takes three changes: a Python function that does the work, a definition in <code>TOOLS</code> so Claude knows the tool exists and when to use it, and a way for <code>run_tool</code> to call the function by its name. In this task you type all three under the TODO line.</p><p>The simulated Claude reads the tools you send, just like real Claude. For a question about passing, it picks the tool whose name or description talks about the passing score. If none does, it says it cannot answer.</p>`,
+   ctx: `<p>Now you add a tool from scratch. Learners often ask what score they need to pass. <code>main.py</code> already has the numbers in <code>PASS_SCORES</code>, but Claude cannot reach them. It needs a tool.</p><p>A new tool always takes three changes: a Python function that does the work, a definition in <code>TOOLS</code> so Claude knows the tool exists and when to use it, and a way for <code>run_tool</code> to call the function by its name. In this task you type all three under the TODO line.</p><p>The simulated Claude reads the tools you send, the same way real Claude does. For a question about passing, it picks the tool whose name or description talks about the passing score. If none does, it says it cannot answer.</p>`,
    predict: { type: "radio", legend: "Claude never sees your Python function. What does it use to decide to call your new tool?",
      options: [["code", "The code inside your function"], ["desc", "The tool's <code>name</code> and <code>description</code> in <code>TOOLS</code>"], ["run_tool", "The <code>if</code> branches in <code>run_tool</code>"]],
      answer: "desc", revealOn: "lock",

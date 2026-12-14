@@ -92,17 +92,18 @@ export function createEditor(o) {
   }
   function makeState(file, text, readOnly, lang) {
     const { S, W, L, C, P, H, A } = cm, t = H.tags; kits();
+    /* syntax on navy, in the lab family's signal colours: blue keywords, mint strings, amber numbers, violet names */
     const hl = L.HighlightStyle.define([
-      { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.operatorKeyword, t.moduleKeyword], color: "#ffb454" },
-      { tag: [t.string, t.special(t.string)], color: "#8fd9a8" },
-      { tag: [t.number], color: "#9fd0ff" },
-      { tag: [t.bool, t.null, t.atom], color: "#ffb454" },
-      { tag: [t.comment], color: "#93a9c0", fontStyle: "italic" },
-      { tag: [t.meta], color: "#ffcf8a" },
-      { tag: [t.function(t.variableName), t.definition(t.variableName), t.className], color: "#8ec5ff" },
-      { tag: [t.self, t.standard(t.variableName)], color: "#d2b4ff" },
-      { tag: [t.propertyName], color: "#bcd7f2" },
-      { tag: [t.operator, t.punctuation], color: "#c5d3e2" }
+      { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.operatorKeyword, t.moduleKeyword], color: "#ffffff", fontWeight: "600" },
+      { tag: [t.string, t.special(t.string)], color: "#a9b8cc" },
+      { tag: [t.number], color: "#e2e8f0" },
+      { tag: [t.bool, t.null, t.atom], color: "#ffffff", fontWeight: "600" },
+      { tag: [t.comment], color: "#7f8ea3", fontStyle: "italic" },
+      { tag: [t.meta], color: "#cbd5e1" },
+      { tag: [t.function(t.variableName), t.definition(t.variableName), t.className], color: "#ffffff", fontWeight: "500" },
+      { tag: [t.self, t.standard(t.variableName)], color: "#cbd5e1" },
+      { tag: [t.propertyName], color: "#e2e8f0" },
+      { tag: [t.operator, t.punctuation], color: "#94a3b8" }
     ]);
     const theme = W.EditorView.theme({ "&": { height: "100%" } }, { dark: true });
     const pasteBlock = ev => { if (api.pasteAllowed && !readOnly) return false; ev.preventDefault(); if (!readOnly) o.onPasteBlocked(); return true; };

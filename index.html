@@ -5,307 +5,361 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>Hands-on labs for the Claude Certified Developer exam | Tutorials Dojo</title>
-<meta name="description" content="Type real code. Runs in your browser. Guided hands-on labs for the Claude Certified Developer, Foundations (CCDV-F) exam, with no account and no API key.">
+<meta name="description" content="Type it, run it, get checked. Real Python in your browser. Guided hands-on labs for the Claude Certified Developer, Foundations (CCDV-F) exam, with no account and no API key.">
 <meta property="og:title" content="Hands-on labs for the Claude Certified Developer exam | Tutorials Dojo">
-<meta property="og:description" content="Type real code. Runs in your browser. No account, no API key.">
+<meta property="og:description" content="Type it, run it, get checked. Real Python in your browser. No account, no API key.">
 <meta property="og:image" content="https://td-mainsite-cdn.tutorialsdojo.com/wp-content/uploads/2024/10/tutorialsdojo-logo-blue.png">
 <link rel="icon" type="image/png" sizes="32x32" href="shared/brand/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="shared/brand/icon-192.png">
 <link rel="apple-touch-icon" href="shared/brand/apple-touch-icon.png">
-<link rel="preload" href="shared/brand/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="shared/brand/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="shared/lab-ui/tokens.css">
 <style>
+/* The landing page of the lab family (TD SystemDesign Lab, TD MergeLab): paper for reading, one navy plate, TD Blue for
+   where you are and what to press next. Labs are rows, not cards. Numbers are Geist Mono. */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; font-family: var(--font-ui); font-size: var(--fs-md); line-height: 1.6; color: var(--ink-700); background: var(--bg); -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column; }
-h1, h2, h3, p, ul { margin: 0; } ul { padding: 0; list-style: none; }
-code, .demo header, .demo pre { font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0, "calt" 0; }
-code { font-family: var(--font-mono); font-size: .88em; padding: 1px 6px; border-radius: 5px; background: var(--sunken); border: 1px solid var(--line); color: var(--ink-900); }
-a { color: var(--td-blue-600); text-underline-offset: 2px; }
+body { margin: 0; font-family: var(--font-ui); font-size: 15px; line-height: 1.6; color: var(--ink-900); background: var(--bg); -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; } ul { padding: 0; list-style: none; }
+h1, h2, h3 { font-weight: 600; }
+code, .demo pre { font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0, "calt" 0; }
+code { font-family: var(--font-mono); font-size: .86em; padding: .12em .35em; border-radius: 5px; background: var(--sunken); color: var(--ink-900); }
+a { color: var(--td-blue-700); text-underline-offset: 2px; }
+::selection { background: color-mix(in oklch, var(--td-blue) 28%, transparent); }
 [hidden] { display: none !important; }
-:focus-visible { outline: 2px solid var(--td-blue-600); outline-offset: 2px; border-radius: 4px; }
-.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.skip { position: absolute; left: 8px; top: -60px; background: var(--ink-900); color: #fff; padding: 8px 12px; border-radius: 8px; z-index: 10; }
+:focus-visible { outline: 2px solid var(--td-blue); outline-offset: 2px; border-radius: 4px; }
+.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.skip { position: absolute; left: 8px; top: -60px; background: var(--dk-0); color: #fff; padding: 8px 12px; border-radius: 8px; z-index: 30; }
 .skip:focus { top: 8px; }
+.wrap { width: 100%; max-width: 80rem; margin: 0 auto; padding: 0 clamp(20px, 5vw, 48px); }
 
-.topbar { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 0 clamp(16px, 4vw, 40px); background: var(--surface); border-bottom: 1px solid var(--line); }
-.topbar img { height: 36px; width: auto; display: block; }
-.topbar .tag { margin-left: auto; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-500); }
+/* header: logo | hairline | lab mark | name, and the progress chip */
+.site-h { position: sticky; top: 0; z-index: 20; background: color-mix(in oklch, var(--bg) 95%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.site-h .wrap { display: flex; align-items: center; gap: 12px; height: 64px; }
+.home { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; flex: none; border-radius: 6px; }
+.home img { height: 44px; width: auto; display: block; }
+.home .hair { width: 1px; height: 24px; background: var(--line); }
+.home svg { width: 28px; height: 28px; display: block; transition: transform 300ms var(--ease-out); }
+.home b { font-size: 15px; font-weight: 600; letter-spacing: var(--track-tight); }
+@media (hover: hover) and (pointer: fine) { .home:hover svg { transform: translateY(-2px); } }
+.lvl { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; white-space: nowrap; }
+.lvl .mono { color: var(--td-blue-700); }
+.lvl span:last-child { color: var(--ink-500); }
 
-main { flex: 1; width: 100%; max-width: 1160px; margin: 0 auto; padding: clamp(32px, 6vw, 72px) clamp(16px, 4vw, 40px) 56px; }
-.hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(24px, 5vw, 64px); align-items: center; }
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--td-orange-700); }
-.eyebrow::before { content: ""; width: 24px; height: 3px; border-radius: 2px; background: var(--td-orange); }
-h1 { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-2xl); line-height: 1.1; letter-spacing: -.01em; color: var(--ink-900); margin: 16px 0 16px; text-wrap: balance; }
-.lead { font-size: 18px; color: var(--ink-500); max-width: 52ch; }
-.facts { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px 20px; }
-.facts li { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--ink-700); }
-.facts .i { color: var(--ok); stroke-width: 2.4; }
+/* hero: the line and the navy plate, then a strip of numbers */
+.hero { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); padding-block: clamp(32px, 6vh, 64px); }
+.hero-l { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding-block: 2vh; }
+.kicker { font-size: 13px; font-weight: 500; color: var(--td-blue-700); margin-bottom: 16px; }
+h1 { font-size: var(--fs-2xl); line-height: .98; letter-spacing: -0.04em; text-wrap: balance; }
+h1 span, h1 em { display: block; white-space: nowrap; }
+h1 em { font-style: normal; color: var(--td-blue); }
+.lead { font-size: 18px; line-height: 1.55; color: var(--ink-500); max-width: 36ch; }
+.cta { margin-top: 20px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink-500); }
+.facts li { display: inline-flex; align-items: center; gap: 6px; }
+.facts .i { width: 14px; height: 14px; color: var(--ok); stroke-width: 2.6; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 22px; border-radius: 8px; border: 1px solid transparent; font: 600 15px/1 var(--font-ui); text-decoration: none; white-space: nowrap; transition: background-color 150ms ease, gap 300ms var(--ease-out), transform 150ms ease; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--td-blue); color: #fff; }
+@media (hover: hover) and (pointer: fine) { .btn-primary:hover { background: var(--td-blue-hover); color: #fff; gap: 12px; } }
+.btn .mono { font-weight: 500; opacity: .85; }
 
-/* the idea, shown: type a line, get a tick */
-.demo { border-radius: var(--r-lg); background: var(--dk-1); color: var(--dk-ink); box-shadow: var(--shadow-2); overflow: hidden; border: 1px solid #2a3447; }
-.demo header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--dk-0); font-family: var(--font-mono); font-size: 12.5px; color: var(--dk-ink-2); }
+.demo { position: relative; display: flex; flex-direction: column; border-radius: 22px; background: var(--dk-0); color: var(--dk-ink); overflow: hidden; box-shadow: 0 1px 2px rgb(15 23 42 / .08), 0 24px 48px -24px rgb(15 23 42 / .5); }
+.demo header { display: flex; align-items: center; gap: 8px; padding: 14px 20px; background: var(--dk-0); border-bottom: 1px solid var(--dk-line); font-family: var(--font-mono); font-size: 12.5px; color: var(--dk-ink-2); }
 .demo header i { width: 10px; height: 10px; border-radius: 50%; background: var(--dk-2); }
 .demo header span { margin-left: 8px; }
-.demo pre { margin: 0; padding: 14px 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.85; overflow-x: auto; }
-.demo .ln { display: grid; grid-template-columns: 34px 1fr; padding-right: 16px; white-space: pre; }
+.demo header .ok { margin-left: auto; font-family: var(--font-ui); font-weight: 500; color: var(--dk-ink-2); }
+.demo pre { margin: 0; padding: 16px 0; background: var(--dk-1); font-family: var(--font-mono); font-size: clamp(12.5px, 1vw, 14px); line-height: 1.9; overflow-x: auto; scrollbar-width: none; }
+.demo .ln { display: grid; grid-template-columns: 44px 1fr; padding-right: 20px; white-space: pre; }
 .demo .ln .t { display: grid; place-items: center; color: var(--dk-green); }
 .demo .ln .t .i { width: 14px; height: 14px; stroke-width: 2.6; }
-.demo .ln.now { background: linear-gradient(90deg, rgb(240 154 62 / .2), transparent 80%); box-shadow: inset 3px 0 0 var(--td-orange); }
-.demo .ln.now .t { color: var(--td-orange); }
-.demo .k { color: #ffb454; } .demo .s { color: #8fd9a8; } .demo .c { color: #93a9c0; font-style: italic; } .demo .f { color: #8ec5ff; }
-.demo .caret { display: inline-block; width: 8px; height: 1.1em; background: var(--td-orange); vertical-align: text-bottom; animation: blink 1.1s steps(1) infinite; }
-.demo footer { padding: 10px 14px; background: var(--dk-0); font-size: 12.5px; color: var(--dk-ink-2); display: flex; gap: 8px; align-items: center; }
+.demo .ln.now { background: linear-gradient(90deg, rgb(9 132 227 / .26), transparent 80%); box-shadow: inset 3px 0 0 var(--dk-blue); }
+.demo .ln.now .t { color: var(--dk-blue); }
+.demo .k { color: #fff; font-weight: 600; } .demo .s { color: #a9b8cc; } .demo .n { color: #e2e8f0; } .demo .f { color: #fff; font-weight: 500; }
+.demo .caret { display: inline-block; width: 8px; height: 1.1em; background: var(--dk-blue); vertical-align: text-bottom; animation: blink 1.1s steps(1) infinite; }
+.demo .caret[hidden] { display: none; }
+.demo .term { padding: 12px 20px 16px; border-top: 1px solid var(--dk-line); font-family: var(--font-mono); font-size: 13px; line-height: 1.75; min-height: 104px; }
+.demo .term .th { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-family: var(--font-ui); font-size: 12px; font-weight: 500; color: var(--dk-ink-2); }
+.demo .term .th .i { width: 14px; height: 14px; }
+.demo .term .p { color: var(--dk-green); }
+.demo .term .caret { background: var(--dk-green); margin-left: 1px; }
+.demo .term .out { color: var(--dk-ink); transition: opacity 200ms ease; }
+.demo .term .out[data-on="false"] { opacity: 0; }
+.demo footer { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 20px; border-top: 1px solid var(--dk-line); font-size: 15px; color: var(--dk-ink); }
+.demo footer .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dk-blue); box-shadow: 0 0 0 4px rgb(116 185 255 / .25); flex: none; transition: background-color 300ms ease, box-shadow 300ms ease; }
+.demo footer[data-done="true"] .dot { background: var(--dk-green); box-shadow: none; }
+.demo footer b { margin-left: auto; font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--dk-ink-2); white-space: nowrap; }
 @keyframes blink { 50% { opacity: 0; } }
 
-.sec-h { margin: clamp(40px, 6vw, 72px) 0 20px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-.sec-h h2 { font-family: var(--font-display); font-size: 24px; color: var(--ink-900); }
-.sec-h p { color: var(--ink-500); font-size: 15px; }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.card { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-1); padding: 24px; min-width: 0; transition: border-color 150ms ease, box-shadow 200ms ease, transform 200ms var(--ease-out); position: relative; }
-@media (hover: hover) and (pointer: fine) { .card[data-status="ready"]:hover { border-color: var(--td-blue); box-shadow: var(--shadow-2); transform: translateY(-2px); } }
-.card-top { display: flex; align-items: center; gap: 12px; }
-.num { width: 30px; height: 30px; border-radius: 50%; background: var(--ink-700); color: #fff; font-weight: 800; font-size: 13px; display: grid; place-items: center; flex: none; }
-.domain { font-size: 13px; font-weight: 700; color: var(--ink-500); }
-.domain b { color: var(--ink-900); }
-.weight { margin-left: auto; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--td-orange-50); color: var(--td-orange-700); border: 1px solid var(--td-orange-100); white-space: nowrap; }
-.pill { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--sunken); color: var(--ink-500); }
-.card h3 { font-family: var(--font-display); font-size: 21px; line-height: 1.25; color: var(--ink-900); text-wrap: balance; }
-.desc { color: var(--ink-500); font-size: 15px; }
-.meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; font-weight: 600; color: var(--ink-500); }
-.meta li { display: inline-flex; align-items: center; gap: 6px; }
-.card-foot { margin-top: auto; padding-top: 8px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-/* the whole card opens the lab; the button stays the visible target and the focus stop */
-.card[data-status="ready"] .only-ready::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-lg); }
-.card[data-status="ready"]:has(.only-ready:focus-visible) { border-color: var(--td-blue-600); }
-/* saved progress from the lab itself (localStorage), so a returning learner sees where they are */
-.prog { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--ink-500); min-width: 0; }
-.prog .bar { width: 96px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; flex: none; }
-.prog .bar i { display: block; height: 100%; background: var(--td-orange); transform-origin: left; transform: scaleX(var(--p, 0)); }
-.card[data-progress="done"] .prog { color: var(--ok); }
-.card[data-progress="done"] .prog .bar i { background: var(--ok); }
-.done-pill { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); font-size: 12px; font-weight: 800; white-space: nowrap; }
-.done-pill .i { width: 13px; height: 13px; stroke-width: 2.6; }
-.btn-secondary { background: var(--surface); color: var(--ink-700); border-color: var(--line-strong); box-shadow: var(--shadow-1); }
-@media (hover: hover) and (pointer: fine) { .btn-secondary:hover { background: var(--sunken); color: var(--ink-700); } }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: var(--r-md); border: 1px solid transparent; font: 700 14px/1 var(--font-ui); text-decoration: none; white-space: nowrap; transition: transform 120ms var(--ease-out), background-color 150ms ease; }
-.btn:active { transform: scale(.97); }
-.btn-primary { background: var(--td-blue-600); color: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / .18) inset, var(--shadow-1); }
-@media (hover: hover) and (pointer: fine) { .btn-primary:hover { background: var(--td-blue-700); color: #fff; } }
-.btn-off { background: var(--sunken); color: var(--ink-500); cursor: not-allowed; }
+.strip { display: grid; grid-template-columns: minmax(260px, 1.3fr) repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--line); }
+.strip > div { display: grid; align-content: center; gap: 8px; padding: 18px 28px; border-right: 1px solid var(--line); }
+.strip > div:last-child { border-right: 0; }
+.strip > .cov { background: color-mix(in oklch, var(--td-blue) 6%, transparent); }
+.strip span { font-size: 13px; color: var(--ink-500); display: flex; justify-content: space-between; gap: 8px; }
+.strip span .mono { color: var(--td-blue-700); font-weight: 500; }
+.bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; width: 92%; border-radius: 999px; background: var(--td-blue); }
+.strip b { font-family: var(--font-mono); font-size: clamp(1.6rem, 3vw, 2.5rem); line-height: 1; font-weight: 500; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.strip small { margin-left: 4px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-500); }
+
+/* the labs: one row each */
+.labs { padding-block: clamp(56px, 9vw, 96px) 24px; }
+.sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.sec-h h2 { font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.02; letter-spacing: -0.035em; max-width: 18ch; }
+.sec-h p { font-size: 13px; color: var(--ink-500); }
+.rows { margin-top: 40px; border-top: 1px solid var(--line); }
+.card { position: relative; display: grid; grid-template-columns: 4.5rem minmax(0, 23rem) minmax(0, 1fr) 9rem; gap: 8px 32px; align-items: baseline; padding: 26px 12px 26px 0; border-bottom: 1px solid var(--line); transition: background-color 200ms ease; }
+.card .no { font-family: var(--font-mono); font-size: 15px; font-weight: 500; color: var(--td-blue-700); padding-left: 12px; }
+.card h3 { font-size: clamp(22px, 2vw, 26px); line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; transition: color 200ms ease; }
+.card h3 a { color: inherit; text-decoration: none; }
+.card h3 a::after { content: ""; position: absolute; inset: 0; }   /* the whole row opens the lab */
+.card .desc { font-size: 16px; line-height: 1.6; color: var(--ink-500); max-width: 56ch; }
+.card .meta { margin-top: 8px; font-size: 12px; font-weight: 500; color: var(--ink-500); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.card .meta span { font-family: var(--font-mono); font-weight: 400; }
+.card .meta b { font-family: var(--font-ui); font-size: 13px; font-weight: 500; color: var(--ink-900); }
+.card .meta .w { color: var(--td-blue-700); }
+.card .go { justify-self: end; align-self: center; display: inline-flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 500; color: var(--ink-500); white-space: nowrap; }
+.card .go .arrow { width: 16px; height: 16px; color: var(--td-blue); opacity: 0; transform: translateX(-6px); transition: opacity 200ms ease, transform 300ms var(--ease-out); }
+.card .soon { font-size: 13px; color: var(--ink-500); }
+@media (hover: hover) and (pointer: fine) {
+  .card[data-status="ready"]:hover { background: color-mix(in oklch, var(--sunken) 70%, transparent); }
+  .card[data-status="ready"]:hover h3 { color: var(--td-blue); }
+  .card[data-status="ready"]:hover .go .arrow { opacity: 1; transform: none; }
+}
+.card:has(h3 a:focus-visible) { background: color-mix(in oklch, var(--sunken) 70%, transparent); }
+.card h3 a:focus-visible { outline: none; }
+.card h3 a:focus-visible::after { outline: 2px solid var(--td-blue); outline-offset: -2px; border-radius: 6px; }
 .card[data-status="soon"] .only-ready, .card[data-status="ready"] .only-soon { display: none; }
+.card[data-status="soon"] h3 { color: var(--ink-500); }
+/* the four-state mark: hollow to do, half filled started, filled done */
+.mark { position: relative; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid color-mix(in oklch, var(--ink-500) 35%, transparent); background: var(--bg); flex: none; display: inline-grid; place-items: center; color: #fff; }
+.mark[data-st="progress"] { border: 2px solid var(--td-blue); }
+.mark[data-st="progress"]::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: conic-gradient(var(--td-blue) 0 var(--p, 50%), transparent var(--p, 50%) 100%); }
+.mark[data-st="done"] { border-color: var(--ok-fill); background: var(--ok-fill); }
+.mark .i { width: 11px; height: 11px; stroke-width: 3.2; display: none; }
+.mark[data-st="done"] .i { display: block; }
+.card[data-progress="done"] .go { color: var(--ok); }
 
-.need { margin-top: 32px; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: start; padding: 18px 22px; border-radius: var(--r-lg); background: var(--td-blue-50); border: 1px solid var(--td-blue-100); font-size: 14.5px; color: var(--ink-700); }
-.need h2 { grid-row: span 2; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--td-blue-700); padding-top: 2px; }
-.note { margin-top: 12px; font-size: 14.5px; color: var(--ink-500); max-width: 78ch; }
-footer.site { padding: 28px clamp(16px, 4vw, 40px) 40px; border-top: 1px solid var(--line); background: var(--surface); }
-footer.site div { max-width: 1080px; margin: 0 auto; display: flex; gap: 16px; align-items: flex-start; font-size: 13px; color: var(--ink-500); }
-footer.site img { width: 34px; height: 34px; border-radius: 50%; flex: none; }
-footer.site a { color: var(--ink-700); text-decoration: underline; text-underline-offset: 2px; }
-footer.site a:focus-visible { outline: 2px solid var(--td-blue, #1A98FC); outline-offset: 2px; border-radius: 2px; }
+/* the small print, as hairline rows */
+.info { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); margin-top: 48px; }
+.info > div { padding: 22px 28px 22px 0; }
+.info > div + div { padding-left: 28px; border-left: 1px solid var(--line); }
+.info h2 { font-size: 15px; letter-spacing: var(--track-tight); margin-bottom: 6px; }
+.info p { font-size: 14px; color: var(--ink-500); max-width: 46ch; }
 
-.demo .ln.typed .t { color: var(--dk-green); }
-.demo footer { transition: color 200ms ease; }
-.demo footer[data-done="true"] { color: var(--dk-green); }
-/* one gentle entrance on first paint: hero, then the cards in turn */
+/* the navy band */
+.band { margin-top: clamp(56px, 8vw, 96px); background: var(--dk-0); color: var(--dk-ink); text-align: center; padding: clamp(64px, 10vw, 104px) 20px; }
+.band h2 { font-size: clamp(2.2rem, 5.5vw, 4.5rem); line-height: .98; letter-spacing: -0.04em; max-width: 15ch; margin: 0 auto 28px; text-wrap: balance; }
+.band p { margin-top: 16px; font-family: var(--font-mono); font-size: 13px; color: var(--dk-ink-2); }
+
+footer.site { padding: 24px 0 36px; border-top: 1px solid var(--line); }
+footer.site .wrap { display: flex; gap: 14px; align-items: flex-start; font-size: 13px; color: var(--ink-500); }
+footer.site img { width: 32px; height: 32px; border-radius: 50%; flex: none; }
+footer.site a { color: var(--ink-900); }
+
+/* one gentle entrance on first paint */
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.hero > *, .grid > .card { animation: rise 420ms var(--ease-out) both; }
-.hero > .demo { animation-delay: 80ms; }
-.grid > .card:nth-child(1) { animation-delay: 120ms; } .grid > .card:nth-child(2) { animation-delay: 170ms; }
-.grid > .card:nth-child(3) { animation-delay: 220ms; } .grid > .card:nth-child(4) { animation-delay: 270ms; }
-.grid > .card:nth-child(5) { animation-delay: 320ms; } .grid > .card:nth-child(6) { animation-delay: 370ms; } .grid > .card:nth-child(7) { animation-delay: 420ms; }
-@media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); } .grid { grid-template-columns: minmax(0, 1fr); } .need { grid-template-columns: 1fr; } .need h2 { grid-row: auto; } }
-@media (max-width: 600px) { .topbar .tag { display: none; } .card { padding: 20px; } .card-foot .btn { width: 100%; } .lead { font-size: 16px; } .card-top { flex-wrap: wrap; } .weight { margin-left: 42px; } }
+.hero > *, .strip, .rows > .card { animation: rise 600ms var(--ease-out) both; }
+.hero > .demo { animation-delay: 80ms; } .strip { animation-delay: 140ms; }
+.rows > .card:nth-child(1) { animation-delay: 60ms; } .rows > .card:nth-child(2) { animation-delay: 100ms; } .rows > .card:nth-child(3) { animation-delay: 140ms; } .rows > .card:nth-child(4) { animation-delay: 180ms; }
+.rows > .card:nth-child(5) { animation-delay: 220ms; } .rows > .card:nth-child(6) { animation-delay: 260ms; } .rows > .card:nth-child(7) { animation-delay: 300ms; }
+
+@media (max-width: 1100px) { .card { grid-template-columns: 4rem minmax(0, 1fr) 8rem; } .card > .body { grid-column: 2 / 4; } .card .go { grid-column: 3; grid-row: 1; } .strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } .strip > .cov { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--line); } }
+@media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); } .info { grid-template-columns: minmax(0, 1fr); } .info > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); } }
+@media (max-width: 640px) {
+  .home img { height: 36px; } .home .hair, .home b { display: none; } .lvl span:last-child { display: none; }
+  .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .strip > div { padding: 16px 20px; } .strip > div:nth-child(3) { border-right: 0; } .strip > div:nth-child(2), .strip > div:nth-child(3) { border-bottom: 1px solid var(--line); }
+  .card { grid-template-columns: 2.5rem minmax(0, 1fr); padding-right: 0; } .card .no { padding-left: 0; } .card > .body { grid-column: 2; } .card .go { grid-column: 2; grid-row: auto; justify-self: start; }
+  .demo { min-height: 0; } .demo pre { font-size: 12px; } .demo .ln { grid-template-columns: 30px 1fr; padding-right: 4px; } .demo .term { padding-inline: 16px; font-size: 12px; } .demo footer { font-size: 13px; } .demo footer b { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-delay: 0s !important; } .demo .caret { animation: none; } }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
-  <symbol id="i-level" viewBox="0 0 24 24"><path d="M4 20v-6"/><path d="M10 20V10"/><path d="M16 20V4" opacity=".35"/></symbol>
-  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
-  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4"/><path d="M4 4h13l-2.5 4.5L17 13H4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol>
 </svg>
 <a class="skip" href="#labs">Skip to the labs</a>
 
-<header class="topbar">
-  <img src="shared/brand/td-logo-blue.png" alt="Tutorials Dojo" width="108" height="36">
-  <span class="tag">Hands-on labs</span>
+<header class="site-h">
+  <div class="wrap">
+    <a class="home" href="./" aria-label="Claude Labs home">
+      <img src="shared/brand/td-logo-blue.png" alt="Tutorials Dojo" width="132" height="44">
+      <span class="hair" aria-hidden="true"></span>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="7" width="35" height="29" rx="7" fill="#74b9ff"/><rect x="7" y="21" width="42" height="36" rx="8" fill="#0984e3" stroke="var(--bg)" stroke-width="3"/><path d="M18 33l7 6-7 6" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 46h9" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg>
+      <b>Claude Labs</b>
+    </a>
+    <span class="lvl" id="lvl"><span class="mono" id="lvlN">0 of 7</span><span>labs done</span></span>
+  </div>
 </header>
 
 <main>
-  <section class="hero" aria-labelledby="h1">
-    <div>
-      <span class="eyebrow">Claude Certified Developer, Foundations (CCDV-F)</span>
-      <h1 id="h1">Type real code. Runs in your browser.</h1>
-      <p class="lead">Guided labs for the Claude exam. You read one task at a time, type the code yourself, run it in a terminal and get checked on what your code really did. It is a proposal demo of how Tutorials Dojo cloud labs could work for this exam.</p>
-      <ul class="facts">
-        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Nothing to install</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>No account</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>No API key</li>
-      </ul>
+  <div class="wrap">
+    <section class="hero" aria-labelledby="h1">
+      <div class="hero-l">
+        <div>
+          <p class="kicker"><span class="mono">CCDV-F</span> · Claude Certified Developer, Foundations</p>
+          <h1 id="h1"><span>Type it.</span> <span>Run it.</span> <em>Get checked.</em></h1>
+        </div>
+        <div>
+          <p class="lead">Real Python and the real Anthropic SDK, running in your browser. Type each task's code yourself, run it in a terminal, and get checked on what it really did.</p>
+          <div class="cta">
+            <a class="btn btn-primary" id="startBtn" href="messages-api/">Start lab 1<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <ul class="facts">
+              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Nothing to install</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>No account</li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>No API key</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="demo" aria-hidden="true">
+        <header><i></i><i></i><i></i><span>main.py</span><span class="ok">Lab 1, task 1</span></header>
+<pre class="code"><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span><span class="k">import</span> anthropic</span></span><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span>client = anthropic.<span class="f">Anthropic</span>()</span></span><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span>msg = {<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">"Hi"</span>}</span></span><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span>response = client.messages.<span class="f">create</span>(</span></span><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span>    model=<span class="s">"claude-opus-5-5"</span>,</span></span><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span>    max_tokens=<span class="n">1024</span>,</span></span><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span>    messages=[msg],</span></span><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span>)</span></span><span class="ln" id="demoLine"><span class="t"><svg class="i"><use href="#i-check" id="demoIcon"/></svg></span><span><span id="demoTxt"><span class="f">print</span>(<span class="s">"role:"</span>, response.role)</span><span class="caret" id="codeCaret" hidden></span></span></span></pre>
+        <div class="term"><p class="th"><svg class="i"><use href="#i-term"/></svg>Terminal</p><p><span class="p">learner@lab:~/claude-lab$</span> <span id="demoCmd">python main.py</span><span class="caret" id="termCaret" hidden></span></p><p class="out" id="demoOut">role: assistant</p></div>
+        <footer id="demoFoot" data-done="true"><span class="dot"></span><span id="demoMsg">Checked: your code ran and printed the role.</span><b id="demoCount">1/7</b></footer>
+      </div>
+    </section>
+  </div>
+
+  <div class="wrap">
+    <div class="strip">
+      <div class="cov"><span>Exam weight covered <span class="mono">92%</span></span><div class="bar" role="img" aria-label="The labs cover 92% of the exam weight"><i></i></div></div>
+      <div><span>Labs</span><div><b>7</b><small>of 8 domains</small></div></div>
+      <div><span>Hands-on tasks</span><div><b>49</b><small>checked</small></div></div>
+      <div><span>Exam practice</span><div><b>35</b><small>questions</small></div></div>
+      <div><span>Setup</span><div><b>0</b><small>min</small></div></div>
     </div>
-    <div class="demo" aria-hidden="true">
-      <header><i></i><i></i><i></i><span>main.py</span></header>
-<pre><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span><span class="k">import</span> anthropic</span></span><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span>client = anthropic.<span class="f">Anthropic</span>()</span></span><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span>response = client.messages.<span class="f">create</span>(</span></span><span class="ln"><span class="t"><svg class="i"><use href="#i-check"/></svg></span><span>    model=<span class="s">"claude-opus-5-5"</span>,</span></span><span class="ln now" id="demoLine"><span class="t"><svg class="i"><use href="#i-flag" id="demoIcon"/></svg></span><span><span id="demoTxt">    max_tokens=<span class="s">1024</span>,</span><span class="caret"></span></span></span></pre>
-      <footer id="demoFoot"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span id="demoMsg">4 of 5 lines typed. Paste is off, on purpose.</span></footer>
+  </div>
+
+  <section class="labs" id="labs" aria-labelledby="labsH">
+    <div class="wrap">
+      <div class="sec-h"><h2 id="labsH">Seven labs, one per exam domain</h2><p>About 20 minutes each · start anywhere</p></div>
+      <div class="rows">
+        <!-- Lab workers: change only the data-status attribute of your own row, from "soon" to "ready". -->
+        <article class="card" data-lab="messages-api" data-status="ready">
+          <span class="no">01</span>
+          <h3><a class="only-ready" href="messages-api/">Your first Claude Messages API call</a><span class="only-soon">Your first Claude Messages API call</span></h3>
+          <div class="body"><p class="desc">Send a request, read the response, keep a multi-turn conversation going, and see every <code>stop_reason</code>.</p><p class="meta"><b>Applications and Integration</b><span class="w">20% of the exam</span><span>20 min</span></p></div>
+          <span class="go"><span class="mark" data-st="new"><svg class="i"><use href="#i-check"/></svg></span><span class="st only-ready">7 tasks</span><span class="soon only-soon">Coming soon</span><svg class="i arrow only-ready" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </article>
+        <article class="card" data-lab="agent-loop" data-status="ready">
+          <span class="no">02</span>
+          <h3><a class="only-ready" href="agent-loop/">Build an agent loop by hand</a><span class="only-soon">Build an agent loop by hand</span></h3>
+          <div class="body"><p class="desc">Run the <code>tool_use</code> and <code>tool_result</code> loop yourself, add a turn limit and a stop condition, and fix an agent that never stops.</p><p class="meta"><b>Agents and Workflows</b><span class="w">17% of the exam</span><span>20 min</span></p></div>
+          <span class="go"><span class="mark" data-st="new"><svg class="i"><use href="#i-check"/></svg></span><span class="st only-ready">7 tasks</span><span class="soon only-soon">Coming soon</span><svg class="i arrow only-ready" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </article>
+        <article class="card" data-lab="structured-output" data-status="ready">
+          <span class="no">03</span>
+          <h3><a class="only-ready" href="structured-output/">Structured output you can trust</a><span class="only-soon">Structured output you can trust</span></h3>
+          <div class="body"><p class="desc">Get JSON that matches a schema, parse it defensively, and answer from a document with citations.</p><p class="meta"><b>Prompt and Context Engineering</b><span class="w">15% of the exam</span><span>20 min</span></p></div>
+          <span class="go"><span class="mark" data-st="new"><svg class="i"><use href="#i-check"/></svg></span><span class="st only-ready">7 tasks</span><span class="soon only-soon">Coming soon</span><svg class="i arrow only-ready" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </article>
+        <article class="card" data-lab="mcp-server" data-status="ready">
+          <span class="no">04</span>
+          <h3><a class="only-ready" href="mcp-server/">Build your first MCP server with Python</a><span class="only-soon">Build your first MCP server with Python</span></h3>
+          <div class="body"><p class="desc">Write a real FastMCP server, run it, call its tools and resources in an MCP Inspector, and read the JSON-RPC messages.</p><p class="meta"><b>Tools and MCP</b><span class="w">10% of the exam</span><span>25 min</span></p></div>
+          <span class="go"><span class="mark" data-st="new"><svg class="i"><use href="#i-check"/></svg></span><span class="st only-ready">7 tasks</span><span class="soon only-soon">Coming soon</span><svg class="i arrow only-ready" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </article>
+        <article class="card" data-lab="model-cost" data-status="ready">
+          <span class="no">05</span>
+          <h3><a class="only-ready" href="model-cost/">Cut the cost of a Claude app</a><span class="only-soon">Cut the cost of a Claude app</span></h3>
+          <div class="body"><p class="desc">Read <code>usage</code>, place prompt cache breakpoints, send a Message Batch, and pick a model tier and effort level.</p><p class="meta"><b>Model Selection and Optimization</b><span class="w">12% of the exam</span><span>25 min</span></p></div>
+          <span class="go"><span class="mark" data-st="new"><svg class="i"><use href="#i-check"/></svg></span><span class="st only-ready">7 tasks</span><span class="soon only-soon">Coming soon</span><svg class="i arrow only-ready" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </article>
+        <article class="card" data-lab="eval-debugging" data-status="ready">
+          <span class="no">06</span>
+          <h3><a class="only-ready" href="eval-debugging/">Test and debug a Claude feature</a><span class="only-soon">Test and debug a Claude feature</span></h3>
+          <div class="body"><p class="desc">Build a golden set, grade with code and with an LLM judge you calibrate, and tell an integration bug from a model error.</p><p class="meta"><b>Eval, Testing, and Debugging</b><span class="w">10% of the exam</span><span>25 min</span></p></div>
+          <span class="go"><span class="mark" data-st="new"><svg class="i"><use href="#i-check"/></svg></span><span class="st only-ready">7 tasks</span><span class="soon only-soon">Coming soon</span><svg class="i arrow only-ready" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </article>
+        <article class="card" data-lab="security-guardrails" data-status="ready">
+          <span class="no">07</span>
+          <h3><a class="only-ready" href="security-guardrails/">Defend an agent against prompt injection</a><span class="only-soon">Defend an agent against prompt injection</span></h3>
+          <div class="body"><p class="desc">Watch an injected ticket take over a tool call, then stop it with least privilege, code guardrails and safe key handling.</p><p class="meta"><b>Security and Safety</b><span class="w">8% of the exam</span><span>25 min</span></p></div>
+          <span class="go"><span class="mark" data-st="new"><svg class="i"><use href="#i-check"/></svg></span><span class="st only-ready">7 tasks</span><span class="soon only-soon">Coming soon</span><svg class="i arrow only-ready" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </article>
+      </div>
+
+      <div class="info">
+        <div><h2>What you need</h2><p>About 12 MB on first visit (about 17 MB for the MCP lab), under a minute to load, then it works offline. Chrome, Edge or Firefox 112+, Safari 16.4+.</p></div>
+        <div><h2>Coverage</h2><p>Seven of the eight exam domains, 92% of the exam weight. Claude Code (8%) is not here: it runs on your own machine. Each lab ends with five exam-style practice questions.</p></div>
+        <div><h2>How the labs work</h2><p>Python runs in your browser tab with the real <code>anthropic</code> package. Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.</p></div>
+      </div>
     </div>
   </section>
 
-  <div class="sec-h" id="labs"><h2>Pick a lab</h2><p>About 20 minutes each. Start anywhere.</p></div>
-  <section class="grid" aria-label="Labs">
-    <!-- Lab workers: change only the data-status attribute of your own card, from "soon" to "ready". -->
-    <article class="card" data-lab="messages-api" data-status="ready">
-      <div class="card-top"><span class="num" aria-hidden="true">1</span><p class="domain"><b>Applications and Integration</b></p><span class="weight">20% of the exam</span></div>
-      <h3>Your first Claude Messages API call</h3>
-      <p class="desc">Send a request, read the response, keep a multi-turn conversation going, and see every <code>stop_reason</code>.</p>
-      <ul class="meta">
-        <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>20 min</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-level"/></svg>Beginner</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Python</li>
-      </ul>
-      <div class="card-foot">
-        <a class="btn btn-primary only-ready" href="messages-api/" aria-label="Open lab: Your first Claude Messages API call">Open lab<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a>
-        <span class="btn btn-off only-soon" role="note">Coming soon</span>
-      </div>
-    </article>
-
-    <article class="card" data-lab="agent-loop" data-status="ready">
-      <div class="card-top"><span class="num" aria-hidden="true">2</span><p class="domain"><b>Agents and Workflows</b></p><span class="weight">17% of the exam</span></div>
-      <h3>Build an agent loop by hand</h3>
-      <p class="desc">Run the <code>tool_use</code> and <code>tool_result</code> loop yourself, add a turn limit and a stop condition, and fix an agent that never stops.</p>
-      <ul class="meta">
-        <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>20 min</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-level"/></svg>Beginner</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Python</li>
-      </ul>
-      <div class="card-foot">
-        <a class="btn btn-primary only-ready" href="agent-loop/" aria-label="Open lab: Build an agent loop by hand">Open lab<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a>
-        <span class="btn btn-off only-soon" role="note">Coming soon</span>
-      </div>
-    </article>
-
-    <article class="card" data-lab="structured-output" data-status="ready">
-      <div class="card-top"><span class="num" aria-hidden="true">3</span><p class="domain"><b>Prompt and Context Engineering</b></p><span class="weight">15% of the exam</span></div>
-      <h3>Structured output you can trust</h3>
-      <p class="desc">Get JSON that matches a schema, parse it defensively, and answer from a document with citations.</p>
-      <ul class="meta">
-        <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>20 min</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-level"/></svg>Beginner</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Python</li>
-      </ul>
-      <div class="card-foot">
-        <a class="btn btn-primary only-ready" href="structured-output/" aria-label="Open lab: Structured output you can trust">Open lab<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a>
-        <span class="btn btn-off only-soon" role="note">Coming soon</span>
-      </div>
-    </article>
-
-    <article class="card" data-lab="mcp-server" data-status="ready">
-      <div class="card-top"><span class="num" aria-hidden="true">4</span><p class="domain"><b>Tools and MCP</b></p><span class="weight">10% of the exam</span></div>
-      <h3>Build your first MCP server with Python</h3>
-      <p class="desc">Write a real FastMCP server, run it, call its tools and resources in an MCP Inspector, and read the JSON-RPC messages.</p>
-      <ul class="meta">
-        <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>25 min</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-level"/></svg>Beginner</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Python</li>
-      </ul>
-      <div class="card-foot">
-        <a class="btn btn-primary only-ready" href="mcp-server/" aria-label="Open lab: Build your first MCP server with Python">Open lab<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a>
-        <span class="btn btn-off only-soon" role="note">Coming soon</span>
-      </div>
-    </article>
-
-    <article class="card" data-lab="model-cost" data-status="ready">
-      <div class="card-top"><span class="num" aria-hidden="true">5</span><p class="domain"><b>Model Selection and Optimization</b></p><span class="weight">12% of the exam</span></div>
-      <h3>Cut the cost of a Claude app</h3>
-      <p class="desc">Read <code>usage</code>, place prompt cache breakpoints, send a Message Batch, and pick a model tier and effort level.</p>
-      <ul class="meta">
-        <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>25 min</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-level"/></svg>Beginner</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Python</li>
-      </ul>
-      <div class="card-foot">
-        <a class="btn btn-primary only-ready" href="model-cost/" aria-label="Open lab: Cut the cost of a Claude app">Open lab<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a>
-        <span class="btn btn-off only-soon" role="note">Coming soon</span>
-      </div>
-    </article>
-
-    <article class="card" data-lab="eval-debugging" data-status="ready">
-      <div class="card-top"><span class="num" aria-hidden="true">6</span><p class="domain"><b>Eval, Testing, and Debugging</b></p><span class="weight">10% of the exam</span></div>
-      <h3>Test and debug a Claude feature</h3>
-      <p class="desc">Build a golden set, grade with code and with an LLM judge you calibrate, and tell an integration bug from a model error.</p>
-      <ul class="meta">
-        <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>25 min</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-level"/></svg>Beginner</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Python</li>
-      </ul>
-      <div class="card-foot">
-        <a class="btn btn-primary only-ready" href="eval-debugging/" aria-label="Open lab: Test and debug a Claude feature">Open lab<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a>
-        <span class="btn btn-off only-soon" role="note">Coming soon</span>
-      </div>
-    </article>
-
-    <article class="card" data-lab="security-guardrails" data-status="ready">
-      <div class="card-top"><span class="num" aria-hidden="true">7</span><p class="domain"><b>Security and Safety</b></p><span class="weight">8% of the exam</span></div>
-      <h3>Defend an agent against prompt injection</h3>
-      <p class="desc">Watch an injected ticket take over a tool call, then stop it with least privilege, code guardrails and safe key handling.</p>
-      <ul class="meta">
-        <li><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>25 min</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-level"/></svg>Beginner</li>
-        <li><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Python</li>
-      </ul>
-      <div class="card-foot">
-        <a class="btn btn-primary only-ready" href="security-guardrails/" aria-label="Open lab: Defend an agent against prompt injection">Open lab<svg class="i" aria-hidden="true"><use href="#i-right"/></svg></a>
-        <span class="btn btn-off only-soon" role="note">Coming soon</span>
-      </div>
-    </article>
+  <section class="band" aria-labelledby="bandH">
+    <h2 id="bandH">The exam asks what your code does.</h2>
+    <a class="btn btn-primary" id="startBtn2" href="messages-api/">Start lab 1<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    <p>7 labs · 49 tasks · 35 exam questions · all free</p>
   </section>
-
-  <div class="need"><h2>What you need</h2><p>About 12 MB on first visit (about 17 MB for the MCP lab), under a minute to load, then it works offline. Chrome, Edge or Firefox 112+, Safari 16.4+.</p></div>
-  <p class="note"><strong>Coverage.</strong> The seven labs cover seven of the eight exam domains, 92% of the exam weight. Claude Code (8%) is not here: it runs on your own machine. Each lab ends with five exam-style practice questions.</p>
-  <p class="note"><strong>How the labs work.</strong> Python runs in your browser tab. The Claude labs use the real <code>anthropic</code> Python package. Answers come from a built-in Claude simulator, so no API key is needed. The same code runs against the real API with a key.</p>
 </main>
 
-<script>
-/* Saved progress: each lab stores tdlab:<id>:v2 in this browser. Show it on the card and change the button to Continue or Review. */
-for (const card of document.querySelectorAll('.card[data-status="ready"]')) {
-  let s = null; try { s = JSON.parse(localStorage.getItem("tdlab:" + card.dataset.lab + ":v2") || "null"); } catch (e) { s = null; }
-  if (!s) continue;
-  const done = (s.passed || []).length, total = s.total || 0, complete = total > 0 && done >= total;
-  const btn = card.querySelector(".only-ready"), title = card.querySelector("h3").textContent;
-  card.dataset.progress = complete ? "done" : "started";
-  btn.firstChild.textContent = complete ? "Review lab" : "Continue lab";
-  btn.setAttribute("aria-label", (complete ? "Review lab: " : "Continue lab: ") + title + (total ? `, ${done} of ${total} tasks done` : ""));
-  if (complete) { btn.classList.replace("btn-primary", "btn-secondary"); card.querySelector(".weight").insertAdjacentHTML("beforebegin", '<span class="done-pill"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Done</span>'); card.querySelector(".weight").style.marginLeft = "0"; card.querySelector(".done-pill").style.marginLeft = "auto"; }
-  const p = document.createElement("p"); p.className = "prog"; p.setAttribute("aria-hidden", "true");
-  p.innerHTML = total ? `<span class="bar"><i style="--p:${done / total}"></i></span>${complete ? "All " + total + " tasks done" : done + " of " + total + " tasks done"}` : "In progress";
-  card.querySelector(".card-foot").appendChild(p);
-}
+<footer class="site"><div class="wrap"><img src="shared/brand/icon-192.png" alt="" width="32" height="32"><p>Proposal demo, not an official Tutorials Dojo or Anthropic product. Exam weights are from Anthropic's <a href="https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946771/Claude_Certified_Developer_-_Foundations_Exam_Guide_Updated_Dec_7.pdf" target="_blank" rel="noopener">CCDV-F exam guide</a>, version 1.1, effective 7 December 2026.</p></div></footer>
 
-/* The hero demo types its last line, ticks it, then starts again. Explains the idea in two seconds. Off for reduced motion. */
+<script>
+/* Saved progress: each lab stores tdlab:<id>:v2 in this browser. Each row shows its four-state mark and count,
+   the header counts finished labs, and the start buttons point at the first lab not finished. */
+(() => {
+  const rows = [...document.querySelectorAll('.card[data-status="ready"]')];
+  let doneLabs = 0, started = false, resume = null;
+  for (const [i, card] of rows.entries()) {
+    let s = null; try { s = JSON.parse(localStorage.getItem("tdlab:" + card.dataset.lab + ":v2") || "null"); } catch (e) { s = null; }
+    const total = s?.total || 7, done = (s?.passed || []).length, complete = !!s && done >= total;
+    const mark = card.querySelector(".mark"), st = card.querySelector(".go .st"), link = card.querySelector("h3 a"), title = link.textContent;
+    if (complete) { doneLabs++; started = true; card.dataset.progress = "done"; mark.dataset.st = "done"; st.textContent = "Done"; link.setAttribute("aria-label", `Review lab: ${title}, all ${total} tasks done`); }
+    else if (s) { started = true; card.dataset.progress = "started"; mark.dataset.st = "progress"; mark.style.setProperty("--p", Math.max(12, Math.round(done / total * 100)) + "%"); st.textContent = `${done}/${total} done`; link.setAttribute("aria-label", `Continue lab: ${title}, ${done} of ${total} tasks done`); }
+    if (!complete && !resume) resume = { card, n: i + 1 };
+  }
+  document.getElementById("lvlN").textContent = `${doneLabs} of ${rows.length}`;
+  if (!started) return;
+  const target = resume || { card: rows[0], n: 1 };
+  for (const b of [document.getElementById("startBtn"), document.getElementById("startBtn2")]) {
+    b.href = target.card.querySelector("h3 a").getAttribute("href");
+    b.firstChild.textContent = "Continue lab ";
+    const m = document.createElement("span"); m.className = "mono"; m.textContent = String(target.n).padStart(2, "0");
+    b.insertBefore(m, b.querySelector("svg"));
+  }
+})();
+
+/* The hero demo plays one task: type the last line, run it, get checked. Then it starts again.
+   The page loads in the finished state, so with reduced motion it stays there. */
 (() => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const line = document.getElementById("demoLine"), txt = document.getElementById("demoTxt"), icon = document.getElementById("demoIcon"), foot = document.getElementById("demoFoot"), msg = document.getElementById("demoMsg");
-  const parts = [["    max_tokens=", ""], ["1024", "s"], [",", ""]], full = parts.map(p => p[0]).join("");
-  const html = k => { let out = "", n = 0; for (const [t, c] of parts) { const s = t.slice(0, Math.max(0, k - n)); n += t.length; if (s) out += c ? `<span class="${c}">${s}</span>` : s; } return out; };
-  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const $ = id => document.getElementById(id);
+  const line = $("demoLine"), txt = $("demoTxt"), icon = $("demoIcon"), codeCaret = $("codeCaret"), cmd = $("demoCmd"), termCaret = $("termCaret"),
+    out = $("demoOut"), foot = $("demoFoot"), msg = $("demoMsg"), count = $("demoCount");
+  const parts = [["print", "f"], ["(", ""], ['"role:"', "s"], [", response.role)", ""]], full = parts.map(p => p[0]).join("");
+  const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const html = k => { let o = "", n = 0; for (const [t, c] of parts) { const s = esc(t.slice(0, Math.max(0, k - n))); n += t.length; if (s) o += c ? `<span class="${c}">${s}</span>` : s; } return o; };
+  const wait = async ms => { await new Promise(r => setTimeout(r, ms)); while (document.hidden) await new Promise(r => setTimeout(r, 500)); };
+  const state = (done, text, n) => { foot.dataset.done = done; msg.textContent = text; count.textContent = n; };
   async function loop() {
     for (;;) {
-      line.classList.add("now"); line.classList.remove("typed"); icon.setAttribute("href", "#i-flag");
-      foot.dataset.done = "false"; msg.textContent = "4 of 5 lines typed. Paste is off, on purpose.";
-      for (let k = 4; k <= full.length; k++) { txt.innerHTML = html(k); await wait(k < 6 ? 40 : 70 + Math.random() * 70); while (document.hidden) await wait(500); }
-      await wait(260);
-      line.classList.remove("now"); line.classList.add("typed"); icon.setAttribute("href", "#i-check");
-      foot.dataset.done = "true"; msg.textContent = "5 of 5 lines typed. Now run it.";
-      await wait(2600);
+      line.classList.add("now"); icon.setAttribute("href", "#i-flag"); txt.innerHTML = ""; codeCaret.hidden = false;
+      cmd.textContent = ""; termCaret.hidden = true; out.dataset.on = "false";
+      state("false", "8 of 9 lines typed. Paste is off, on purpose.", "8/9");
+      await wait(700);
+      for (let k = 1; k <= full.length; k++) { txt.innerHTML = html(k); await wait(55 + Math.random() * 60); }
+      await wait(250);
+      line.classList.remove("now"); icon.setAttribute("href", "#i-check"); codeCaret.hidden = true;
+      state("false", "9 of 9 lines typed. Now run it.", "9/9");
+      await wait(900);
+      termCaret.hidden = false;
+      for (const ch of "python main.py") { cmd.textContent += ch; await wait(45 + Math.random() * 40); }
+      await wait(350); termCaret.hidden = true; out.dataset.on = "true";
+      await wait(450);
+      state("true", "Checked: your code ran and printed the role.", "1/7");
+      await wait(3400);
     }
   }
-  txt.innerHTML = html(4); setTimeout(loop, 900);
+  setTimeout(loop, 1200);
 })();
 </script>
-
-<footer class="site"><div><img src="shared/brand/icon-192.png" alt="" width="34" height="34"><p>Proposal demo, not an official Tutorials Dojo or Anthropic product. Exam weights are from Anthropic's <a href="https://cc.sj-cdn.net/instructor/6nizmqk8tpzpfjvt6qmmav7rh/public/1794946771/Claude_Certified_Developer_-_Foundations_Exam_Guide_Updated_Dec_7.pdf" target="_blank" rel="noopener">CCDV-F exam guide</a>, version 1.1, effective 7 December 2026.</p></div></footer>
 </body>
 </html>

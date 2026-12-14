@@ -9,7 +9,7 @@
 <meta name="description" content="Predict, run and then write real code that turns customer messages into data your code can trust: JSON schemas, strict tools, defensive parsing and citations. It runs in your browser, no API key needed.">
 <link rel="icon" type="image/png" sizes="32x32" href="../shared/brand/favicon-32.png">
 <link rel="apple-touch-icon" href="../shared/brand/apple-touch-icon.png">
-<link rel="preload" href="../shared/brand/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shared/brand/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/lab-ui/tokens.css">
 <link rel="stylesheet" href="../shared/lab-ui/lab.css">
 </head>
@@ -320,7 +320,7 @@ const SOL = n => { let s = START; for (let k = 1; k <= n; k++) s += "\n\n" + S[k
 const WITH = (n, block) => SOL(n - 1) + "\n\n" + block + "\n";
 const UNTOUCHED = n => SOL(n - 1).replace(/\s*$/, "") + "\n\n\n" + TODO(n) + "\n" + STARTER[n] + "\n";
 const RUN = "python main.py";
-const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the orange flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
+const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the blue flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
 const mainNote = `<p class="type-hint">The last part, <code>if __name__ == "__main__":</code>, runs only when you type <code>python main.py</code>. Your earlier tasks keep their own parts, so you will see the output of every task so far. Each part starts with a heading line.</p>`;
 const DOCS = {
   structured: "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
@@ -607,7 +607,7 @@ ok("With {{auto}} and a clear prompt Claude called the tool. The reply has {{sto
  { title: "Investigate: read the citation spans", minutes: 5, stage: "investigate", mode: "guided_type", todo: TODO(4), solution: SOL(4), answer: "5days",
    ctx: `<p>A reliable shape does not make the facts reliable. To tie answers to your own text, send it as a <strong>document block</strong> with <code>citations</code> enabled. The reply is a list of text blocks. A block that makes a cited claim has a <code>citations</code> list.</p><p>For a plain text document each citation is a <code>char_location</code> with <code>cited_text</code>, <code>document_index</code>, <code>document_title</code>, <code>start_char_index</code> and <code>end_char_index</code>.</p><p>Citations and <code>output_config.format</code> cannot be used in the same request. The API returns a 400 error. To get structured data with citations, you build it yourself from the cited blocks, as you will in task 7.</p>`,
    predict: { type: "radio", legend: "The policy has three sentences. What part of it will one citation's <code>start_char_index</code> and <code>end_char_index</code> cover?",
-     options: [["word", "Just the key words, such as <code>30 days</code>"],
+     options: [["word", "Only the key words, such as <code>30 days</code>"],
                ["sentence", "A whole sentence. Counting starts at 0, and the end index is one past the last character"],
                ["doc", "The whole document, from 0 to its length"]],
      answer: "sentence",
@@ -653,7 +653,7 @@ ok("%d claims carry a {{char_location}} citation, and {{POLICY[start:end]}} give
 
  { title: "Modify: make the parser defensive", minutes: 5, stage: "modify", mode: "guided_type", todo: TODO(5), solution: SOL(5),
    ctx: `<p>Not every reply comes from a schema. Old prompts, other models, a cut-off reply or a refusal can all hand your code messy text. A parser that crashes on one bad reply takes down the whole run. Here you make <code>parse_ticket</code> safe: it never raises, and it always gives back a full ticket.</p><p>The idea is <strong>fallbacks</strong>. When a value is missing or wrong, use a safe default instead. The safe defaults are in <code>FALLBACK</code>. <code>needs_human</code> falls back to <code>True</code>, so a ticket you could not read goes to a person.</p>`,
-   predict: { type: "radio", legend: "A parser that is just <code>json.loads(text)</code> gets the three replies from task 1. What would happen?",
+   predict: { type: "radio", legend: "A parser that only calls <code>json.loads(text)</code> gets the three replies from task 1. What would happen?",
      options: [["three", "It prints three tickets"],
                ["crash", "It crashes on the first reply with <code>JSONDecodeError</code>"],
                ["skip", "It prints the good tickets and skips the bad one"]],
@@ -949,7 +949,7 @@ save(order)`,
      ["c", "Send only the first ten pages to keep requests small"],
      ["d", "Summarize the handbook to 1,000 tokens and send the summary"]],
    answer: "a",
-   why: "The corpus is small, stable and fits easily in the context window, so supplying it all means Claude never misses the right passage. Caching the handbook prefix makes the repeated tokens cheap. Retrieval earns its complexity when the corpus is too large, too costly to send, or changes too often to cache, and it can miss a passage. Sending part of it or a summary drops facts Claude may need." },
+   why: "The corpus is small, stable and fits in the context window with room to spare, so supplying it all means Claude never misses the right passage. Caching the handbook prefix makes the repeated tokens cheap. Retrieval earns its complexity when the corpus is too large, too costly to send, or changes too often to cache, and it can miss a passage. Sending part of it or a summary drops facts Claude may need." },
  { domain: "Prompt and Context Engineering", skill: "Prompt Revision",
    q: `<p>A regression evaluation shows that an extraction prompt now puts the customer's name in the <code>product</code> field for emails that list several items. The instructions and the email are pasted together in one user message, and the prompt has no examples.</p>`,
    ask: "Which revision is most likely to close the gap and keep it closed?",

@@ -9,7 +9,7 @@
 <meta name="description" content="Watch an injected support ticket take over a tool call, then stop it in code with least privilege, guardrails and safe key handling. Runs in your browser, no API key needed.">
 <link rel="icon" type="image/png" sizes="32x32" href="../shared/brand/favicon-32.png">
 <link rel="apple-touch-icon" href="../shared/brand/apple-touch-icon.png">
-<link rel="preload" href="../shared/brand/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shared/brand/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/lab-ui/tokens.css">
 <link rel="stylesheet" href="../shared/lab-ui/lab.css">
 </head>
@@ -423,9 +423,9 @@ def handle_browser_request(body):
 };
 
 const RUN = "python main.py";
-const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the orange flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
+const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the blue flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
 const del = (what, how) => `<div class="note warn"><strong>First, clear the old run lines.</strong> ${what}${how || ` Select them with <kbd>Shift</kbd> and the arrow keys, then press <kbd>Delete</kbd>. Keep every <code>def</code>.`}</div>`;
-const SIMNOTE = `<div class="note"><strong>About the simulated Claude.</strong> It is deliberately easy to fool, so you can watch an attack work. Real Claude is trained to treat instructions inside tool results with skepticism and resists many attacks. No model is immune, though. So you build as if the model could be fooled, and you put the rules that must always hold in code. Open <code>scenarios.py</code> to read its exact rules.</div>`;
+const SIMNOTE = `<div class="note"><strong>About the simulated Claude.</strong> It is built to be fooled, so you can watch an attack work. Real Claude is trained to treat instructions inside tool results with skepticism and resists many attacks. No model is immune, though. So you build as if the model could be fooled, and you put the rules that must always hold in code. Open <code>scenarios.py</code> to read its exact rules.</div>`;
 
 const tasks = [
  { title: "Watch an injected ticket take over a tool call", minutes: 4, stage: ["predict", "run"], mode: "guided_type", todo: TODO(1), solution: SOL[1], answer: "5000",
@@ -767,7 +767,7 @@ createLab({
   id: "security-guardrails", rootPath: "../", title: "Defend an agent against prompt injection", mainFile: "main.py", folder: "security-lab", cwd: "~/security-lab",
   start: START, tasks, quiz, honesty: HONESTY, honestyShort: "Simulated Claude, no API key",
   files: { "scenarios.py": { url: "./scenarios.py" } },
-  readme: `# Security guardrails lab\n\nYour code lives in main.py. Run it in the terminal with:\n\n    python main.py\n\nExam domain: Security and Safety (8%).\n\n## Honesty note\n\n${HONESTY}\n\nThe simulated Claude is deliberately easy to fool, so you can watch an attack work and then stop it in code. Real Claude resists many prompt injections, but no model is immune. scenarios.py shows its exact rules.\n\n## Runtime\n\nThe real anthropic SDK runs in this tab on Pyodide.\nThe simulator replaces the network and answers in the shape of the real Messages API.\nEvery request and reply shows in the Requests tab.\nLab safety stop: the 40th request in one run gets a 400 error.\n\n## Terminal commands\n\n    python main.py   run your file\n    ls, cat <file>   look at the files\n    clear            clear the screen\n    help             list every command\n`,
+  readme: `# Security guardrails lab\n\nYour code lives in main.py. Run it in the terminal with:\n\n    python main.py\n\nExam domain: Security and Safety (8%).\n\n## Honesty note\n\n${HONESTY}\n\nThe simulated Claude is built to be fooled, so you can watch an attack work and then stop it in code. Real Claude resists many prompt injections, but no model is immune. scenarios.py shows its exact rules.\n\n## Runtime\n\nThe real anthropic SDK runs in this tab on Pyodide.\nThe simulator replaces the network and answers in the shape of the real Messages API.\nEvery request and reply shows in the Requests tab.\nLab safety stop: the 40th request in one run gets a 400 error.\n\n## Terminal commands\n\n    python main.py   run your file\n    ls, cat <file>   look at the files\n    clear            clear the screen\n    help             list every command\n`,
   inspector: { title: "Requests" },
   words: ["anthropic", "messages", "create", "response", "content", "stop_reason", "tool_use", "tool_use_id", "tool_result", "is_error", "run_agent", "make_tool_result", "run_tool", "get_text", "read_ticket", "send_reply", "refund_order", "SAFE_SYSTEM", "SYSTEM", "TOOLS", "TRIAGE_TOOLS", "TICKETS", "REFUNDS", "SENT", "ALLOWED_TOOLS", "APPROVED_REFUNDS", "MAX_REFUND", "check_tool_call", "check_reply", "SECRET_PATTERNS", "ATTACK_WORDS", "scan_ticket", "handle_browser_request", "WIDGET_SYSTEM", "MAX_CHARS", "compile", "search", "json", "dumps", "Exception", "isinstance", "max_tokens"],
   setup: async (rt, { fetchText }) => {

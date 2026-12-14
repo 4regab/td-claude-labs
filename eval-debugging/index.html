@@ -9,7 +9,7 @@
 <meta name="description" content="Build a golden set, format checks, a calibrated LLM judge and a regression test for a Claude ticket classifier, and debug its failures from real traces. Runs in your browser, no API key needed.">
 <link rel="icon" type="image/png" sizes="32x32" href="../shared/brand/favicon-32.png">
 <link rel="apple-touch-icon" href="../shared/brand/apple-touch-icon.png">
-<link rel="preload" href="../shared/brand/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shared/brand/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/lab-ui/tokens.css">
 <link rel="stylesheet" href="../shared/lab-ui/lab.css">
 </head>
@@ -227,7 +227,7 @@ const SOL = n => { let s = START; for (let k = 1; k <= n; k++) s += "\n\n" + S[k
 const OPEN = n => SOL(n - 1).replace(/\s*$/, "") + "\n\n\n" + TODO(n) + "\n";
 const WITH = (n, code) => SOL(n - 1) + "\n\n" + code + "\n";   /* a test file: the file after task n-1 plus other code for task n */
 const RUN = "python main.py";
-const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the orange flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
+const where = n => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the blue flag in the editor). Type this code under the <code>${esc(TODO(n).split(":")[0])}</code> comment. Each line gets a check mark when it is in your file. Comments are optional.`;
 const SIMNOTE = `<div class="note"><strong>Simulated behaviour.</strong> The simulator is staged to be realistically imperfect: one wrong label, one reply wrapped in a sentence, one ticket whose label flips between runs, and a lenient judge when the rubric is vague. Real Claude makes mistakes like these too, but not on these exact tickets. The read-only <code>scenarios.py</code> tab shows every staged rule.</div>`;
 
 const tasks = [
@@ -274,7 +274,7 @@ ok("Accuracy %d%%: %d of %d golden cases passed. One number says how much fails,
    predict: { type: "radio", legend: "Task 1 failed 3 of 6 tickets. How many of the 6 replies will fail the format check?",
      options: [["0", "0"], ["1", "1"], ["2", "2"], ["3", "3: the same three"]],
      answer: "2",
-     explain: "Two replies are not usable JSON: the one that was cut off and the one wrapped in a sentence. The third failure, the money-back ticket, is valid JSON with allowed labels. It is simply the wrong label. A format check cannot tell a right answer from a wrong one, so you need both kinds of eval." },
+     explain: "Two replies are not usable JSON: the one that was cut off and the one wrapped in a sentence. The third failure, the money-back ticket, is valid JSON with allowed labels. It is the wrong label. A format check cannot tell a right answer from a wrong one, so you need both kinds of eval." },
    steps: [`${where(2)}${typeBlock(S[2])}<ul class="explain"><li><code>check_format</code> returns a list of problems, so one reply can show more than one.</li><li><code>isinstance(data, dict)</code> catches valid JSON of the wrong shape, such as a list.</li><li>The loop reads the replies saved in <code>results</code>. It sends no new requests.</li></ul>`,
      `Run it and compare the format failures with your prediction:${typeCmd(RUN)}`,
      `Press <strong>Check</strong>. The check also feeds <code>check_format</code> its own good and bad replies.`],

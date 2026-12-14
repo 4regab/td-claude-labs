@@ -9,7 +9,7 @@
 <meta name="description" content="Type a real FastMCP server, run it and call it from an MCP Inspector. It runs in your browser, nothing to install.">
 <link rel="icon" type="image/png" sizes="32x32" href="../shared/brand/favicon-32.png">
 <link rel="apple-touch-icon" href="../shared/brand/apple-touch-icon.png">
-<link rel="preload" href="../shared/brand/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../shared/brand/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/lab-ui/tokens.css">
 <link rel="stylesheet" href="../shared/lab-ui/lab.css">
 <style>
@@ -23,15 +23,15 @@
 
 #panel-requests .win-bar { flex-wrap: wrap; row-gap: 8px; }
 .insp-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--dk-0); border: 1px solid var(--dk-line); }
-.insp-tabs button, .kind-seg button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--dk-ink-2); font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-.insp-tabs button[aria-selected="true"], .kind-seg button[aria-checked="true"] { background: var(--dk-2); color: var(--dk-ink); box-shadow: inset 0 -2px 0 var(--td-orange); }
+.insp-tabs button, .kind-seg button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--dk-ink-2); font-weight: 600; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.insp-tabs button[aria-selected="true"], .kind-seg button[aria-checked="true"] { background: var(--dk-2); color: var(--dk-ink); box-shadow: inset 0 -2px 0 var(--dk-blue); }
 @media (hover: hover) and (pointer: fine) { .insp-tabs button:hover, .kind-seg button:hover { color: var(--dk-ink); } }
 .insp-tabs .badge { height: 16px; min-width: 16px; font-size: 10.5px; }
 .pill.on { background: rgb(143 217 168 / .16); color: var(--dk-green); }
 .pane { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; overscroll-behavior: contain; }
 .pane[hidden] { display: none; }
 .pane-note { margin: 0 0 12px; padding: 8px 12px; border-radius: var(--r-sm); background: var(--dk-0); border: 1px solid var(--dk-line); color: var(--dk-ink-2); font-size: var(--fs-sm); }
-.pane-note.warn { border-color: var(--td-orange); color: var(--dk-gold); }
+.pane-note.warn { border-color: var(--dk-gold); color: var(--dk-gold); }
 .pane-note code { color: var(--dk-ink); }
 .insp-empty { max-width: 52ch; padding: 22px 6px; color: var(--dk-ink-2); font-size: var(--fs-sm); line-height: 1.6; }
 .insp-empty strong { display: block; margin-bottom: 6px; color: var(--dk-ink); font-size: var(--fs-md); }
@@ -39,7 +39,7 @@
 .kind-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--dk-0); border: 1px solid var(--dk-line); margin-bottom: 14px; }
 .igrid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; }
 .field { display: grid; gap: 6px; margin-bottom: 12px; }
-.field label { font-size: 12.5px; font-weight: 700; color: var(--dk-ink); display: flex; gap: 6px; align-items: baseline; }
+.field label { font-size: 12.5px; font-weight: 600; color: var(--dk-ink); display: flex; gap: 6px; align-items: baseline; }
 .field label .t, .pane input, .pane select, .pane textarea, #inspPane, #msgPane { font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0, "calt" 0; }
 .field label .t { margin-left: auto; font-family: var(--font-mono); font-weight: 500; font-size: 11.5px; color: var(--dk-ink-3); }
 .field .req { color: var(--dk-red); }
@@ -50,18 +50,18 @@
 .pane .btn-call { background: var(--td-blue-600); color: #fff; }
 @media (hover: hover) and (pointer: fine) { .pane .btn-call:hover { background: var(--td-blue-700); } }
 .rcard { border: 1px solid var(--dk-line); border-radius: var(--r-md); background: var(--dk-0); overflow: hidden; }
-.rcard .rh { display: flex; gap: 8px; align-items: center; padding: 8px 12px; font-weight: 800; font-size: 13px; border-bottom: 1px solid var(--dk-line); }
+.rcard .rh { display: flex; gap: 8px; align-items: center; padding: 8px 12px; font-weight: 600; font-size: 13px; border-bottom: 1px solid var(--dk-line); }
 .rcard .rh.good { color: var(--dk-green); } .rcard .rh.bad { color: var(--dk-red); }
 .rcard .rsec { padding: 10px 12px; }
 .rcard .rsec + .rsec { border-top: 1px solid var(--dk-line); }
-.rcard .rlab { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dk-ink-3); margin-bottom: 4px; }
+.rcard .rlab { font-family: var(--font-mono); font-size: 11px; color: var(--dk-ink-2); margin-bottom: 4px; }
 .rcard pre, .schema pre, .msg-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.55; color: var(--dk-ink); }
 .rph { padding: 18px 12px; border: 1px dashed var(--dk-line); border-radius: var(--r-md); color: var(--dk-ink-3); font-size: var(--fs-sm); }
 .schema { margin-top: 12px; border: 1px solid var(--dk-line); border-radius: var(--r-md); background: var(--dk-0); }
-.schema summary { padding: 10px 12px; min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; font-size: 13px; color: var(--dk-ink); }
+.schema summary { padding: 10px 12px; min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; font-size: 13px; color: var(--dk-ink); }
 .schema pre { padding: 0 12px 12px; }
 .hist { margin-top: 16px; }
-.hist h3 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dk-ink-3); margin-bottom: 6px; }
+.hist h3 { font-size: 12px; font-weight: 500; color: var(--dk-ink-2); margin-bottom: 6px; }
 .hist ul { list-style: none; display: grid; gap: 4px; font-size: 12px; }
 .hist li { display: flex; gap: 8px; justify-content: space-between; color: var(--dk-ink-2); }
 .hist li code { overflow-wrap: anywhere; }
@@ -71,7 +71,7 @@
 .rq[data-dir="c2s"] { border-left: 3px solid var(--dk-blue); }
 .rq[data-dir="s2c"] { border-left: 3px solid var(--dk-green); }
 .rq[data-err="true"] { border-left-color: var(--dk-red); }
-.rq-h .dir { font-size: 11.5px; font-weight: 800; letter-spacing: .02em; color: var(--dk-ink-2); }
+.rq-h .dir { font-size: 11.5px; font-weight: 600; letter-spacing: .02em; color: var(--dk-ink-2); }
 .rq-b { padding-top: 0; }
 .rq-b pre { margin: 0; padding: 10px 12px; background: var(--dk-1); border-radius: 8px; max-height: 280px; overflow: auto; font-size: 12px; line-height: 1.55; color: var(--dk-ink); }
 @media (max-width: 1023px), (pointer: coarse) {
@@ -188,7 +188,7 @@ const TODO = { 1: "# TODO 1: create the server and your first tool", 2: "# TODO 
   5: "# TODO 5: make check_score reject bad input", 6: "# TODO 6: add the add_note tool", 7: "# TODO 7: add the notes resource" };
 /* test probes only (never shown): the file when task n opens, with `code` under its TODO line, above the main block */
 const probe = (n, code) => joinFile([...PARTS(n - 1).filter(p => p !== MAINB), TODO[n] + (code ? "\n" + code : ""), MAINB]);
-const where = (n, extra = "") => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the orange flag in the editor). Type this code under the <code># TODO ${n}</code> comment${extra}. Each line gets a check mark when it is in your file. Comments are optional.`;
+const where = (n, extra = "") => `Click the flag button (<strong>Go to the TODO line</strong>) (or find the blue flag in the editor). Type this code under the <code># TODO ${n}</code> comment${extra}. Each line gets a check mark when it is in your file. Comments are optional.`;
 const kbd = k => `<kbd>${k}</kbd>`;
 const restart = `Restart the server so it runs your new code: press ${kbd("Ctrl")}+${kbd("C")} in the terminal (or <strong>Stop server</strong>), then type:${typeCmd(RUN)}`;
 
@@ -196,22 +196,22 @@ const DIAGRAM = `
 <div class="diagram"><svg viewBox="0 0 340 192" role="img" aria-labelledby="dgT dgD" xmlns="http://www.w3.org/2000/svg">
   <title id="dgT">MCP overview diagram</title>
   <desc id="dgD">A host app with an MCP client talks over JSON-RPC to an MCP server that offers tools, resources and prompts.</desc>
-  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#333c4e"/></marker></defs>
-  <rect x="4" y="30" width="116" height="132" rx="10" fill="#fff" stroke="#333c4e" stroke-width="1.5"/>
-  <text x="62" y="50" text-anchor="middle" font-family="Plus Jakarta Sans,Arial" font-weight="700" font-size="12" fill="#333c4e">Host app</text>
-  <text x="62" y="64" text-anchor="middle" font-family="Plus Jakarta Sans,Arial" font-size="10" fill="#5b6577">e.g. Claude Desktop</text>
-  <rect x="16" y="84" width="92" height="40" rx="7" fill="#eaf5ff" stroke="#0b6fc2" stroke-width="1.5"/>
-  <text x="62" y="108" text-anchor="middle" font-family="Plus Jakarta Sans,Arial" font-weight="700" font-size="12" fill="#0b6fc2">MCP client</text>
-  <line x1="108" y1="104" x2="206" y2="104" stroke="#333c4e" stroke-width="1.8" marker-start="url(#ar)" marker-end="url(#ar)"/>
-  <rect x="124" y="84" width="66" height="16" rx="8" fill="#fff4e6" stroke="#f09a3e"/>
-  <text x="157" y="95.5" text-anchor="middle" font-family="Plus Jakarta Sans,Arial" font-size="9.5" font-weight="700" fill="#333c4e">JSON-RPC</text>
-  <rect x="206" y="6" width="130" height="180" rx="10" fill="#fff" stroke="#333c4e" stroke-width="1.5"/>
-  <text x="271" y="26" text-anchor="middle" font-family="Plus Jakarta Sans,Arial" font-weight="700" font-size="12" fill="#333c4e">MCP server</text>
-  <text x="271" y="40" text-anchor="middle" font-family="Plus Jakarta Sans,Arial" font-size="10" fill="#5b6577">your Python file</text>
-  <g font-family="Plus Jakarta Sans,Arial" text-anchor="middle">
-    <rect x="218" y="52" width="106" height="38" rx="7" fill="#eaf6ee" stroke="#1b7a3a"/><text x="271" y="68" font-size="12" font-weight="700" fill="#1b7a3a">Tools</text><text x="271" y="82" font-size="10" fill="#1f2633">actions to call</text>
-    <rect x="218" y="96" width="106" height="38" rx="7" fill="#eaf6ee" stroke="#1b7a3a"/><text x="271" y="112" font-size="12" font-weight="700" fill="#1b7a3a">Resources</text><text x="271" y="126" font-size="10" fill="#1f2633">data to read</text>
-    <rect x="218" y="140" width="106" height="38" rx="7" fill="#eaf6ee" stroke="#1b7a3a"/><text x="271" y="156" font-size="12" font-weight="700" fill="#1b7a3a">Prompts</text><text x="271" y="170" font-size="10" fill="#1f2633">message templates</text>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1e293b"/></marker></defs>
+  <rect x="4" y="30" width="116" height="132" rx="10" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="62" y="50" text-anchor="middle" font-family="Geist,Arial" font-weight="600" font-size="12" fill="#1e293b">Host app</text>
+  <text x="62" y="64" text-anchor="middle" font-family="Geist,Arial" font-size="10" fill="#64748b">e.g. Claude Desktop</text>
+  <rect x="16" y="84" width="92" height="40" rx="7" fill="#f1f7fd" stroke="#0670c2" stroke-width="1.5"/>
+  <text x="62" y="108" text-anchor="middle" font-family="Geist,Arial" font-weight="600" font-size="12" fill="#0670c2">MCP client</text>
+  <line x1="108" y1="104" x2="206" y2="104" stroke="#1e293b" stroke-width="1.8" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <rect x="124" y="84" width="66" height="16" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="157" y="95.5" text-anchor="middle" font-family="Geist,Arial" font-size="9.5" font-weight="600" fill="#1e293b">JSON-RPC</text>
+  <rect x="206" y="6" width="130" height="180" rx="10" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="271" y="26" text-anchor="middle" font-family="Geist,Arial" font-weight="600" font-size="12" fill="#1e293b">MCP server</text>
+  <text x="271" y="40" text-anchor="middle" font-family="Geist,Arial" font-size="10" fill="#64748b">your Python file</text>
+  <g font-family="Geist,Arial" text-anchor="middle">
+    <rect x="218" y="52" width="106" height="38" rx="7" fill="#e9f8f2" stroke="#0a8a6c"/><text x="271" y="68" font-size="12" font-weight="600" fill="#0a8a6c">Tools</text><text x="271" y="82" font-size="10" fill="#0f172a">actions to call</text>
+    <rect x="218" y="96" width="106" height="38" rx="7" fill="#e9f8f2" stroke="#0a8a6c"/><text x="271" y="112" font-size="12" font-weight="600" fill="#0a8a6c">Resources</text><text x="271" y="126" font-size="10" fill="#0f172a">data to read</text>
+    <rect x="218" y="140" width="106" height="38" rx="7" fill="#e9f8f2" stroke="#0a8a6c"/><text x="271" y="156" font-size="12" font-weight="600" fill="#0a8a6c">Prompts</text><text x="271" y="170" font-size="10" fill="#0f172a">message templates</text>
   </g>
 </svg></div>`;
 
@@ -333,7 +333,7 @@ need(any(n == "get_exam_info" and str(a.get("code", "")).strip().upper() not in 
 need(any(n == "days_until_exam" and (r.get("result") or {}).get("isError") for n, a, r in calls), "I did not see a failed {{days_until_exam}} call. Type {{next friday}} in the today field, {{2026-03-31}} in exam_date, and press Call tool.")
 need(any(m.get("method") == "resources/read" for m in sent), "I did not see a {{resources/read}}. Switch the Inspector to Resources, choose {{exam://codes}} and press Read resource.")
 need(ANSWER == "date", "Look at each result in the Inspector: which one says Tool error? In Messages, find the reply where {{isError}} is {{true}}.")
-ok("Right. When a tool raises an exception, FastMCP sends a result with {{isError: true}} and the error text, so the model can read it and try again. A returned error dict is just data ({{isError: false}}). Protocol problems, like reading a resource that does not exist, come back as a JSON-RPC {{error}} instead of a result.")` },
+ok("Right. When a tool raises an exception, FastMCP sends a result with {{isError: true}} and the error text, so the model can read it and try again. A returned error dict is plain data ({{isError: false}}). Protocol problems, like reading a resource that does not exist, come back as a JSON-RPC {{error}} instead of a result.")` },
 
  { title: "Make a tool reject bad input", minutes: 5, stage: "modify", mode: "guided_type", todo: TODO[5], solution: solFor(5),
    ctx: `<p>A teammate wrote a tool, <code>check_score</code>, that works for good input only: it reads <code>EXAMS[code]</code> without checking the code, and it trusts any score. A type hint checks the type, not the value, so <code>score: int</code> lets 5000 through.</p><p>In task 4 you saw that a returned error dict looks like success, while an exception becomes a tool error (<code>isError: true</code>). In FastMCP, raise <code>ToolError</code> (already imported at the top) with a clear message. The message goes to the client, so the model can fix its input and call again. Other exceptions also become tool errors, but a server can hide their text (<code>mask_error_details=True</code>). <code>ToolError</code> messages are always sent.</p>`,
@@ -593,7 +593,7 @@ def search_orders(customer: str) -> list[dict]:
      ["c", "Return only the fields the agent needs (id, status, date, total), add a <code>limit</code> and optional filters, and describe them in the docstring"],
      ["d", "Move the agent to a model with a larger context window"]],
    answer: "c",
-   why: "A tool result should be minimal and actionable: the model reads every token of it. Fewer fields and fewer rows make turns cheaper and faster and make the right order easy to find, and a docstring that explains the parameters drives correct calls. <code>max_tokens</code> limits output, not tool input. CSV is the same data in another shape. A bigger window holds more noise without removing it." },
+   why: "A tool result should be minimal and actionable: the model reads every token of it. Fewer fields and fewer rows make turns cheaper and faster and make the right order quick to find, and a docstring that explains the parameters drives correct calls. <code>max_tokens</code> limits output, not tool input. CSV is the same data in another shape. A bigger window holds more noise without removing it." },
  { domain: "Tools and MCP", skill: "MCP Server Development and Integration",
    q: `<p>A platform team built an MCP server for the internal inventory system. Now 200 employees must use it from their own Claude clients over the network, and every call must be tied to the person who made it.</p>`,
    ask: "Which transport and setup fit?",
@@ -645,7 +645,7 @@ const lab = createLab({
   boot: { sdk: false, sim: false, packages: [`fastmcp==${FASTMCP_VERSION}`] },
   tour: [
     { sel: ".task", view: "task", title: "Read the task here", text: "Most tasks start with a prediction: lock in your guess, then run the server and compare. Tasks 1, 2 and 5 to 7 show the code to type. Press Check when you are done." },
-    { sel: ".ide-top", view: "editor", title: "Write the code in the editor", text: "The orange flag marks the TODO line. Write your code under it. Paste is off while you type the shown code. The editor indents for you, so press Backspace to go back a level. The README.md tab is read-only." },
+    { sel: ".ide-top", view: "editor", title: "Write the code in the editor", text: "The blue flag marks the TODO line. Write your code under it. Paste is off while you type the shown code. The editor indents for you, so press Backspace to go back a level. The README.md tab is read-only." },
     { sel: ".term", view: "terminal", title: "Run your server in the terminal", text: "Type fastmcp run server.py and press Enter. The server runs until you press Ctrl+C. The MCP Inspector tab connects to it. Then press Check." }
   ],
   setup: async (rt, { fetchText }) => {
@@ -692,7 +692,7 @@ new MutationObserver(fixLabels).observe($("#app"), { childList: true, subtree: t
 
 /* ---- once the main block exists (task 2), every later TODO goes above it, not below it ----
    The shared UI appends a task's TODO line at the end of the file when the task opens and on Reset task.
-   That puts it under the main block, so move the TODO and everything under it to just above the main block (and its comment). */
+   That puts it under the main block, so move the TODO and everything under it to right above the main block (and its comment). */
 const mainStart = lines => { let m = lines.findIndex(l => /^if __name__\s*==/.test(l)); if (m < 0) return -1; while (m > 0 && /^\s*#/.test(lines[m - 1]) && !/^\s*# TODO \d/.test(lines[m - 1])) m--; return m; };
 const trimEnd = a => { while (a.length && !a[a.length - 1].trim()) a.pop(); return a; };
 function moveTodo() {

@@ -92,9 +92,15 @@ const fmt = s => esc(s).replace(/\{\{([\s\S]*?)\}\}/g, (_, c) => `<code>${c}</co
 const pad = n => String(n).padStart(2, "0");
 const clock = ms => { const s = Math.floor(ms / 1000); return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
 
+/* The Claude Labs mark, in the family's three blues: a console window in front of a second one. The gap takes the paper colour. */
+export const LAB_MARK = `<svg class="lab-mark" viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="7" width="35" height="29" rx="7" fill="#74b9ff"/><rect x="7" y="21" width="42" height="36" rx="8" fill="#0984e3" stroke="var(--bg)" stroke-width="3"/><path d="M18 33l7 6-7 6" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 46h9" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg>`;
+/* Lab numbers, in the order of the landing page (exam weight within the first four, then the newer labs) */
+const LAB_ORDER = ["messages-api", "agent-loop", "structured-output", "mcp-server", "model-cost", "eval-debugging", "security-guardrails"];
+
 /* ======================= the lab ======================= */
 export function createLab(cfg) {
   const tasks = cfg.tasks, TOTAL = tasks.length, MAIN = cfg.mainFile || "main.py";
+  const LAB_NO = LAB_ORDER.indexOf(cfg.id) + 1 || 0;
   const KEY = `tdlab:${cfg.id}:v2`, TOUR_KEY = "tdlab:tour:v1";   /* v2: the PRIMM task lists. Old v1 progress no longer matches the tasks or files, so it is dropped */
   try { localStorage.removeItem(`tdlab:${cfg.id}:v1`); } catch (e) { /* ignore */ }
   const base = new URL(cfg.rootPath || "../", location.href);          // the repo root, for the logo
@@ -130,7 +136,8 @@ export function createLab(cfg) {
 <div class="app" id="app" data-keys="off">
   <a class="skip" href="#taskScroll">Skip to the task</a>
   <header class="topbar">
-    <a class="brand" href="${esc(new URL("./", base).href)}" title="All Tutorials Dojo labs"><img class="logo" src="${logo}" alt="Tutorials Dojo" width="102" height="34"><span class="lab-title"><span>${esc(cfg.title)}</span><small>Hands-on lab</small></span></a>
+    <a class="brand" href="${esc(new URL("./", base).href)}" title="All labs"><img class="logo" src="${logo}" alt="Tutorials Dojo" width="108" height="36"><span class="hair" aria-hidden="true"></span>${LAB_MARK}<span class="sr-only">Claude Labs home</span></a>
+    ${LAB_NO ? `<span class="lab-id">Lab ${LAB_NO}</span>` : ""}<p class="lab-title"><span>${esc(cfg.title)}</span></p>
     <div class="tb-group">
       <div class="timer" role="timer" aria-label="Lab time">${ic("clock")}<span id="timerTxt" class="tnum">00:00:00</span></div>
       <div class="taskmenu">
@@ -504,7 +511,7 @@ export function createLab(cfg) {
   function renderTask(opts = {}) {
     const n = state.current, t = tasks[n - 1], done = state.passed.has(n), st = stageText(t);
     taskScroll.innerHTML = `<div class="task-body" id="taskBody" data-mode="${isOpen(t) ? "open_edit" : "guided_type"}" data-enter="${opts.animate ? "true" : "false"}">
-      <p class="eyebrow"><span>Task ${n} of ${TOTAL}${st ? ` · ${esc(st)}` : ""}${t.minutes ? ` · about ${t.minutes} min` : ""}</span>${done ? `<span class="done-tag">${ic("check")}Done</span>` : ""}</p>
+      <p class="eyebrow"><span><span class="n">Task ${n} of ${TOTAL}</span>${st ? ` · ${esc(st)}` : ""}${t.minutes ? ` · about ${t.minutes} min` : ""}</span>${done ? `<span class="done-tag">${ic("check")}Done</span>` : ""}</p>
       <h1 class="task-title" id="taskTitle" tabindex="-1">${esc(t.title)}</h1>
       <div class="ctx">${t.ctx}</div>
       ${predictHtml(n, t)}
@@ -696,7 +703,7 @@ export function createLab(cfg) {
   /* ---------- tour ---------- */
   const TOUR = cfg.tour || [
     { sel: ".task", view: "task", title: "Read the task here", text: "Each task shows the code to type. Lines get a check mark as you type them. Press Check when you are done." },
-    { sel: ".ide-top", view: "editor", title: "Type the code in the editor", text: "Paste is turned off on purpose. The orange flag marks the TODO line. Type your code under it. The editor indents for you, so press Backspace to go back a level. The other tabs are read-only files you can open and read." },
+    { sel: ".ide-top", view: "editor", title: "Type the code in the editor", text: "Paste is turned off on purpose. The blue flag marks the TODO line. Type your code under it. The editor indents for you, so press Backspace to go back a level. The other tabs are read-only files you can open and read." },
     { sel: ".term", view: "terminal", title: "Run it in the terminal", text: `Type the command shown in the task, for example python ${MAIN}, and press Enter. Then press Check, or ${MOD}+Enter.` }
   ];
   let tourI = -1;
@@ -740,7 +747,7 @@ export function createLab(cfg) {
       return `<label class="opt" data-right="${right}" data-wrong="${wrong}"><input type="radio" name="qz${i}" value="${esc(val)}" ${pick ? "checked" : ""} ${done ? "disabled" : ""}><span>${label}</span>${right ? `<span class="opt-tag ok">${ic("circle-check")}Best answer</span>` : wrong ? `<span class="opt-tag bad">Your pick</span>` : ""}</label>`;
     }).join("");
     return `<fieldset class="qz-item" data-i="${i}" data-done="${done}">
-      <legend class="qz-meta">Question ${i + 1} of ${QZ.items.length}${it.domain ? ` · ${esc(it.domain)}` : ""}${it.skill ? ` · ${esc(it.skill)}` : ""}</legend>
+      <legend class="qz-meta"><span class="n">Question ${i + 1} of ${QZ.items.length}</span>${it.domain ? ` · ${esc(it.domain)}` : ""}${it.skill ? ` · ${esc(it.skill)}` : ""}</legend>
       <div class="qz-q">${it.q}</div>${it.code ? `<pre class="qz-code"><code>${esc(it.code)}</code></pre>` : ""}${it.ask ? `<p class="qz-ask">${it.ask}</p>` : ""}
       <div class="opts">${opts}</div>
       ${done ? `<div class="pv-reveal qz-why" data-ok="${good}" role="status">${ic(good ? "circle-check" : "info")}<div><strong>${good ? "Correct." : "Not quite."}</strong> ${it.why}</div></div>`
